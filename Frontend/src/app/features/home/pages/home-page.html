@@ -1,0 +1,58 @@
+<header class="top">
+  <div>
+    <h1>{{ greeting }}</h1>
+    <p class="wn-muted">{{ date }}</p>
+  </div>
+  <div class="wn-card text-size" role="group" aria-label="Taille du texte">
+    <span class="wn-small">Taille du texte</span>
+    @for (size of sizes; track size.value) {
+      <button type="button" class="size" [attr.aria-pressed]="preferences.textSize() === size.value"
+              [attr.aria-label]="size.name" (click)="preferences.setTextSize(size.value)">
+        {{ size.label }}
+      </button>
+    }
+  </div>
+</header>
+
+@if (summary(); as s) {
+  <section class="wn-card summary" aria-labelledby="summary-title">
+    <div class="sun" aria-hidden="true"></div>
+    <div class="summary-text">
+      <h2 id="summary-title">Votre résumé du jour</h2>
+      <p>{{ s.dailySummary }}</p>
+      <p class="wn-small wn-muted disclaimer"><wn-icon name="info" /> Résumé automatique : ce n'est pas un avis médical.</p>
+    </div>
+    <div class="summary-actions">
+      @if (canSpeak) {
+        <button type="button" class="wn-btn wn-btn--outline" (click)="speak(s.dailySummary)">
+          <wn-icon name="volume" /> Écouter
+        </button>
+      }
+      <a class="wn-btn" routerLink="/mon-rapport">Lire mon rapport <wn-icon name="chevron-right" /></a>
+    </div>
+  </section>
+
+  <section class="wn-section">
+    <div class="wn-section-head">
+      <h2>Aujourd'hui</h2>
+      <wn-simulated-badge label="Données simulées pour la démonstration" />
+    </div>
+    <div class="wn-grid wn-grid--3">
+      @for (card of s.cards; track card.title) {
+        <wn-stat-card [icon]="card.icon" [tone]="card.tone" [title]="card.title" [value]="card.value"
+                      [caption]="card.caption" [link]="card.link" [numeric]="card.numeric ?? true">
+          @if (card.progress !== undefined) {
+            <wn-progress-bar [value]="card.progress" label="Progression vers l'objectif de pas" />
+          }
+          @if (card.glasses; as g) {
+            <div class="glasses" aria-hidden="true">
+              @for (i of glassList(g.goal); track i) {
+                <span [class.full]="i < g.drunk"></span>
+              }
+            </div>
+          }
+        </wn-stat-card>
+      }
+    </div>
+  </section>
+}

@@ -1,0 +1,7 @@
+.wn-table tbody tr:first-child th,
+.wn-table tbody tr:first-child td { border-top: none; }
+
+.state {
+  font-weight: 800;
+  color: var(--wn-primary-strong);
+}
