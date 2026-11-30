@@ -1,0 +1,84 @@
+<wn-page-header title="Mes proches" subtitle="Votre famille, vos amis et les personnes qui vous aident.">
+  <button action type="button" class="wn-btn" (click)="notConnected('Ajouter un proche')">
+    <wn-icon name="plus" /> Ajouter un proche
+  </button>
+</wn-page-header>
+
+@if (pendingMessage()) {
+  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+}
+
+@if (data(); as d) {
+  <section class="wn-grid wn-grid--3" aria-label="Mes contacts">
+    @for (c of d.contacts; track c.name) {
+      <article class="wn-card contact">
+        <div class="who">
+          <span class="avatar" [attr.data-color]="c.color" aria-hidden="true">{{ c.name.charAt(0) }}</span>
+          <div>
+            <h3>{{ c.name }}</h3>
+            <p class="wn-small wn-muted">{{ c.relation }}</p>
+          </div>
+        </div>
+        <a class="wn-btn wn-btn--block" [href]="'tel:' + c.phone"><wn-icon name="phone" /> Appeler<span class="wn-visually-hidden"> {{ c.name }}</span></a>
+        <button type="button" class="wn-btn wn-btn--outline wn-btn--block" (click)="notConnected('Envoyer un message à ' + c.name)">
+          <wn-icon name="mail" /> Envoyer un message
+        </button>
+      </article>
+    }
+  </section>
+
+  @if (d.invitation; as inv) {
+    <section class="wn-card wn-section">
+      <h2>Une invitation pour vous</h2>
+      <h3>{{ inv.title }}</h3>
+      <p class="wn-small wn-muted">{{ inv.details }}</p>
+      @switch (invitationAnswer()) {
+        @case ('yes') { <p class="answer" role="status"><wn-icon name="check" /> Vous participez. Bonne séance !</p> }
+        @case ('no') { <p class="answer" role="status">Vous avez décliné l'invitation.</p> }
+        @default {
+          <div class="two-buttons">
+            <button type="button" class="wn-btn" (click)="invitationAnswer.set('yes')">Je participe</button>
+            <button type="button" class="wn-btn wn-btn--outline" (click)="invitationAnswer.set('no')">Non merci</button>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  <section class="wn-card wn-section">
+    <h2>Mes prochaines visites</h2>
+    <ul class="wn-rows">
+      @for (v of d.visits; track v.title; let first = $first) {
+        <li>
+          <wn-date-badge [day]="v.day" [month]="v.month" [highlight]="first" />
+          <div><h3>{{ v.title }}</h3><p class="wn-small wn-muted">{{ v.details }}</p></div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="wn-card wn-section">
+    <h2 class="tight">Ce que mes proches peuvent voir</h2>
+    <p class="wn-small wn-muted">Rien n'est partagé sans votre accord. Vous pouvez changer d'avis à tout moment.</p>
+    <div class="table-wrap">
+      <table class="wn-table">
+        <thead>
+          <tr><th scope="col">Personne</th><th scope="col">Rapport du jour</th><th scope="col">Activité</th><th scope="col">Santé</th></tr>
+        </thead>
+        <tbody>
+          @for (p of d.permissions; track p.person) {
+            <tr>
+              <th scope="row">{{ p.person }}</th>
+              @for (allowed of [p.dailyReport, p.activity, p.health]; track $index) {
+                <td>
+                  @if (allowed) { <strong class="yes"><wn-icon name="check" /> Oui</strong> } @else { <span class="wn-muted">Non</span> }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="wn-btn wn-btn--outline" (click)="notConnected('Modifier les autorisations')">Modifier les autorisations</button>
+  </section>
+}

@@ -1,0 +1,17 @@
+.block {
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--wn-radius);
+  margin-bottom: 1.5rem;
+
+  h2 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; margin-bottom: .6rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: flex-start; gap: .55rem; padding: .25rem 0; font-size: .9rem; color: var(--wn-text); }
+  li wn-icon { margin-top: .25rem; }
+}
+
+.good { background: var(--wn-success-bg); h2, li wn-icon { color: var(--wn-success-text); } }
+.watch { background: var(--wn-warning-bg); h2, li wn-icon { color: var(--wn-warning-text); } }
+
+ol { margin: 0; padding-left: 1.3rem; li { padding: .3rem 0; font-size: .9rem; } }
+
+.footer { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: 1.5rem; }

@@ -1,0 +1,78 @@
+<wn-page-header title="Ma santé" subtitle="Vos mesures, vos rendez-vous et votre dossier.">
+  <button action type="button" class="wn-btn" (click)="notConnected('Ajouter une mesure')">
+    <wn-icon name="plus" /> Ajouter une mesure
+  </button>
+</wn-page-header>
+
+@if (pendingMessage()) {
+  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+}
+
+@if (profile(); as p) {
+  <section class="wn-grid wn-grid--3" aria-label="Mes dernières mesures">
+    @for (m of p.measures; track m.title) {
+      <wn-stat-card [icon]="m.icon" [tone]="m.tone" [title]="m.title" [value]="m.value" [caption]="m.caption">
+        <wn-status-chip [variant]="m.status">{{ m.statusLabel }}</wn-status-chip>
+      </wn-stat-card>
+    }
+  </section>
+
+  @if (p.alert; as a) {
+    <wn-notice variant="warning" [title]="a.title"><p>{{ a.text }}</p></wn-notice>
+  }
+
+  <section class="wn-card wn-section">
+    <div class="wn-section-head">
+      <h2>Ma tension sur 7 jours</h2>
+      <wn-simulated-badge />
+    </div>
+    <ol class="week">
+      @for (reading of p.bloodPressureWeek; track reading.day; let last = $last) {
+        <li [class.today]="last">
+          <span class="wn-small">{{ reading.day }}</span>
+          <strong class="wn-num">{{ reading.value }}</strong>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="wn-card wn-section">
+    <div class="wn-section-head">
+      <h2>Mes rendez-vous</h2>
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="notConnected('Ajouter un rendez-vous')">
+        <wn-icon name="plus" /> Ajouter un rendez-vous
+      </button>
+    </div>
+    <ul class="wn-rows">
+      @for (rdv of p.appointments; track rdv.title; let first = $first) {
+        <li>
+          <wn-date-badge [day]="rdv.day" [month]="rdv.month" [highlight]="first" />
+          <div class="grow">
+            <h3>{{ rdv.title }}</h3>
+            <p class="wn-small wn-muted">{{ rdv.details }}</p>
+          </div>
+          <span class="wn-small wn-muted">{{ rdv.reminder }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="wn-section">
+    <h2>Mon dossier</h2>
+    <div class="wn-grid wn-grid--3">
+      <article class="wn-card">
+        <h3>Mes traitements</h3>
+        @for (t of p.record.treatments; track t) { <p class="wn-small">{{ t }}</p> }
+      </article>
+      <article class="wn-card">
+        <h3>Mes allergies</h3>
+        @for (a of p.record.allergies; track a) { <p class="wn-small">{{ a }}</p> }
+      </article>
+      <article class="wn-card">
+        <h3>Mes antécédents</h3>
+        @for (h of p.record.history; track h) { <p class="wn-small">{{ h }}</p> }
+      </article>
+    </div>
+    <p class="wn-small wn-muted footnote">Informations déclarées par vous. Vous choisissez qui peut les voir dans « Mes proches ».</p>
+  </section>
+}

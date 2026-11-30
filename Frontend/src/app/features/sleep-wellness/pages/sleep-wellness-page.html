@@ -1,0 +1,59 @@
+<wn-page-header title="Sommeil et humeur" subtitle="Comment avez-vous dormi, comment vous sentez-vous ?" />
+
+@if (pendingMessage()) {
+  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+}
+
+@if (data(); as d) {
+  <section class="wn-card" aria-labelledby="mood-title">
+    <h2 id="mood-title">Comment vous sentez-vous aujourd'hui ?</h2>
+    <div class="moods" role="group" aria-label="Votre humeur">
+      @for (m of d.moods; track m.value) {
+        <button type="button" class="mood" [attr.aria-pressed]="mood() === m.value" (click)="mood.set(m.value)">
+          <wn-icon [name]="m.icon" size="1.6rem" />
+          {{ m.label }}
+        </button>
+      }
+    </div>
+    <p class="stress-label">Votre niveau de stress :</p>
+    <div class="wn-choices" role="group" aria-label="Votre niveau de stress">
+      @for (s of d.stressLevels; track s.value) {
+        <button type="button" class="wn-choice" [attr.aria-pressed]="stress() === s.value" (click)="stress.set(s.value)">
+          {{ s.label }}
+        </button>
+      }
+    </div>
+    <p class="wn-small choice" aria-live="polite">Vous avez choisi : <strong>{{ choiceSummary() }}</strong></p>
+  </section>
+
+  <section class="wn-grid wn-grid--3 wn-section" aria-label="Ma dernière nuit">
+    <wn-stat-card icon="moon" tone="sleep" title="Cette nuit" [value]="d.lastNight.duration" [caption]="d.lastNight.caption" />
+    <wn-stat-card icon="clock" tone="sleep" title="Coucher et réveil" [value]="d.lastNight.bedtime" [compact]="true" [caption]="d.lastNight.bedtimeCaption" />
+    <wn-stat-card icon="star" tone="sleep" title="Qualité ressentie" [value]="d.lastNight.quality" [numeric]="false" [caption]="d.lastNight.qualityCaption" />
+  </section>
+
+  <section class="wn-card wn-section">
+    <div class="wn-section-head">
+      <h2>Mes nuits sur 7 jours</h2>
+      <wn-simulated-badge />
+    </div>
+    <wn-bar-chart [data]="d.nights" tone="night" caption="Durée de sommeil des 7 dernières nuits" />
+  </section>
+
+  <wn-notice variant="success" [title]="d.insight.title"><p>{{ d.insight.text }}</p></wn-notice>
+
+  <section class="wn-section">
+    <h2>Pour vous détendre</h2>
+    <div class="wn-grid wn-grid--3">
+      @for (r of d.relaxations; track r.title) {
+        <article class="wn-card relax">
+          <h3>{{ r.title }}</h3>
+          <p class="wn-small wn-muted">{{ r.details }}</p>
+          <button type="button" class="wn-btn wn-btn--block" [class.wn-btn--outline]="!r.primary" (click)="notConnected(r.title)">
+            {{ r.action }}
+          </button>
+        </article>
+      }
+    </div>
+  </section>
+}

@@ -1,0 +1,46 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { Sidebar } from './sidebar';
+import { Icon } from '../../shared/ui';
+
+/** Mise en page commune : menu a gauche (repliable sur mobile) et contenu de la page a droite. */
+@Component({
+  selector: 'wn-shell',
+  imports: [RouterOutlet, Sidebar, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <header class="mobile-bar">
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="menuOpen.set(!menuOpen())"
+              [attr.aria-expanded]="menuOpen()" aria-controls="menu">
+        {{ menuOpen() ? 'Fermer le menu' : 'Menu' }}
+      </button>
+      <span class="mobile-brand"><wn-icon name="leaf" /> WellNest</span>
+    </header>
+    <aside id="menu" class="sidebar" [class.open]="menuOpen()">
+      <wn-sidebar (navigate)="menuOpen.set(false)" />
+    </aside>
+    <main id="contenu" tabindex="-1">
+      <div class="page"><router-outlet /></div>
+    </main>
+  `,
+  styles: `
+    :host { display: grid; grid-template-columns: 14.5rem 1fr; min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--wn-surface); border-right: 1px solid var(--wn-border); }
+    main { min-width: 0; outline: none; }
+    .page { max-width: 62rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem; }
+    .mobile-bar { display: none; }
+    .skip-link { position: absolute; left: -999px; top: .5rem; z-index: 10; background: var(--wn-primary); color: var(--wn-on-primary); padding: .6rem 1rem; border-radius: .5rem; }
+    .skip-link:focus { left: .5rem; }
+    @media (max-width: 860px) {
+      :host { grid-template-columns: 1fr; }
+      .mobile-bar { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem; background: var(--wn-surface); border-bottom: 1px solid var(--wn-border); position: sticky; top: 0; z-index: 5; }
+      .mobile-brand { display: flex; align-items: center; gap: .4rem; font-weight: 800; }
+      .sidebar { display: none; position: fixed; inset: 3.8rem 0 0 0; height: auto; z-index: 4; }
+      .sidebar.open { display: block; }
+    }
+  `,
+})
+export class Shell {
+  protected readonly menuOpen = signal(false);
+}

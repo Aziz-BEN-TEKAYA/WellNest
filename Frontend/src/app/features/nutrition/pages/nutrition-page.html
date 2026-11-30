@@ -1,0 +1,78 @@
+<wn-page-header title="Repas et eau" subtitle="Bien manger et bien boire, à votre goût.">
+  <button action type="button" class="wn-btn" (click)="notConnected('Ajouter un repas')">
+    <wn-icon name="plus" /> Ajouter un repas
+  </button>
+</wn-page-header>
+
+@if (pendingMessage()) {
+  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+}
+
+@if (day(); as d) {
+  <section class="wn-card" aria-labelledby="water-title">
+    <div class="wn-section-head">
+      <h2 id="water-title">L'eau bue aujourd'hui</h2>
+      <strong class="count" aria-live="polite">{{ glasses() }} verres sur {{ d.glassesGoal }}</strong>
+    </div>
+    <div class="glasses" aria-hidden="true">
+      @for (i of glassSlots(); track i) {
+        <svg viewBox="0 0 40 52" class="glass" [class.full]="i < glasses()">
+          <path class="water" d="M7 18 L33 18 L30.5 47 Q30 49 28 49 L12 49 Q10 49 9.5 47 Z" />
+          <path class="outline" d="M4 4 L36 4 L31 47 Q30.5 50 27.5 50 L12.5 50 Q9.5 50 9 47 Z" />
+        </svg>
+      }
+    </div>
+    <div class="water-actions">
+      <button type="button" class="wn-btn" (click)="drink()"><wn-icon name="droplet" /> J'ai bu un verre d'eau</button>
+      <button type="button" class="wn-btn wn-btn--outline" (click)="undo()" [disabled]="glasses() === 0">Annuler le dernier</button>
+    </div>
+  </section>
+
+  <section class="wn-section">
+    <div class="wn-section-head">
+      <h2>Mes repas d'aujourd'hui</h2>
+      <wn-simulated-badge />
+    </div>
+    <div class="meals">
+      @for (meal of d.meals; track meal.slot) {
+        @if (meal.description) {
+          <article class="wn-card meal">
+            <p class="wn-small wn-muted wn-num">{{ meal.time }}</p>
+            <h3>{{ meal.slot }}</h3>
+            <p class="wn-small">{{ meal.description }}</p>
+          </article>
+        } @else {
+          <article class="meal empty">
+            <h3>{{ meal.slot }}</h3>
+            <button type="button" class="add" (click)="notConnected('Ajouter le ' + meal.slot.toLowerCase())">
+              <wn-icon name="plus" /> Ajouter
+            </button>
+          </article>
+        }
+      }
+    </div>
+  </section>
+
+  <wn-notice variant="info" title="Une idée pour ce soir"><p>{{ d.idea }}</p></wn-notice>
+
+  <div class="two-cols">
+    <section class="wn-card">
+      <h2>Mes objectifs</h2>
+      @for (goal of d.goals; track goal.label) {
+        <div class="goal">
+          <div class="goal-head"><span class="wn-small">{{ goal.label }}</span><strong class="wn-small">{{ goal.done }} sur {{ goal.target }}</strong></div>
+          <wn-progress-bar [value]="(goal.done / goal.target) * 100" [label]="goal.label" />
+        </div>
+      }
+    </section>
+    <section class="wn-card">
+      <h2>Mes préférences</h2>
+      <div class="chips">
+        @for (pref of d.preferences; track pref.label) {
+          <span class="chip" [class.important]="pref.important">{{ pref.label }}</span>
+        }
+      </div>
+      <button type="button" class="wn-btn wn-btn--outline" (click)="notConnected('Modifier mes préférences')">Modifier mes préférences</button>
+    </section>
+  </div>
+}
