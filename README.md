@@ -8,6 +8,7 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
 .
 ├── Backend/          # microservices
 │   ├── eureka-server # annuaire des microservices (Netflix Eureka)
+│   ├── ApiGateway    # point d'entree unique (Spring Cloud Gateway)
 │   ├── MS1 ... MS6   # Spring Boot, une base dediee chacun (MySQL ou PostgreSQL)
 │   └── MS7           # WellNest AI Engine (Python ou Node.js)
 ├── Frontend/         # application Angular
@@ -16,11 +17,13 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
     └── Diagrams/     # architecture globale et diagrammes du projet
 ```
 
-> Eureka Server est en place. L'API Gateway et Keycloak seront ajoutés dans une étape ultérieure.
+> Eureka Server et une API Gateway minimale (routage seulement) sont en place.
+> La securite (Keycloak), le CORS et les filtres de la Gateway seront ajoutes apres l'atelier.
 
 | Module        | Port | Base de donnees      | Responsable    |
 |---------------|------|----------------------|----------------|
 | Eureka Server | 8761 | -                    | collectif      |
+| API Gateway   | 8888 | -                    | collectif      |
 | MS1           | 8081 | ms1_db (MySQL)       | Fatma Boussaada       |
 | MS2           | 8082 | ms2_db (MySQL)       | Aziz ben Tekaya       |
 | MS3           | 8083 | ms3_db (MySQL)       | Jihen Sliti       |
@@ -66,6 +69,24 @@ cd Backend/MS1 && ./mvnw spring-boot:run
 ```
 
 Tableau de bord Eureka : `http://localhost:8761` (chaque microservice lance y apparait sous son `spring.application.name`).
+
+3. (Facultatif) Lancer la Gateway pour appeler tous les microservices par un seul port :
+
+```bash
+cd Backend/ApiGateway && ./mvnw spring-boot:run
+```
+
+| Prefixe d'URL via `http://localhost:8888` | Microservice |
+|---|---|
+| `/api/nutrition/**` | MS1 |
+| `/api/v1/activity/**` | MS2 |
+| `/api/health/**` | MS3 |
+| `/api/v1/sleep-wellness/**` | MS4 |
+| `/api/v1/store/**` | MS6 |
+
+Exemple : `http://localhost:8888/api/v1/activity/categories` est transmis a MS2.
+Liste des routes : `http://localhost:8888/actuator/gateway/routes`.
+Si le microservice vise n'est pas lance (ou pas encore vu par Eureka, ~30 s), la Gateway repond 503.
 
 Swagger : `http://localhost:808X/swagger-ui.html`
 
