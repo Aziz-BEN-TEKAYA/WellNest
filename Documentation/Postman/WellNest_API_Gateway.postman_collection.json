@@ -1,0 +1,108 @@
+{
+  "info": {
+    "name": "WellNest - API Gateway (Atelier 6)",
+    "description": "Toutes les requetes passent par la Gateway (http://localhost:8888), jamais directement par un microservice.\nOrdre de lancement : Eureka (8761), le ou les microservices, puis la Gateway.\nChaque requete verifie le code 200 (onglet Tests).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8888" },
+    { "key": "userId", "value": "1" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Statut 200 via la Gateway', function () {",
+          "    pm.response.to.have.status(200);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Physical Activity (MS2)",
+      "item": [
+        {
+          "name": "Lister les categories",
+          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/categories" }
+        },
+        {
+          "name": "Activites adaptees aux seniors",
+          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/activity-types?suitableForSeniors=true" }
+        },
+        {
+          "name": "Seances d'un utilisateur",
+          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/sessions?userId={{userId}}" }
+        },
+        {
+          "name": "Alertes d'un utilisateur",
+          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/alerts?userId={{userId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Nutrition & Hydratation (MS1)",
+      "item": [
+        {
+          "name": "Lister les objectifs nutritionnels",
+          "request": { "method": "GET", "url": "{{gateway}}/api/nutrition/goals" }
+        }
+      ]
+    },
+    {
+      "name": "Health Profile (MS3)",
+      "item": [
+        {
+          "name": "Lister les profils",
+          "request": { "method": "GET", "url": "{{gateway}}/api/health/profiles" }
+        }
+      ]
+    },
+    {
+      "name": "Sleep & Mental Wellness (MS4)",
+      "item": [
+        {
+          "name": "Nuits de sommeil d'un utilisateur",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "X-User-Id", "value": "{{userId}}" } ],
+            "url": "{{gateway}}/api/v1/sleep-wellness/sleep-records"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Equipment Store (MS6)",
+      "item": [
+        {
+          "name": "Lister les produits",
+          "request": { "method": "GET", "url": "{{gateway}}/api/v1/store/products" }
+        },
+        {
+          "name": "Lister les categories de produits",
+          "request": { "method": "GET", "url": "{{gateway}}/api/v1/store/categories" }
+        }
+      ]
+    },
+    {
+      "name": "Gateway",
+      "item": [
+        {
+          "name": "Routes declarees",
+          "request": { "method": "GET", "url": "{{gateway}}/actuator/gateway/routes" }
+        },
+        {
+          "name": "Etat du circuit breaker",
+          "request": { "method": "GET", "url": "{{gateway}}/actuator/circuitbreakers" }
+        },
+        {
+          "name": "Documentation MS2 via la Gateway",
+          "request": { "method": "GET", "url": "{{gateway}}/docs/ms2/v3/api-docs" }
+        }
+      ]
+    }
+  ]
+}
