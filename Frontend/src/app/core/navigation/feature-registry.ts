@@ -66,11 +66,11 @@ export const FEATURES: FeatureEntry[] = [
     loadRoutes: () => import('../../features/caregiver/caregiver.routes').then((m) => m.CAREGIVER_ROUTES),
   },
   {
-    path: 'ma-maison',
-    label: 'Ma maison',
-    icon: 'shield',
-    owner: 'MS6 — Molka Jmal (sujet en cours de validation)',
-    loadRoutes: () => import('../../features/home-safety/home-safety.routes').then((m) => m.HOME_SAFETY_ROUTES),
+    path: 'boutique',
+    label: 'Boutique',
+    icon: 'cart',
+    owner: 'MS6 Equipment Store — Molka Jmal',
+    loadRoutes: () => import('../../features/store/store.routes').then((m) => m.STORE_ROUTES),
   },
   {
     path: 'mon-rapport',

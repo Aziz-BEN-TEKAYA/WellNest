@@ -8,5 +8,10 @@
     "target": "http://localhost:8081",
     "secure": false,
     "changeOrigin": true
+  },
+  "/api/v1/store": {
+    "target": "http://localhost:8086",
+    "secure": false,
+    "changeOrigin": true
   }
 }
