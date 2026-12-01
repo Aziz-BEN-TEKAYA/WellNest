@@ -36,7 +36,7 @@ src/app/
     ├── nutrition/                  MS3 « Repas et eau »      — Jihen Sliti
     ├── sleep-wellness/             MS4 « Sommeil et humeur » — Mohamed Aziz Garwachi
     ├── caregiver/                  MS5 « Mes proches »       — Hiba Ben Youssef
-    ├── home-safety/                MS6 « Ma maison »         — Molka Jmal (sujet en cours de validation)
+    ├── store/                      MS6 « Boutique »          — Molka Jmal (branché sur l'API)
     └── daily-report/               MS7 « Mon rapport »       — collectif (AI Engine)
 ```
 
@@ -71,7 +71,7 @@ Aujourd'hui, `data-access/<dossier>.data.ts` renvoie des données simulées avec
 L'identifiant de l'utilisateur s'obtient avec `inject(CurrentUserService).userId()` (utilisateur de démonstration
 n° 1 en attendant Keycloak).
 
-### Ajouter une fonctionnalité (ex. nouveau sujet MS6)
+### Ajouter une fonctionnalité
 
 Créer son dossier dans `features/`, puis ajouter **une entrée** dans `core/navigation/feature-registry.ts`
 (chemin, libellé du menu, icône, chargement des routes). Le menu et les routes se mettent à jour tout seuls.
@@ -85,6 +85,7 @@ En développement, Angular redirige les appels `/api/...` vers le bon microservi
 |---|---|
 | `/api/v1/activity` | MS2 Physical Activity — `localhost:8082` |
 | `/api/nutrition` | MS1 (code actuel de la branche Nutrution_et_Hydratation) — `localhost:8081` |
+| `/api/v1/store` | MS6 Equipment Store — `localhost:8086` |
 
 Quand l'API Gateway existera, il suffira de mettre `apiBaseUrl: 'http://localhost:8080'` dans
 `core/config/app-config.ts` (ou une seule règle de proxy vers la Gateway), et d'ajouter le jeton Keycloak
