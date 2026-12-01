@@ -17,8 +17,8 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
     └── Diagrams/     # architecture globale et diagrammes du projet
 ```
 
-> Eureka Server et une API Gateway minimale (routage seulement) sont en place.
-> La securite (Keycloak), le CORS et les filtres de la Gateway seront ajoutes apres l'atelier.
+> Eureka Server et l'API Gateway (atelier 6 : routage dynamique, load balancing, Swagger unifie,
+> circuit breaker) sont en place. La securite (Keycloak) et le CORS seront ajoutes ensuite.
 
 | Module        | Port | Base de donnees      | Responsable    |
 |---------------|------|----------------------|----------------|
@@ -87,6 +87,16 @@ cd Backend/ApiGateway && ./mvnw spring-boot:run
 Exemple : `http://localhost:8888/api/v1/activity/categories` est transmis a MS2.
 Liste des routes : `http://localhost:8888/actuator/gateway/routes`.
 Si le microservice vise n'est pas lance (ou pas encore vu par Eureka, ~30 s), la Gateway repond 503.
+
+| Fonction de la Gateway | Ou / comment |
+|---|---|
+| Swagger unifie (tous les MS) | `http://localhost:8888/swagger-ui.html` (liste deroulante en haut a droite) |
+| Collection Postman | `Documentation/Postman/WellNest_API_Gateway.postman_collection.json` |
+| Load balancing | Round Robin par defaut ; Random pour MS2 (`wellnest.loadbalancer.ms2-random`) |
+| Circuit breaker (MS2) | MS2 arrete : message de repli au lieu d'une erreur ; etat sur `/actuator/circuitbreakers` |
+
+**Pour chaque microservice** : ajouter `server.forward-headers-strategy=framework` dans son
+`application.properties`, afin que « Try it out » du Swagger unifie passe par la Gateway (deja fait pour MS2).
 
 Swagger : `http://localhost:808X/swagger-ui.html`
 
