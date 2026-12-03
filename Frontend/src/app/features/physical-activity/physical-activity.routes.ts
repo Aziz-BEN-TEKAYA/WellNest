@@ -1,0 +1,11 @@
+import { Routes } from '@angular/router';
+
+/** Routes de la fonctionnalite Activite (MS2 Physical Activity), chargees a la demande. */
+export const PHYSICAL_ACTIVITY_ROUTES: Routes = [
+  { path: '', loadComponent: () => import('./pages/activity-page/activity-page').then((m) => m.ActivityPage) },
+  {
+    path: 'ajouter',
+    title: 'Ajouter une activité — WellNest',
+    loadComponent: () => import('./pages/add-activity-page/add-activity-page').then((m) => m.AddActivityPage),
+  },
+];

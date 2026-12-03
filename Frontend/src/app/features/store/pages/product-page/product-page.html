@@ -1,0 +1,93 @@
+<a class="wn-btn wn-btn--outline wn-btn--small back" routerLink="/boutique">
+  <wn-icon name="chevron-left" /> Retour à la boutique
+</a>
+
+@if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu"><p>{{ error() }}</p></wn-notice>
+}
+
+@if (product(); as p) {
+  <div class="layout">
+    <div class="visual wn-card">
+      @if (p.image) {
+        <img [src]="p.image" [alt]="p.name" />
+      } @else {
+        <wn-icon name="package" [size]="72" />
+      }
+    </div>
+
+    <div class="summary">
+      <p class="wn-muted wn-small">{{ p.categoryName }}</p>
+      <h1>{{ p.name }}</h1>
+      <p class="price wn-num">{{ formatPrice(p.price) }}</p>
+      @if (p.description) {
+        <p>{{ p.description }}</p>
+      }
+
+      @if (p.stock > 0) {
+        <p class="stock ok"><wn-icon name="check" [size]="18" /> En stock ({{ p.stock }} disponible(s))</p>
+        <div class="buy">
+          <div class="qty" role="group" aria-label="Quantité">
+            <button class="wn-btn wn-btn--outline" type="button" (click)="changeQuantity(-1)" aria-label="Retirer un">
+              <wn-icon name="minus" />
+            </button>
+            <span class="wn-num" aria-live="polite">{{ quantity() }}</span>
+            <button class="wn-btn wn-btn--outline" type="button" (click)="changeQuantity(1)" aria-label="Ajouter un">
+              <wn-icon name="plus" />
+            </button>
+          </div>
+          <button class="wn-btn" type="button" [disabled]="adding()" (click)="addToCart()">
+            <wn-icon name="cart" /> Ajouter au panier
+          </button>
+        </div>
+      } @else {
+        <p class="stock out"><wn-icon name="info" [size]="18" /> Rupture de stock pour le moment</p>
+      }
+
+      @if (added()) {
+        <wn-notice variant="success" title="Ajouté au panier">
+          <p>{{ quantity() }} × {{ p.name }}</p>
+          <a action class="wn-btn wn-btn--small" routerLink="/boutique/panier"><wn-icon name="cart" /> Voir le panier</a>
+        </wn-notice>
+      }
+    </div>
+  </div>
+
+  @if (p.needs.length || p.obstacles.length) {
+    <section class="wn-section wn-grid">
+      @if (p.needs.length) {
+        <div class="wn-card">
+          <h2>Utile pour</h2>
+          <ul class="tags">
+            @for (n of p.needs; track n) {
+              <li>{{ needLabels[n] }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (p.obstacles.length) {
+        <div class="wn-card">
+          <h2>Aide face à</h2>
+          <ul class="tags">
+            @for (o of p.obstacles; track o) {
+              <li>{{ obstacleLabels[o] }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  }
+
+  <section class="wn-section wn-card">
+    <h2>Caractéristiques</h2>
+    <table class="wn-table">
+      <tbody>
+        @for (row of specs(); track row[0]) {
+          <tr><th scope="row">{{ row[0] }}</th><td>{{ row[1] }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+} @else if (!error()) {
+  <p class="wn-muted">Chargement de l'équipement…</p>
+}

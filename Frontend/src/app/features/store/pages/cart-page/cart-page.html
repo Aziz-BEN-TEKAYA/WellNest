@@ -1,0 +1,86 @@
+<wn-page-header title="Mon panier" [backLink]="false">
+  <a action class="wn-btn wn-btn--outline" routerLink="/boutique"><wn-icon name="chevron-left" /> Continuer mes achats</a>
+</wn-page-header>
+
+@if (confirmation(); as c) {
+  <wn-notice variant="success" title="Merci, votre commande est enregistrée">
+    <p>
+      Commande n° <strong class="wn-num">{{ c.orderId }}</strong> pour
+      <strong class="wn-num">{{ formatPrice(c.total) }}</strong>. Numéro de suivi :
+      <strong class="wn-num">{{ c.trackingNumber }}</strong>.
+    </p>
+    <a action class="wn-btn wn-btn--small" routerLink="/boutique/commandes"><wn-icon name="truck" /> Suivre ma commande</a>
+  </wn-notice>
+}
+
+@if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu"><p>{{ error() }}</p></wn-notice>
+}
+
+@if (loading()) {
+  <p class="wn-muted">Chargement du panier…</p>
+} @else if (!cartStore.cart()?.items?.length) {
+  @if (!confirmation()) {
+    <div class="wn-card empty">
+      <wn-icon name="cart" [size]="40" />
+      <p>Votre panier est vide.</p>
+      <a class="wn-btn" routerLink="/boutique"><wn-icon name="package" /> Voir les équipements</a>
+    </div>
+  }
+} @else {
+  <div class="layout">
+    <section class="wn-card" aria-label="Articles du panier">
+      <ul class="wn-rows">
+        @for (item of cartStore.cart()!.items; track item.id) {
+          <li>
+            <div class="item">
+              <h3>{{ item.productName }}</h3>
+              <p class="wn-muted wn-small wn-num">{{ formatPrice(item.unitPrice) }} l'unité</p>
+            </div>
+            <div class="qty" role="group" [attr.aria-label]="'Quantité de ' + item.productName">
+              <button class="wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="changeQuantity(item, -1)" aria-label="Retirer un">
+                <wn-icon name="minus" />
+              </button>
+              <span class="wn-num">{{ item.quantity }}</span>
+              <button class="wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="changeQuantity(item, 1)" aria-label="Ajouter un">
+                <wn-icon name="plus" />
+              </button>
+            </div>
+            <p class="line wn-num">{{ formatPrice(item.lineTotal) }}</p>
+            <button class="wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="remove(item)">
+              <wn-icon name="trash" /> Retirer
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="total">Total : <span class="wn-num">{{ formatPrice(cartStore.total()) }}</span></p>
+    </section>
+
+    <form class="wn-card" [formGroup]="form" (ngSubmit)="order()" aria-label="Commander">
+      <h2>Commander</h2>
+      <div class="wn-field">
+        <label for="address">Adresse de livraison</label>
+        <textarea id="address" formControlName="address" rows="3" placeholder="N°, rue, ville, code postal"></textarea>
+        @if (form.controls.address.invalid && form.controls.address.touched) {
+          <span class="error">Indiquez l'adresse où livrer l'équipement.</span>
+        }
+      </div>
+
+      <div class="wn-field">
+        <span class="label">Paiement</span>
+        <div class="wn-choices">
+          @for (m of methods; track m.value) {
+            <button type="button" class="wn-choice" [attr.aria-pressed]="form.controls.method.value === m.value" (click)="chooseMethod(m.value)">
+              {{ m.label }}
+            </button>
+          }
+        </div>
+        <span class="hint">Paiement simulé pour la démonstration : aucun argent n'est débité.</span>
+      </div>
+
+      <button class="wn-btn wn-btn--block" type="submit" [disabled]="busy()">
+        <wn-icon name="check" /> Valider ma commande
+      </button>
+    </form>
+  </div>
+}

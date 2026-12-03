@@ -1,0 +1,50 @@
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+
+  .wn-btn { padding-inline: .6rem; }
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+
+  h3, p { margin: 0; }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  font-weight: 800;
+  background: var(--wn-tile-water);
+  color: var(--wn-ink-water);
+
+  &[data-color='sand'] { background: var(--wn-tile-star); color: var(--wn-ink-star); }
+  &[data-color='lavender'] { background: var(--wn-tile-sleep); color: var(--wn-ink-sleep); }
+}
+
+.two-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .8rem;
+  margin-top: .8rem;
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .8rem;
+  font-weight: 800;
+  color: var(--wn-primary-strong);
+}
+
+.wn-rows h3, .wn-rows p { margin: 0; }
+.tight { margin-bottom: .3rem; }
+.table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.yes { display: inline-flex; align-items: center; gap: .3rem; color: var(--wn-primary-strong); }

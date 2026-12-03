@@ -1,0 +1,16 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { FEATURES } from '../navigation/feature-registry';
+import { Sidebar } from './sidebar';
+
+describe('Sidebar', () => {
+  it('affiche un lien par fonctionnalite du registre', async () => {
+    TestBed.configureTestingModule({ imports: [Sidebar], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(Sidebar);
+    await fixture.whenStable();
+
+    const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>);
+    expect(links.map((a) => a.textContent?.trim())).toEqual(FEATURES.map((f) => f.label));
+    expect(links[2].getAttribute('href')).toBe('/activite');
+  });
+});

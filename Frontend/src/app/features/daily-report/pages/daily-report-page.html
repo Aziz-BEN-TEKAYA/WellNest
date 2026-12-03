@@ -1,0 +1,34 @@
+<wn-page-header title="Mon rapport du jour" [overline]="date" [subtitle]="intro" />
+
+@if (report(); as r) {
+  <section class="block good" aria-labelledby="good-title">
+    <h2 id="good-title"><wn-icon name="check" /> Ce qui va bien</h2>
+    <ul>
+      @for (item of r.goingWell; track item) {
+        <li><wn-icon name="check" /> {{ item }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="block watch" aria-labelledby="watch-title">
+    <h2 id="watch-title"><wn-icon name="info" /> À surveiller doucement</h2>
+    <ul>
+      @for (item of r.toWatch; track item) {
+        <li><wn-icon name="info" /> {{ item }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="wn-card">
+    <h2>Nos idées pour aujourd'hui</h2>
+    <ol>
+      @for (idea of r.ideas; track idea) {
+        <li>{{ idea }}</li>
+      }
+    </ol>
+  </section>
+
+  <p class="footer wn-small wn-muted">
+    <wn-simulated-badge label="Rapport simulé" /> Résumé automatique : ce n'est pas un avis médical.
+  </p>
+}

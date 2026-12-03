@@ -1,0 +1,104 @@
+<wn-page-header
+  title="Boutique"
+  subtitle="Des équipements pour rester autonome chez soi, livrés à domicile."
+>
+  <div action class="header-actions">
+    <a class="wn-btn wn-btn--outline" routerLink="commandes"><wn-icon name="truck" /> Mes commandes</a>
+    <a class="wn-btn" routerLink="panier">
+      <wn-icon name="cart" /> Mon panier
+      @if (cartStore.itemCount()) {
+        <span class="count wn-num">{{ cartStore.itemCount() }}</span>
+      }
+    </a>
+  </div>
+</wn-page-header>
+
+@if (added()) {
+  <wn-notice variant="success" title="Ajouté au panier">
+    <p>« {{ added() }} » est dans votre panier.</p>
+    <a action class="wn-btn wn-btn--small" routerLink="panier"><wn-icon name="cart" /> Voir le panier</a>
+  </wn-notice>
+}
+
+@if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu">
+    <p>{{ error() }}</p>
+  </wn-notice>
+}
+
+<section class="wn-card filters" aria-label="Filtrer les équipements">
+  <form class="search" (ngSubmit)="search()">
+    <label class="wn-visually-hidden" for="keyword">Rechercher un équipement</label>
+    <input id="keyword" name="keyword" type="search" [(ngModel)]="keyword" placeholder="Rechercher : canne, barre d'appui…" />
+    <button class="wn-btn" type="submit"><wn-icon name="search" /> Rechercher</button>
+  </form>
+
+  <h2 class="filter-title">Catégorie</h2>
+  <div class="wn-choices">
+    <button type="button" class="wn-choice" [attr.aria-pressed]="categoryId() === null" (click)="chooseCategory(null)">Toutes</button>
+    @for (category of categories(); track category.id) {
+      <button type="button" class="wn-choice" [attr.aria-pressed]="categoryId() === category.id" (click)="chooseCategory(category.id)">
+        {{ category.name }}
+      </button>
+    }
+  </div>
+
+  <h2 class="filter-title">J'ai besoin d'aide pour…</h2>
+  <div class="wn-choices">
+    @for (n of needs; track n[0]) {
+      <button type="button" class="wn-choice" [attr.aria-pressed]="need() === n[0]" (click)="chooseNeed(n[0])">{{ n[1] }}</button>
+    }
+  </div>
+
+  <label class="available">
+    <input type="checkbox" [checked]="onlyAvailable()" (change)="toggleAvailable()" />
+    Seulement les équipements en stock
+  </label>
+</section>
+
+<section class="wn-section" aria-live="polite">
+  <div class="wn-section-head">
+    <h2>Équipements</h2>
+    @if (!loading()) {
+      <p class="wn-muted wn-small">{{ products().length }} résultat(s)</p>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="wn-muted">Chargement des équipements…</p>
+  } @else if (!products().length && !error()) {
+    <div class="wn-card empty">
+      <wn-icon name="package" [size]="40" />
+      <p>Aucun équipement ne correspond à votre recherche.</p>
+      <p class="wn-muted wn-small">Essayez une autre catégorie, ou retirez un filtre.</p>
+    </div>
+  } @else {
+    <ul class="products wn-grid">
+      @for (product of products(); track product.id) {
+        <li class="wn-card product">
+          <div class="visual">
+            @if (product.image) {
+              <img [src]="product.image" [alt]="product.name" loading="lazy" />
+            } @else {
+              <wn-icon name="package" [size]="44" />
+            }
+          </div>
+          <p class="category wn-small wn-muted">{{ product.categoryName }}</p>
+          <h3>{{ product.name }}</h3>
+          <p class="price wn-num">{{ formatPrice(product.price) }}</p>
+          @if (product.stock > 0) {
+            <p class="stock ok wn-small"><wn-icon name="check" [size]="16" /> En stock</p>
+          } @else {
+            <p class="stock out wn-small"><wn-icon name="info" [size]="16" /> Rupture de stock</p>
+          }
+          <div class="actions">
+            <a class="wn-btn wn-btn--outline wn-btn--small" [routerLink]="['produit', product.id]">Voir le détail</a>
+            <button class="wn-btn wn-btn--small" type="button" [disabled]="product.stock < 1" (click)="addToCart(product)">
+              <wn-icon name="plus" /> Ajouter
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

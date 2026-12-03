@@ -1,0 +1,56 @@
+<wn-page-header title="Mes commandes" [backLink]="false">
+  <a action class="wn-btn wn-btn--outline" routerLink="/boutique"><wn-icon name="chevron-left" /> Retour à la boutique</a>
+</wn-page-header>
+
+@if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu"><p>{{ error() }}</p></wn-notice>
+}
+
+@if (loading()) {
+  <p class="wn-muted">Chargement de vos commandes…</p>
+} @else if (!orders().length && !error()) {
+  <div class="wn-card empty">
+    <wn-icon name="truck" [size]="40" />
+    <p>Vous n'avez pas encore passé de commande.</p>
+    <a class="wn-btn" routerLink="/boutique"><wn-icon name="package" /> Voir les équipements</a>
+  </div>
+} @else {
+  <ul class="orders">
+    @for (view of orders(); track view.order.id) {
+      <li class="wn-card">
+        <div class="head">
+          <div>
+            <h2>Commande n° <span class="wn-num">{{ view.order.id }}</span></h2>
+            <p class="wn-muted wn-small">Passée le {{ view.order.orderDate | date: 'd MMMM y à HH:mm' }}</p>
+          </div>
+          <p class="status" [attr.data-status]="view.order.status">{{ orderLabels[view.order.status] }}</p>
+        </div>
+
+        <ul class="items">
+          @for (item of view.order.items; track item.id) {
+            <li><span class="wn-num">{{ item.quantity }} ×</span> {{ item.productName }}</li>
+          }
+        </ul>
+        <p class="total">Total : <span class="wn-num">{{ formatPrice(view.order.totalAmount) }}</span></p>
+
+        @if (view.delivery; as d) {
+          <div class="delivery">
+            <p class="wn-small">
+              <wn-icon name="truck" [size]="18" /> Suivi n° <strong class="wn-num">{{ d.trackingNumber }}</strong>
+              @if (d.estimatedDeliveryDate) {
+                — livraison prévue le {{ d.estimatedDeliveryDate | date: 'd MMMM' }}
+              }
+            </p>
+            <ol class="steps" aria-label="Avancement de la livraison">
+              @for (step of steps; track step) {
+                <li [class.done]="reached(d, step)" [attr.aria-current]="d.status === step ? 'step' : null">
+                  <span class="dot"><wn-icon name="check" [size]="14" /></span>{{ deliveryLabels[step] }}
+                </li>
+              }
+            </ol>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

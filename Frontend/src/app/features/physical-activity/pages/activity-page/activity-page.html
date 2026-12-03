@@ -1,0 +1,136 @@
+<wn-page-header title="Mon activité" subtitle="Bougez à votre rythme : chaque pas compte.">
+  <a action class="wn-btn" routerLink="ajouter"><wn-icon name="plus" /> Ajouter une activité</a>
+</wn-page-header>
+
+@if (ajout()) {
+  <wn-notice variant="success" title="Activité enregistrée">
+    <p>« {{ ajout() }} » a bien été ajoutée à votre historique. Bravo !</p>
+  </wn-notice>
+}
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="wn-muted" role="status">Chargement de votre activité…</p>
+  }
+  @case ('error') {
+    <wn-notice variant="warning" title="Votre activité n'a pas pu être chargée">
+      <p>Le service Activité ne répond pas pour le moment. Vérifiez qu'il est lancé (port 8082), puis réessayez.</p>
+      <button action type="button" class="wn-btn" (click)="reload()">Réessayer</button>
+    </wn-notice>
+  }
+}
+
+@if (data(); as d) {
+    @if (d.failedParts.length) {
+      <wn-notice variant="warning" title="Certaines informations manquent">
+        <p>Impossible de charger : {{ d.failedParts.join(', ') }}.</p>
+      </wn-notice>
+    }
+
+    <!-- Chiffres du jour -->
+    <section class="wn-grid wn-grid--3" aria-label="Chiffres du jour">
+      <div class="wn-card today">
+        @if (d.today) {
+          @if (d.todayPercent !== null) {
+            <wn-progress-ring [value]="d.todayPercent" />
+          }
+          <div>
+            <p class="wn-small wn-muted label">Aujourd'hui</p>
+            <p class="big wn-num">{{ d.today.steps | frNumber }}</p>
+            <p class="wn-small">pas</p>
+            <p class="wn-small wn-muted">
+              @if (d.stepGoal) { sur {{ d.stepGoal | frNumber }}, }
+              {{ d.today.distanceKm | frNumber }} km, {{ d.today.activeMinutes }} min actives
+            </p>
+          </div>
+        } @else {
+          <div>
+            <p class="wn-small wn-muted label">Aujourd'hui</p>
+            <p class="big">Pas encore de pas</p>
+            <p class="wn-small wn-muted">Vos pas du jour apparaîtront ici.</p>
+          </div>
+        }
+      </div>
+
+      <wn-stat-card
+        icon="clock"
+        tone="activity"
+        title="Temps assis aujourd'hui"
+        [value]="d.today ? formatMinutes(d.today.sedentaryMinutes) : '—'"
+        caption="Conseil : levez-vous 5 minutes toutes les heures."
+      />
+
+      <wn-stat-card
+        icon="star"
+        tone="star"
+        title="Votre meilleur jour"
+        [value]="d.bestDay ? (d.bestDay.steps | frNumber) + ' pas' : '—'"
+        [caption]="d.bestDay ? d.bestDay.label : 'Sur les 30 derniers jours'"
+      />
+    </section>
+
+    <!-- Pas sur 7 jours -->
+    <section class="wn-card wn-section">
+      <div class="wn-section-head">
+        <h2>Mes pas sur 7 jours</h2>
+        @if (d.stepGoal) {
+          <span class="wn-small wn-muted">Ligne pointillée : objectif de {{ d.stepGoal | frNumber }} pas</span>
+        }
+      </div>
+      <wn-bar-chart [data]="d.week" [goal]="d.stepGoal" caption="Nombre de pas sur les 7 derniers jours" />
+    </section>
+
+    @if (d.alert) {
+      <wn-notice variant="warning" [title]="d.alert.title"><p>{{ d.alert.text }}</p></wn-notice>
+    }
+
+    <!-- Idees d'activites -->
+    <section class="wn-section">
+      <h2 class="title-tight">Idées d'activités pour vous</h2>
+      <p class="wn-small wn-muted">{{ d.ideasSubtitle }}</p>
+      @if (d.ideas.length) {
+        <div class="wn-grid wn-grid--3">
+          @for (idea of d.ideas; track idea.id) {
+            <article class="wn-card idea">
+              <h3>{{ idea.name }}</h3>
+              <p class="wn-small wn-muted">{{ idea.effortLabel }}</p>
+              @if (openIdea() === idea.id) {
+                <p class="wn-small">{{ idea.description }}</p>
+              }
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--block"
+                      [attr.aria-expanded]="openIdea() === idea.id" (click)="toggleIdea(idea.id)">
+                {{ openIdea() === idea.id ? 'Masquer' : 'Voir comment faire' }}
+              </button>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="wn-muted">Aucune idée disponible pour le moment.</p>
+      }
+    </section>
+
+    <!-- Historique -->
+    <section class="wn-card wn-section">
+      <h2>Mes dernières activités</h2>
+      @if (d.recent.length) {
+        <table class="wn-table">
+          <caption class="wn-visually-hidden">Vos trois dernières activités</caption>
+          <thead>
+            <tr><th scope="col">Activité</th><th scope="col">Jour</th><th scope="col">Durée</th><th scope="col">Effort</th></tr>
+          </thead>
+          <tbody>
+            @for (activity of d.recent; track activity.id) {
+              <tr>
+                <th scope="row">{{ activity.name }}</th>
+                <td class="wn-muted">{{ activity.day }}</td>
+                <td class="wn-num">{{ formatMinutes(activity.durationMinutes) }}</td>
+                <td>{{ activity.effortLabel }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="wn-muted">Aucune activité enregistrée. Ajoutez votre première activité avec le bouton en haut de la page.</p>
+      }
+    </section>
+}

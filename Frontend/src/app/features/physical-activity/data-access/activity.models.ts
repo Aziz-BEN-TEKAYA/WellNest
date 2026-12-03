@@ -1,0 +1,106 @@
+/**
+ * Modeles alignes sur les DTO du microservice Physical Activity (Backend/MS2, package dto).
+ * Si un DTO Java change, mettre a jour ce fichier.
+ */
+
+export type IntensityLevel = 'LOW' | 'MODERATE' | 'HIGH';
+export type DataSource = 'MANUAL' | 'SYNTHETIC' | 'DEVICE' | 'IMPORT';
+export type GoalType = 'DAILY_STEPS' | 'WEEKLY_ACTIVE_MINUTES' | 'SESSIONS_PER_WEEK';
+export type AlertType = 'STEP_DROP' | 'SEDENTARY_INCREASE' | 'ACTIVITY_DROP';
+export type AlertStatus = 'NEW' | 'ACKNOWLEDGED' | 'DISMISSED';
+
+export interface Category {
+  id: number;
+  name: string;
+  description: string | null;
+  icon: string | null;
+  defaultIntensity: IntensityLevel | null;
+  activityTypeCount: number;
+}
+
+export interface ActivityType {
+  id: number;
+  name: string;
+  intensity: IntensityLevel;
+  metValue: number;
+  suitableForSeniors: boolean;
+  description: string | null;
+  categoryId: number;
+  categoryName: string;
+}
+
+export interface ActivitySession {
+  id: number;
+  userId: number;
+  activityTypeId: number;
+  activityTypeName: string;
+  categoryName: string;
+  intensity: IntensityLevel;
+  startTime: string;
+  endTime: string | null;
+  durationMinutes: number;
+  distanceMeters: number;
+  perceivedEffort: number;
+  notes: string | null;
+  source: DataSource;
+}
+
+export interface ActivitySessionRequest {
+  userId: number;
+  activityTypeId: number;
+  startTime: string;
+  endTime?: string | null;
+  durationMinutes?: number | null;
+  distanceMeters?: number | null;
+  perceivedEffort?: number | null;
+  notes?: string | null;
+  source?: DataSource;
+}
+
+export interface DailySummary {
+  id: number;
+  userId: number;
+  date: string;
+  steps: number;
+  distanceMeters: number;
+  activeMinutes: number;
+  sedentaryMinutes: number;
+  source: DataSource;
+}
+
+export interface ActivityGoal {
+  id: number;
+  userId: number;
+  goalType: GoalType;
+  targetValue: number;
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+}
+
+export interface ActivityRestriction {
+  id: number;
+  userId: number;
+  maxIntensity: IntensityLevel | null;
+  origin: 'PERSONAL' | 'PROFESSIONAL';
+  notes: string | null;
+  excludedCategories: { id: number; name: string }[];
+}
+
+export interface MobilityAlert {
+  id: number;
+  userId: number;
+  detectedOn: string;
+  alertType: AlertType;
+  baselineValue: number;
+  observedValue: number;
+  deviationPercent: number;
+  status: AlertStatus;
+}
+
+/** Format d'erreur commun renvoye par MS2 (exception/ErrorResponse). */
+export interface ApiError {
+  status: number;
+  message: string;
+  fieldErrors?: Record<string, string>;
+}

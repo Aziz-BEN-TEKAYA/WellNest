@@ -1,0 +1,25 @@
+.today {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  p { margin: 0; }
+  .label { margin-bottom: .2rem; }
+}
+
+.big {
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.title-tight { margin-bottom: .2rem; }
+
+.idea {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+
+  h3 { margin: 0; }
+  .wn-btn { margin-top: auto; }
+}
