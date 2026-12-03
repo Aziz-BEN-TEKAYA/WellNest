@@ -24,4 +24,9 @@ public class GlobalExceptionHandler {
                 .forEach(f -> erreurs.put(f.getField(), f.getDefaultMessage()));
         return ResponseEntity.badRequest().body(erreurs);
     }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<Map<String, String>> businessRule(BusinessRuleException e) {
+        return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+    }
 }

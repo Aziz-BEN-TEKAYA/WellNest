@@ -1,6 +1,7 @@
 package tn.esprit.ms1.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -13,6 +14,7 @@ public record ObjectifNutritionnelRequest(
         @NotNull @Positive Double objectifEau,
         @NotNull LocalDate dateDebut,
         LocalDate dateFin,
+        @Pattern(regexp = "ACTIF|ATTEINT|ABANDONNE", message = "statut doit etre ACTIF, ATTEINT ou ABANDONNE")
         String statut
 ) {
 }
