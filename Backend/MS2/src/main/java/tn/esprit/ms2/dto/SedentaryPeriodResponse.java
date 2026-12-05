@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public record SedentaryPeriodResponse(
         Long id,
-        Long userId,
+        String userId,
         LocalDateTime startTime,
         LocalDateTime endTime,
         int durationMinutes

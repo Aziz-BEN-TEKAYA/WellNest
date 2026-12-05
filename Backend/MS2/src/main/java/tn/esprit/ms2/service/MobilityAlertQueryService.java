@@ -8,7 +8,7 @@ import java.util.List;
 public interface MobilityAlertQueryService {
 
     /** Alertes d'un utilisateur, de la plus recente a la plus ancienne ; etat facultatif. */
-    List<MobilityAlertResponse> findByUser(Long userId, AlertStatus status);
+    List<MobilityAlertResponse> findByUser(String userId, AlertStatus status);
 
     MobilityAlertResponse findById(Long id);
 }

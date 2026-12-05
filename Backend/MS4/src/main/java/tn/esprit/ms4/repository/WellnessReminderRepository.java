@@ -10,11 +10,11 @@ import java.util.Optional;
 
 public interface WellnessReminderRepository extends JpaRepository<WellnessReminder, Long> {
 
-    Optional<WellnessReminder> findByIdAndUserId(Long id, Long userId);
+    Optional<WellnessReminder> findByIdAndUserId(Long id, String userId);
 
-    List<WellnessReminder> findByUserIdOrderByReminderTimeAsc(Long userId);
+    List<WellnessReminder> findByUserIdOrderByReminderTimeAsc(String userId);
 
-    boolean existsByUserIdAndReminderTypeAndReminderTime(Long userId, ReminderType type, LocalTime time);
+    boolean existsByUserIdAndReminderTypeAndReminderTime(String userId, ReminderType type, LocalTime time);
 
-    boolean existsByUserIdAndReminderTypeAndReminderTimeAndIdNot(Long userId, ReminderType type, LocalTime time, Long id);
+    boolean existsByUserIdAndReminderTypeAndReminderTimeAndIdNot(String userId, ReminderType type, LocalTime time, Long id);
 }

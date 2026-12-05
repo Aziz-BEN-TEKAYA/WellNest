@@ -10,9 +10,9 @@ public interface ActivitySessionRepository extends JpaRepository<ActivitySession
 
     boolean existsByActivityTypeId(Long activityTypeId);
 
-    List<ActivitySession> findByUserIdOrderByStartTimeDesc(Long userId);
+    List<ActivitySession> findByUserIdOrderByStartTimeDesc(String userId);
 
-    List<ActivitySession> findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(Long userId,
+    List<ActivitySession> findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(String userId,
                                                                              LocalDateTime from,
                                                                              LocalDateTime to);
 

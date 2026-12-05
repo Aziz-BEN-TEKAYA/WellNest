@@ -37,7 +37,7 @@ export class ActivityApiService {
     });
   }
 
-  sessions(userId: number, from?: string, to?: string): Observable<ActivitySession[]> {
+  sessions(userId: string, from?: string, to?: string): Observable<ActivitySession[]> {
     return this.http.get<ActivitySession[]>(`${this.baseUrl}/sessions`, { params: this.userParams(userId, from, to) });
   }
 
@@ -45,25 +45,25 @@ export class ActivityApiService {
     return this.http.post<ActivitySession>(`${this.baseUrl}/sessions`, request);
   }
 
-  dailySummaries(userId: number, from?: string, to?: string): Observable<DailySummary[]> {
+  dailySummaries(userId: string, from?: string, to?: string): Observable<DailySummary[]> {
     return this.http.get<DailySummary[]>(`${this.baseUrl}/daily`, { params: this.userParams(userId, from, to) });
   }
 
-  activeGoals(userId: number): Observable<ActivityGoal[]> {
+  activeGoals(userId: string): Observable<ActivityGoal[]> {
     return this.http.get<ActivityGoal[]>(`${this.baseUrl}/goals`, { params: { userId, activeOnly: true } });
   }
 
-  restrictions(userId: number): Observable<ActivityRestriction[]> {
+  restrictions(userId: string): Observable<ActivityRestriction[]> {
     return this.http.get<ActivityRestriction[]>(`${this.baseUrl}/restrictions`, { params: { userId } });
   }
 
-  alerts(userId: number, status?: AlertStatus): Observable<MobilityAlert[]> {
+  alerts(userId: string, status?: AlertStatus): Observable<MobilityAlert[]> {
     let params = new HttpParams().set('userId', userId);
     if (status) params = params.set('status', status);
     return this.http.get<MobilityAlert[]>(`${this.baseUrl}/alerts`, { params });
   }
 
-  private userParams(userId: number, from?: string, to?: string): HttpParams {
+  private userParams(userId: string, from?: string, to?: string): HttpParams {
     let params = new HttpParams().set('userId', userId);
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);

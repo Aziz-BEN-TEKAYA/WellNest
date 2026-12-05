@@ -31,7 +31,7 @@ class ActivityTrackingControllerTests {
     void creeUneSeanceEtCalculeLaDuree() throws Exception {
         long typeId = firstId(BASE + "/activity-types?intensity=HIGH");
         String location = postJson(BASE + "/sessions", """
-                {"userId": 1, "activityTypeId": %d, "startTime": "2025-06-10T09:30:00",
+                {"userId": "1", "activityTypeId": %d, "startTime": "2025-06-10T09:30:00",
                  "endTime": "2025-06-10T10:10:00", "distanceMeters": 2500, "perceivedEffort": 6}
                 """.formatted(typeId))
                 .andExpect(status().isCreated())
@@ -56,19 +56,19 @@ class ActivityTrackingControllerTests {
     void refuseUneSeanceSansFinNiDureeOuAvecFinAvantDebut() throws Exception {
         long typeId = firstId(BASE + "/activity-types");
         postJson(BASE + "/sessions", """
-                {"userId": 1, "activityTypeId": %d, "startTime": "2025-06-10T09:30:00"}
+                {"userId": "1", "activityTypeId": %d, "startTime": "2025-06-10T09:30:00"}
                 """.formatted(typeId))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message", containsString("duree")));
 
         postJson(BASE + "/sessions", """
-                {"userId": 1, "activityTypeId": %d, "startTime": "2025-06-10T09:30:00",
+                {"userId": "1", "activityTypeId": %d, "startTime": "2025-06-10T09:30:00",
                  "endTime": "2025-06-10T09:00:00"}
                 """.formatted(typeId))
                 .andExpect(status().isUnprocessableContent());
 
         postJson(BASE + "/sessions", """
-                {"userId": 1, "activityTypeId": 999999, "startTime": "2025-06-10T09:30:00", "durationMinutes": 20}
+                {"userId": "1", "activityTypeId": 999999, "startTime": "2025-06-10T09:30:00", "durationMinutes": 20}
                 """)
                 .andExpect(status().isNotFound());
     }
@@ -77,7 +77,7 @@ class ActivityTrackingControllerTests {
     void refuseDeSupprimerUnTypeDActiviteUtiliseParUneSeance() throws Exception {
         long typeId = firstId(BASE + "/activity-types?intensity=HIGH");
         postJson(BASE + "/sessions", """
-                {"userId": 1, "activityTypeId": %d, "startTime": "2025-06-10T09:30:00", "durationMinutes": 20}
+                {"userId": "1", "activityTypeId": %d, "startTime": "2025-06-10T09:30:00", "durationMinutes": 20}
                 """.formatted(typeId))
                 .andExpect(status().isCreated());
 
@@ -90,7 +90,7 @@ class ActivityTrackingControllerTests {
     @Test
     void unSeulResumeParUtilisateurEtParJour() throws Exception {
         String body = """
-                {"userId": 7, "date": "2025-06-10", "steps": 4200, "activeMinutes": 35, "sedentaryMinutes": 540}
+                {"userId": "7", "date": "2025-06-10", "steps": 4200, "activeMinutes": 35, "sedentaryMinutes": 540}
                 """;
         String location = postJson(BASE + "/daily", body)
                 .andExpect(status().isCreated())
@@ -100,7 +100,7 @@ class ActivityTrackingControllerTests {
         postJson(BASE + "/daily", body).andExpect(status().isConflict());
 
         mockMvc.perform(put(location).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"userId": 7, "date": "2025-06-10", "steps": 5100}
+                        {"userId": "7", "date": "2025-06-10", "steps": 5100}
                         """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.steps").value(5100));
@@ -112,12 +112,12 @@ class ActivityTrackingControllerTests {
     @Test
     void refuseUnResumeDePlusDe24Heures() throws Exception {
         postJson(BASE + "/daily", """
-                {"userId": 7, "date": "2025-06-11", "steps": 100, "activeMinutes": 900, "sedentaryMinutes": 900}
+                {"userId": "7", "date": "2025-06-11", "steps": 100, "activeMinutes": 900, "sedentaryMinutes": 900}
                 """)
                 .andExpect(status().isUnprocessableContent());
 
         postJson(BASE + "/daily", """
-                {"userId": 7, "date": "2025-06-11", "steps": -5}
+                {"userId": "7", "date": "2025-06-11", "steps": -5}
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.steps").exists());
@@ -128,7 +128,7 @@ class ActivityTrackingControllerTests {
     @Test
     void creeUnePeriodeSedentaire() throws Exception {
         postJson(BASE + "/sedentary-periods", """
-                {"userId": 3, "startTime": "2025-06-10T13:00:00", "endTime": "2025-06-10T15:30:00"}
+                {"userId": "3", "startTime": "2025-06-10T13:00:00", "endTime": "2025-06-10T15:30:00"}
                 """)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.durationMinutes").value(150));
@@ -142,12 +142,12 @@ class ActivityTrackingControllerTests {
     @Test
     void gereLesObjectifsActifs() throws Exception {
         postJson(BASE + "/goals", """
-                {"userId": 4, "goalType": "DAILY_STEPS", "targetValue": 5000, "startDate": "2025-06-01"}
+                {"userId": "4", "goalType": "DAILY_STEPS", "targetValue": 5000, "startDate": "2025-06-01"}
                 """)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(true));
         postJson(BASE + "/goals", """
-                {"userId": 4, "goalType": "SESSIONS_PER_WEEK", "targetValue": 3,
+                {"userId": "4", "goalType": "SESSIONS_PER_WEEK", "targetValue": 3,
                  "startDate": "2025-06-01", "active": false}
                 """)
                 .andExpect(status().isCreated());
@@ -162,7 +162,7 @@ class ActivityTrackingControllerTests {
     @Test
     void refuseUnObjectifQuiFinitAvantDeCommencer() throws Exception {
         postJson(BASE + "/goals", """
-                {"userId": 4, "goalType": "DAILY_STEPS", "targetValue": 5000,
+                {"userId": "4", "goalType": "DAILY_STEPS", "targetValue": 5000,
                  "startDate": "2025-06-10", "endDate": "2025-06-01"}
                 """)
                 .andExpect(status().isUnprocessableContent());
@@ -174,7 +174,7 @@ class ActivityTrackingControllerTests {
     void creeUneConsigneQuiExclutDesCategories() throws Exception {
         long aquatiqueId = idOfCategory("Activites aquatiques");
         String location = postJson(BASE + "/restrictions", """
-                {"userId": 5, "maxIntensity": "MODERATE", "origin": "PROFESSIONAL",
+                {"userId": "5", "maxIntensity": "MODERATE", "origin": "PROFESSIONAL",
                  "notes": "Pas de piscine", "excludedCategoryIds": [%d]}
                 """.formatted(aquatiqueId))
                 .andExpect(status().isCreated())
@@ -191,7 +191,7 @@ class ActivityTrackingControllerTests {
                 .andExpect(jsonPath("$.message", containsString("consigne")));
 
         mockMvc.perform(put(location).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"userId": 5, "origin": "PERSONAL", "excludedCategoryIds": []}
+                        {"userId": "5", "origin": "PERSONAL", "excludedCategoryIds": []}
                         """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.excludedCategories", hasSize(0)));
@@ -200,7 +200,7 @@ class ActivityTrackingControllerTests {
     @Test
     void refuseUneConsigneAvecUneCategorieInconnue() throws Exception {
         postJson(BASE + "/restrictions", """
-                {"userId": 5, "origin": "PERSONAL", "excludedCategoryIds": [999999]}
+                {"userId": "5", "origin": "PERSONAL", "excludedCategoryIds": [999999]}
                 """)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Categorie introuvable (id = 999999)"));
@@ -211,7 +211,7 @@ class ActivityTrackingControllerTests {
     @Test
     void creeUneAlerteEtChangeSonEtat() throws Exception {
         String location = postJson(BASE + "/alerts", """
-                {"userId": 6, "detectedOn": "2025-06-10", "alertType": "STEP_DROP",
+                {"userId": "6", "detectedOn": "2025-06-10", "alertType": "STEP_DROP",
                  "baselineValue": 5000, "observedValue": 3200}
                 """)
                 .andExpect(status().isCreated())

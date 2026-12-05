@@ -9,12 +9,12 @@ import java.util.Optional;
 
 public interface DailyActivitySummaryRepository extends JpaRepository<DailyActivitySummary, Long> {
 
-    Optional<DailyActivitySummary> findByUserIdAndDate(Long userId, LocalDate date);
+    Optional<DailyActivitySummary> findByUserIdAndDate(String userId, LocalDate date);
 
-    boolean existsByUserIdAndDate(Long userId, LocalDate date);
+    boolean existsByUserIdAndDate(String userId, LocalDate date);
 
-    boolean existsByUserIdAndDateAndIdNot(Long userId, LocalDate date, Long id);
+    boolean existsByUserIdAndDateAndIdNot(String userId, LocalDate date, Long id);
 
     /** Sert notamment a la mediane des pas sur 28 jours. */
-    List<DailyActivitySummary> findByUserIdAndDateBetweenOrderByDateAsc(Long userId, LocalDate from, LocalDate to);
+    List<DailyActivitySummary> findByUserIdAndDateBetweenOrderByDateAsc(String userId, LocalDate from, LocalDate to);
 }

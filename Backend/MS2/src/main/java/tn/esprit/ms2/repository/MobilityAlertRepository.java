@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface MobilityAlertRepository extends JpaRepository<MobilityAlert, Long> {
 
-    List<MobilityAlert> findByUserIdOrderByDetectedOnDesc(Long userId);
+    List<MobilityAlert> findByUserIdOrderByDetectedOnDesc(String userId);
 
-    List<MobilityAlert> findByUserIdAndStatusOrderByDetectedOnDesc(Long userId, AlertStatus status);
+    List<MobilityAlert> findByUserIdAndStatusOrderByDetectedOnDesc(String userId, AlertStatus status);
 }

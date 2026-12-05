@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 
 public record ActivitySessionResponse(
         Long id,
-        Long userId,
+        String userId,
         Long activityTypeId,
         String activityTypeName,
         String categoryName,

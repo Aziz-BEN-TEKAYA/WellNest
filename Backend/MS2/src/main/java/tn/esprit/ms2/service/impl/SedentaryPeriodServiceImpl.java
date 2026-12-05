@@ -25,7 +25,7 @@ public class SedentaryPeriodServiceImpl implements SedentaryPeriodQueryService, 
     private final SedentaryPeriodMapper periodMapper;
 
     @Override
-    public List<SedentaryPeriodResponse> findByUser(Long userId, LocalDate from, LocalDate to) {
+    public List<SedentaryPeriodResponse> findByUser(String userId, LocalDate from, LocalDate to) {
         Periods.requireOrderedFilter(from, to);
         return periodRepository.findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(
                         userId, Periods.startOfDay(from), Periods.endOfDay(to)).stream()

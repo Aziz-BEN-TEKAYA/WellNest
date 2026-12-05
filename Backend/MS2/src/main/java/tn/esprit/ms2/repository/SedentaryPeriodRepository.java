@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface SedentaryPeriodRepository extends JpaRepository<SedentaryPeriod, Long> {
 
-    List<SedentaryPeriod> findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(Long userId,
+    List<SedentaryPeriod> findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(String userId,
                                                                              LocalDateTime from,
                                                                              LocalDateTime to);
 }

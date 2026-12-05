@@ -1,6 +1,8 @@
 package tn.esprit.ms2.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
@@ -14,8 +16,9 @@ import java.time.LocalDate;
 public record MobilityAlertRequest(
 
         @Schema(example = "1")
-        @NotNull(message = "L'utilisateur est obligatoire")
-        Long userId,
+        @NotBlank(message = "L'utilisateur est obligatoire")
+        @Size(max = 100, message = "L'identifiant utilisateur ne doit pas depasser 100 caracteres")
+        String userId,
 
         @Schema(example = "2026-11-15")
         @NotNull(message = "La date de detection est obligatoire")

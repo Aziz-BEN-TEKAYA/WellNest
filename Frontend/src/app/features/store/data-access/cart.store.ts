@@ -22,7 +22,7 @@ export class CartStore {
 
   /** Identifiant utilisateur au format de MS6 (texte). */
   get userId(): string {
-    return String(this.user.userId());
+    return this.user.userId();
   }
 
   /** Charge le panier (sans le creer). Absent = panier vide. */

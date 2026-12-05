@@ -21,8 +21,8 @@ public class DailyActivitySummary {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private Long userId;
+    @Column(nullable = false, length = 100)
+    private String userId;
 
     @Column(name = "date", nullable = false)
     private LocalDate date;

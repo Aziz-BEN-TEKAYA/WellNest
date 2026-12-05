@@ -22,8 +22,8 @@ public class WellnessActivity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "user_id", nullable = false, length = 100)
+    private String userId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "activity_type", nullable = false, length = 20)

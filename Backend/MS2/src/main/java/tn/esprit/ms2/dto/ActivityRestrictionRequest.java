@@ -1,6 +1,7 @@
 package tn.esprit.ms2.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import tn.esprit.ms2.entity.enums.IntensityLevel;
@@ -12,8 +13,9 @@ import java.util.Set;
 public record ActivityRestrictionRequest(
 
         @Schema(example = "1")
-        @NotNull(message = "L'utilisateur est obligatoire")
-        Long userId,
+        @NotBlank(message = "L'utilisateur est obligatoire")
+        @Size(max = 100, message = "L'identifiant utilisateur ne doit pas depasser 100 caracteres")
+        String userId,
 
         @Schema(example = "MODERATE", description = "Facultative : intensite maximale autorisee")
         IntensityLevel maxIntensity,

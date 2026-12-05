@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface SedentaryPeriodQueryService {
 
-    List<SedentaryPeriodResponse> findByUser(Long userId, LocalDate from, LocalDate to);
+    List<SedentaryPeriodResponse> findByUser(String userId, LocalDate from, LocalDate to);
 
     SedentaryPeriodResponse findById(Long id);
 }

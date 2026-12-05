@@ -22,8 +22,8 @@ public class ActivitySession {
     private Long id;
 
     /** Identifiant de l'utilisateur (Keycloak / Health Profile), pas de cle etrangere entre services. */
-    @Column(nullable = false)
-    private Long userId;
+    @Column(nullable = false, length = 100)
+    private String userId;
 
     @Column(nullable = false)
     private LocalDateTime startTime;

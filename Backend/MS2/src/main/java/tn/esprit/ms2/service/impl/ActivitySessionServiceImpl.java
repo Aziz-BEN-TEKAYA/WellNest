@@ -30,7 +30,7 @@ public class ActivitySessionServiceImpl
     private final ActivitySessionMapper sessionMapper;
 
     @Override
-    public List<ActivitySessionResponse> findByUser(Long userId, LocalDate from, LocalDate to) {
+    public List<ActivitySessionResponse> findByUser(String userId, LocalDate from, LocalDate to) {
         Periods.requireOrderedFilter(from, to);
         return sessionRepository.findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(
                         userId, Periods.startOfDay(from), Periods.endOfDay(to)).stream()

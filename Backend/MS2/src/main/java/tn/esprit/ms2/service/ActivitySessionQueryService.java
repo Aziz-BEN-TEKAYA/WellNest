@@ -8,7 +8,7 @@ import java.util.List;
 public interface ActivitySessionQueryService {
 
     /** Seances d'un utilisateur, filtrees par periode (bornes facultatives). */
-    List<ActivitySessionResponse> findByUser(Long userId, LocalDate from, LocalDate to);
+    List<ActivitySessionResponse> findByUser(String userId, LocalDate from, LocalDate to);
 
     ActivitySessionResponse findById(Long id);
 }

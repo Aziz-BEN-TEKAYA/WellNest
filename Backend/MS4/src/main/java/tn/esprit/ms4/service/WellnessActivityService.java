@@ -26,7 +26,7 @@ public class WellnessActivityService {
     private final WellnessActivityRepository repository;
     private final Clock clock;
 
-    public WellnessActivityResponse create(Long userId, WellnessActivityRequest request) {
+    public WellnessActivityResponse create(String userId, WellnessActivityRequest request) {
         WellnessActivity activity = new WellnessActivity();
         activity.setUserId(userId);
         WellnessActivityMapper.copyRequest(request, activity, LocalDateTime.now(clock));
@@ -34,29 +34,29 @@ public class WellnessActivityService {
     }
 
     @Transactional(readOnly = true)
-    public WellnessActivityResponse getById(Long userId, Long id) {
+    public WellnessActivityResponse getById(String userId, Long id) {
         return WellnessActivityMapper.toResponse(find(userId, id));
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<WellnessActivityResponse> list(Long userId, LocalDate from, LocalDate to, int page, int size) {
+    public PageResponse<WellnessActivityResponse> list(String userId, LocalDate from, LocalDate to, int page, int size) {
         SleepRecordService.checkPeriod(from, to);
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "activityDate"));
         var spec = UserDateRangeSpecs.<WellnessActivity>forDateTimeField(userId, "activityDate", from, to);
         return PageResponse.of(repository.findAll(spec, pageable), WellnessActivityMapper::toResponse);
     }
 
-    public WellnessActivityResponse update(Long userId, Long id, WellnessActivityRequest request) {
+    public WellnessActivityResponse update(String userId, Long id, WellnessActivityRequest request) {
         WellnessActivity activity = find(userId, id);
         WellnessActivityMapper.copyRequest(request, activity, LocalDateTime.now(clock));
         return WellnessActivityMapper.toResponse(repository.save(activity));
     }
 
-    public void delete(Long userId, Long id) {
+    public void delete(String userId, Long id) {
         repository.delete(find(userId, id));
     }
 
-    private WellnessActivity find(Long userId, Long id) {
+    private WellnessActivity find(String userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Activite de bien-etre", id));
     }

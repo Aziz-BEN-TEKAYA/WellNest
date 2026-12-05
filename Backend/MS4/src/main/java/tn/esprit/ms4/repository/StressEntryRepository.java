@@ -8,5 +8,5 @@ import java.util.Optional;
 
 public interface StressEntryRepository extends JpaRepository<StressEntry, Long>, JpaSpecificationExecutor<StressEntry> {
 
-    Optional<StressEntry> findByIdAndUserId(Long id, Long userId);
+    Optional<StressEntry> findByIdAndUserId(Long id, String userId);
 }

@@ -31,7 +31,7 @@ export interface ActivityType {
 
 export interface ActivitySession {
   id: number;
-  userId: number;
+  userId: string;
   activityTypeId: number;
   activityTypeName: string;
   categoryName: string;
@@ -46,7 +46,7 @@ export interface ActivitySession {
 }
 
 export interface ActivitySessionRequest {
-  userId: number;
+  userId: string;
   activityTypeId: number;
   startTime: string;
   endTime?: string | null;
@@ -59,7 +59,7 @@ export interface ActivitySessionRequest {
 
 export interface DailySummary {
   id: number;
-  userId: number;
+  userId: string;
   date: string;
   steps: number;
   distanceMeters: number;
@@ -70,7 +70,7 @@ export interface DailySummary {
 
 export interface ActivityGoal {
   id: number;
-  userId: number;
+  userId: string;
   goalType: GoalType;
   targetValue: number;
   startDate: string;
@@ -80,7 +80,7 @@ export interface ActivityGoal {
 
 export interface ActivityRestriction {
   id: number;
-  userId: number;
+  userId: string;
   maxIntensity: IntensityLevel | null;
   origin: 'PERSONAL' | 'PROFESSIONAL';
   notes: string | null;
@@ -89,7 +89,7 @@ export interface ActivityRestriction {
 
 export interface MobilityAlert {
   id: number;
-  userId: number;
+  userId: string;
   detectedOn: string;
   alertType: AlertType;
   baselineValue: number;

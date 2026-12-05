@@ -26,7 +26,7 @@ public class ActivityGoalServiceImpl implements ActivityGoalQueryService, Activi
     private final ActivityGoalMapper goalMapper;
 
     @Override
-    public List<ActivityGoalResponse> findByUser(Long userId, boolean activeOnly) {
+    public List<ActivityGoalResponse> findByUser(String userId, boolean activeOnly) {
         List<ActivityGoal> goals = activeOnly
                 ? goalRepository.findByUserIdAndActiveTrue(userId)
                 : goalRepository.findByUserId(userId);

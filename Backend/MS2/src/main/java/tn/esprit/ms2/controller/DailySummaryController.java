@@ -31,7 +31,7 @@ public class DailySummaryController {
     @GetMapping
     @Operation(summary = "Lister les resumes d'un utilisateur", description = "Periode facultative (dates incluses)")
     public List<DailySummaryResponse> findByUser(
-            @RequestParam Long userId,
+            @RequestParam String userId,
             @Parameter(example = "2026-11-01") @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(example = "2026-11-30") @RequestParam(required = false)

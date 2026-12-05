@@ -9,9 +9,9 @@ import java.util.Optional;
 
 public interface SleepRecordRepository extends JpaRepository<SleepRecord, Long>, JpaSpecificationExecutor<SleepRecord> {
 
-    Optional<SleepRecord> findByIdAndUserId(Long id, Long userId);
+    Optional<SleepRecord> findByIdAndUserId(Long id, String userId);
 
-    boolean existsByUserIdAndSleepDate(Long userId, LocalDate sleepDate);
+    boolean existsByUserIdAndSleepDate(String userId, LocalDate sleepDate);
 
-    boolean existsByUserIdAndSleepDateAndIdNot(Long userId, LocalDate sleepDate, Long id);
+    boolean existsByUserIdAndSleepDateAndIdNot(String userId, LocalDate sleepDate, Long id);
 }

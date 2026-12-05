@@ -7,7 +7,7 @@ import java.util.List;
 
 public record ActivityRestrictionResponse(
         Long id,
-        Long userId,
+        String userId,
         IntensityLevel maxIntensity,
         RestrictionOrigin origin,
         String notes,

@@ -8,5 +8,5 @@ import java.util.Optional;
 
 public interface WellnessActivityRepository extends JpaRepository<WellnessActivity, Long>, JpaSpecificationExecutor<WellnessActivity> {
 
-    Optional<WellnessActivity> findByIdAndUserId(Long id, Long userId);
+    Optional<WellnessActivity> findByIdAndUserId(Long id, String userId);
 }

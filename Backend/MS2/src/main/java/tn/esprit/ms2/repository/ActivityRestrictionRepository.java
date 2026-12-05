@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface ActivityRestrictionRepository extends JpaRepository<ActivityRestriction, Long> {
 
-    List<ActivityRestriction> findByUserId(Long userId);
+    List<ActivityRestriction> findByUserId(String userId);
 
     boolean existsByExcludedCategoriesId(Long categoryId);
 }

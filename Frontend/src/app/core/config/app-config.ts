@@ -10,12 +10,12 @@ import { InjectionToken } from '@angular/core';
  */
 export interface AppConfig {
   apiBaseUrl: string;
-  demoUser: { id: number; firstName: string };
+  demoUser: { id: string; firstName: string };
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG');
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
   apiBaseUrl: '',
-  demoUser: { id: 1, firstName: 'Fatma' },
+  demoUser: { id: '1', firstName: 'Fatma' },
 };

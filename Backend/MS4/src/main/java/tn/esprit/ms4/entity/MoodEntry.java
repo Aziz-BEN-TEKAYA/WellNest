@@ -22,8 +22,8 @@ public class MoodEntry {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "user_id", nullable = false, length = 100)
+    private String userId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "mood_level", nullable = false, length = 20)

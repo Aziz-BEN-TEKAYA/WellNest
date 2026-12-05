@@ -21,8 +21,8 @@ public class StressEntry {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "user_id", nullable = false, length = 100)
+    private String userId;
 
     /** De 1 (calme) a 5 (tres stresse). */
     @Column(name = "stress_level", nullable = false)

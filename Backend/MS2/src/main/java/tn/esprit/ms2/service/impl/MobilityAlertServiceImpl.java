@@ -24,7 +24,7 @@ public class MobilityAlertServiceImpl implements MobilityAlertQueryService, Mobi
     private final MobilityAlertMapper alertMapper;
 
     @Override
-    public List<MobilityAlertResponse> findByUser(Long userId, AlertStatus status) {
+    public List<MobilityAlertResponse> findByUser(String userId, AlertStatus status) {
         List<MobilityAlert> alerts = status == null
                 ? alertRepository.findByUserIdOrderByDetectedOnDesc(userId)
                 : alertRepository.findByUserIdAndStatusOrderByDetectedOnDesc(userId, status);

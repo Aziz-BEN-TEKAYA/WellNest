@@ -31,7 +31,7 @@ public class MobilityAlertController {
     @GetMapping
     @Operation(summary = "Lister les alertes d'un utilisateur", description = "De la plus recente a la plus ancienne")
     public List<MobilityAlertResponse> findByUser(
-            @RequestParam Long userId,
+            @RequestParam String userId,
             @Parameter(description = "Filtrer par etat") @RequestParam(required = false) AlertStatus status) {
         return alertQueryService.findByUser(userId, status);
     }

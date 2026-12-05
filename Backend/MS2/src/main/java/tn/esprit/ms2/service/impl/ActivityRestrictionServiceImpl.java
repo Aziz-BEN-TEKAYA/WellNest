@@ -32,7 +32,7 @@ public class ActivityRestrictionServiceImpl implements ActivityRestrictionQueryS
     private final ActivityRestrictionMapper restrictionMapper;
 
     @Override
-    public List<ActivityRestrictionResponse> findByUser(Long userId) {
+    public List<ActivityRestrictionResponse> findByUser(String userId) {
         return restrictionRepository.findByUserId(userId).stream()
                 .map(restrictionMapper::toResponse)
                 .toList();

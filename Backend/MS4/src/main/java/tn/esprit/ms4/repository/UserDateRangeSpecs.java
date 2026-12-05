@@ -14,7 +14,7 @@ public final class UserDateRangeSpecs {
     }
 
     /** Pour un champ de type LocalDate (ex. sleepDate). Bornes incluses. */
-    public static <T> Specification<T> forDateField(Long userId, String field, LocalDate from, LocalDate to) {
+    public static <T> Specification<T> forDateField(String userId, String field, LocalDate from, LocalDate to) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("userId"), userId));
@@ -29,7 +29,7 @@ public final class UserDateRangeSpecs {
     }
 
     /** Pour un champ de type LocalDateTime (ex. recordedAt). Journees from et to incluses. */
-    public static <T> Specification<T> forDateTimeField(Long userId, String field, LocalDate from, LocalDate to) {
+    public static <T> Specification<T> forDateTimeField(String userId, String field, LocalDate from, LocalDate to) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("userId"), userId));

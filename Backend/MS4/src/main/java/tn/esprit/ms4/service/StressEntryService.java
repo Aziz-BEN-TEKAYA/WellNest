@@ -26,7 +26,7 @@ public class StressEntryService {
     private final StressEntryRepository repository;
     private final Clock clock;
 
-    public StressEntryResponse create(Long userId, StressEntryRequest request) {
+    public StressEntryResponse create(String userId, StressEntryRequest request) {
         StressEntry entry = new StressEntry();
         entry.setUserId(userId);
         StressEntryMapper.copyRequest(request, entry, LocalDateTime.now(clock));
@@ -34,29 +34,29 @@ public class StressEntryService {
     }
 
     @Transactional(readOnly = true)
-    public StressEntryResponse getById(Long userId, Long id) {
+    public StressEntryResponse getById(String userId, Long id) {
         return StressEntryMapper.toResponse(find(userId, id));
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<StressEntryResponse> list(Long userId, LocalDate from, LocalDate to, int page, int size) {
+    public PageResponse<StressEntryResponse> list(String userId, LocalDate from, LocalDate to, int page, int size) {
         SleepRecordService.checkPeriod(from, to);
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "recordedAt"));
         var spec = UserDateRangeSpecs.<StressEntry>forDateTimeField(userId, "recordedAt", from, to);
         return PageResponse.of(repository.findAll(spec, pageable), StressEntryMapper::toResponse);
     }
 
-    public StressEntryResponse update(Long userId, Long id, StressEntryRequest request) {
+    public StressEntryResponse update(String userId, Long id, StressEntryRequest request) {
         StressEntry entry = find(userId, id);
         StressEntryMapper.copyRequest(request, entry, LocalDateTime.now(clock));
         return StressEntryMapper.toResponse(repository.save(entry));
     }
 
-    public void delete(Long userId, Long id) {
+    public void delete(String userId, Long id) {
         repository.delete(find(userId, id));
     }
 
-    private StressEntry find(Long userId, Long id) {
+    private StressEntry find(String userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Niveau de stress", id));
     }
