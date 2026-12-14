@@ -26,6 +26,11 @@ public class KafkaTopicsConfig {
         return TopicBuilder.name(KafkaTopics.MOBILITY_ALERT_RAISED).partitions(3).replicas(1).build();
     }
 
+    @Bean
+    NewTopic activitySessionReviewedTopic() {
+        return TopicBuilder.name(KafkaTopics.ACTIVITY_SESSION_REVIEWED).partitions(3).replicas(1).build();
+    }
+
     /** Topic ecoute (produit par Sleep & Wellness) : cree ici aussi pour que l'ecoute demarre meme si MS4 n'a encore rien publie. */
     @Bean
     NewTopic sleepPoorNightDetectedTopic() {

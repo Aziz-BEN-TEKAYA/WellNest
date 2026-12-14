@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.ms2.dto.ActivitySessionRequest;
 import tn.esprit.ms2.dto.ActivitySessionResponse;
+import tn.esprit.ms2.dto.SessionFeedbackRequest;
 import tn.esprit.ms2.service.ActivitySessionAssignmentService;
 import tn.esprit.ms2.service.ActivitySessionCommandService;
 import tn.esprit.ms2.service.ActivitySessionQueryService;
@@ -72,6 +73,16 @@ public class ActivitySessionController {
     @ApiResponse(responseCode = "404", description = "Seance ou type d'activite introuvable")
     public ActivitySessionResponse assignToActivityType(@PathVariable Long id, @PathVariable Long activityTypeId) {
         return sessionAssignmentService.assignToActivityType(id, activityTypeId);
+    }
+
+    @PutMapping("/{id}/feedback")
+    @Operation(summary = "Donner son avis sur une seance",
+            description = "Note de 1 a 5, commentaire et recommandation. Publie l'evenement Kafka "
+                    + "wellnest.activity.session-reviewed (hub d'activites d'Accompagnement familial).")
+    @ApiResponse(responseCode = "404", description = "Seance introuvable")
+    @ApiResponse(responseCode = "400", description = "Note absente ou hors de l'echelle 1 a 5")
+    public ActivitySessionResponse giveFeedback(@PathVariable Long id, @Valid @RequestBody SessionFeedbackRequest request) {
+        return sessionCommandService.giveFeedback(id, request);
     }
 
     @DeleteMapping("/{id}")

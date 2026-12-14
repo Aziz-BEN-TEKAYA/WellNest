@@ -85,6 +85,13 @@ Consommateurs proposés :
 - **Accompagnement familial** : prévenir l'aidant (une interaction ou une notification).
 - **AI Engine**.
 
+### `wellnest.activity.session-reviewed`
+Publié quand un senior donne ou modifie son avis sur une séance (`PUT /api/v1/activity/sessions/{id}/feedback`). Il contient `sessionId`, `activityTypeId`, `activityType`, `category`, `intensity`, `rating` (1 à 5), `comment` et `recommended`. Un avis modifié est republié avec le même `sessionId`.
+
+Consommateurs proposés :
+- **Accompagnement familial** : le hub d'activités ;
+- **AI Engine**.
+
 Le code de référence se trouve dans `Backend/MS2/src/main/java/tn/esprit/ms2/event/`.
 
 ## 5. Consommer un événement dans votre microservice (modèle à copier)

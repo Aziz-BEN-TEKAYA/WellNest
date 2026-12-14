@@ -37,6 +37,11 @@ public class ActivityEventKafkaPublisher {
         send(KafkaTopics.MOBILITY_ALERT_RAISED, event.userId(), event);
     }
 
+    @TransactionalEventListener
+    public void on(SessionReviewedEvent event) {
+        send(KafkaTopics.ACTIVITY_SESSION_REVIEWED, event.userId(), event);
+    }
+
     private void send(String topic, String key, Object event) {
         try {
             String json = jsonMapper.writeValueAsString(event);

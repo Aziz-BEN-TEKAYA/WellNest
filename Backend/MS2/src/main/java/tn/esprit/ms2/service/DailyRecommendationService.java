@@ -5,23 +5,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.ms2.client.HealthClearance;
 import tn.esprit.ms2.client.HealthProfileClient;
-import tn.esprit.ms2.dto.ActivityTypeResponse;
 import tn.esprit.ms2.dto.DailyRecommendationResponse;
+import tn.esprit.ms2.dto.RecommendedActivity;
+import tn.esprit.ms2.entity.ActivityType;
 import tn.esprit.ms2.entity.ActivityRestriction;
 import tn.esprit.ms2.entity.Category;
 import tn.esprit.ms2.entity.MobilityAlert;
 import tn.esprit.ms2.entity.enums.AlertStatus;
 import tn.esprit.ms2.entity.enums.IntensityLevel;
-import tn.esprit.ms2.mapper.ActivityTypeMapper;
 import tn.esprit.ms2.repository.ActivityRestrictionRepository;
+import tn.esprit.ms2.repository.ActivitySessionRepository;
 import tn.esprit.ms2.repository.ActivityTypeRepository;
 import tn.esprit.ms2.repository.MobilityAlertRepository;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Fonctionnalite avancee « Activites recommandees du jour ».
@@ -32,6 +36,7 @@ import java.util.Set;
  *  3. Nuit difficile (recue de Sleep & Wellness par KAFKA) -> LOW max
  *  4. Etat de sante (appel FEIGN a Health Profile)         -> TO_WATCH : MODERATE max ;
  *     pas de profil ou service indisponible (fallback)     -> MODERATE max (mode prudent)
+ * Puis tri selon l'avis des seniors (note moyenne des seances), les mieux notees d'abord.
  */
 @Service
 @RequiredArgsConstructor
@@ -42,7 +47,7 @@ public class DailyRecommendationService {
     private final ActivityRestrictionRepository restrictionRepository;
     private final MobilityAlertRepository alertRepository;
     private final ActivityTypeRepository activityTypeRepository;
-    private final ActivityTypeMapper activityTypeMapper;
+    private final ActivitySessionRepository sessionRepository;
 
     @Transactional(readOnly = true)
     public DailyRecommendationResponse recommend(String userId, LocalDate date) {
@@ -84,14 +89,29 @@ public class DailyRecommendationService {
             healthReasons.stream().skip(1).forEach(limits.reasons::add);
         }
 
-        List<ActivityTypeResponse> activities = activityTypeRepository.search(null, null, true).stream()
+        // 5. Avis des seniors : les activites les mieux notees d'abord (puis par nom)
+        Map<Long, ActivitySessionRepository.ActivityRating> ratings = sessionRepository.ratingsByActivityType().stream()
+                .collect(Collectors.toMap(ActivitySessionRepository.ActivityRating::getActivityTypeId, r -> r));
+
+        List<RecommendedActivity> activities = activityTypeRepository.search(null, null, true).stream()
                 .filter(type -> type.getIntensity() == null || type.getIntensity().compareTo(limits.maxIntensity) <= 0)
                 .filter(type -> type.getCategory() == null || !limits.excludedCategoryIds.contains(type.getCategory().getId()))
-                .map(activityTypeMapper::toResponse)
+                .map(type -> toRecommended(type, ratings.get(type.getId())))
+                .sorted(Comparator.comparing(RecommendedActivity::averageRating, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(RecommendedActivity::name))
                 .toList();
 
         return new DailyRecommendationResponse(userId, date, limits.maxIntensity, health.status(),
                 List.copyOf(limits.reasons), activities);
+    }
+
+    private static RecommendedActivity toRecommended(ActivityType type, ActivitySessionRepository.ActivityRating rating) {
+        Double average = rating == null || rating.getAverageRating() == null
+                ? null : Math.round(rating.getAverageRating() * 10) / 10.0;
+        return new RecommendedActivity(type.getId(), type.getName(), type.getIntensity(),
+                type.getCategory() == null ? null : type.getCategory().getId(),
+                type.getCategory() == null ? null : type.getCategory().getName(),
+                average, rating == null ? 0 : rating.getReviewCount());
     }
 
     private static String label(ActivityRestriction restriction) {

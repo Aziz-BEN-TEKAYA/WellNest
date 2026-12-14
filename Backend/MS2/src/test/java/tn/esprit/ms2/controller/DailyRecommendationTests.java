@@ -25,6 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -64,7 +65,7 @@ class DailyRecommendationTests {
                 .andExpect(jsonPath("$.healthStatus").value("STABLE"))
                 .andExpect(jsonPath("$.reasons", hasSize(0)))
                 .andExpect(jsonPath("$.activities", hasSize(13)))
-                .andExpect(jsonPath("$.activities[*].suitableForSeniors", everyItem(is(true))));
+                .andExpect(jsonPath("$.activities[*].reviewCount", everyItem(is(0))));
     }
 
     @Test
@@ -122,6 +123,47 @@ class DailyRecommendationTests {
         mockMvc.perform(get(URL).param("userId", "senior-alerte").param("date", DAY.toString()))
                 .andExpect(jsonPath("$.maxIntensity").value("MODERATE"))
                 .andExpect(jsonPath("$.reasons[0]", containsString("STEP_DROP")));
+    }
+
+    @Test
+    void lesActivitesLesMieuxNoteesParLesSeniorsSontProposeesEnPremier() throws Exception {
+        health(HealthClearance.STABLE);
+        // Deux seances notees 5 et 4 sur "Yoga doux", une seance notee 2 sur "Marche lente"
+        long yoga = typeId("Yoga doux");
+        long marche = typeId("Marche lente");
+        feedback(session("senior-a", yoga), 5);
+        feedback(session("senior-b", yoga), 4);
+        feedback(session("senior-c", marche), 2);
+
+        mockMvc.perform(get(URL).param("userId", "senior-hub").param("date", DAY.toString()))
+                .andExpect(jsonPath("$.activities[0].name").value("Yoga doux"))
+                .andExpect(jsonPath("$.activities[0].averageRating").value(4.5))
+                .andExpect(jsonPath("$.activities[0].reviewCount").value(2))
+                .andExpect(jsonPath("$.activities[1].name").value("Marche lente"))
+                .andExpect(jsonPath("$.activities[1].averageRating").value(2.0))
+                .andExpect(jsonPath("$.activities[2].averageRating").doesNotExist());
+    }
+
+    private long typeId(String name) throws Exception {
+        String json = mockMvc.perform(get("/api/v1/activity/activity-types")).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\\{\"id\":(\\d+),\"name\":\"" + name + "\"").matcher(json);
+        assertThat(m.find()).as("type " + name).isTrue();
+        return Long.parseLong(m.group(1));
+    }
+
+    private String session(String userId, long typeId) throws Exception {
+        return mockMvc.perform(post("/api/v1/activity/sessions").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"userId": "%s", "activityTypeId": %d, "startTime": "2026-12-10T09:00:00", "durationMinutes": 30}
+                        """.formatted(userId, typeId)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+    }
+
+    private void feedback(String sessionUrl, int rating) throws Exception {
+        mockMvc.perform(put(sessionUrl + "/feedback").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\": " + rating + "}"))
+                .andExpect(status().isOk());
     }
 
     @Test

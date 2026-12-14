@@ -45,6 +45,9 @@ public class ActivitySessionMapper {
                 session.getDistanceMeters(),
                 session.getPerceivedEffort(),
                 session.getNotes(),
-                session.getSource());
+                session.getSource(),
+                session.getFeedbackRating(),
+                session.getFeedbackComment(),
+                session.getFeedbackRecommended());
     }
 }

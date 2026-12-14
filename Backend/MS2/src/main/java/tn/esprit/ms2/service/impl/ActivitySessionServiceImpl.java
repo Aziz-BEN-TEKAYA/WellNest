@@ -6,9 +6,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.ms2.dto.ActivitySessionRequest;
 import tn.esprit.ms2.dto.ActivitySessionResponse;
+import tn.esprit.ms2.dto.SessionFeedbackRequest;
 import tn.esprit.ms2.entity.ActivitySession;
 import tn.esprit.ms2.entity.ActivityType;
 import tn.esprit.ms2.event.ActivitySessionCompletedEvent;
+import tn.esprit.ms2.event.SessionReviewedEvent;
 import tn.esprit.ms2.exception.ResourceNotFoundException;
 import tn.esprit.ms2.mapper.ActivitySessionMapper;
 import tn.esprit.ms2.repository.ActivitySessionRepository;
@@ -18,6 +20,7 @@ import tn.esprit.ms2.service.ActivitySessionCommandService;
 import tn.esprit.ms2.service.ActivitySessionQueryService;
 import tn.esprit.ms2.service.support.Periods;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -64,6 +67,19 @@ public class ActivitySessionServiceImpl
         ActivityType type = getTypeOrThrow(request.activityTypeId());
         int duration = Periods.durationMinutes(request.startTime(), request.endTime(), request.durationMinutes());
         sessionMapper.updateEntity(session, request, type, duration);
+        return sessionMapper.toResponse(session);
+    }
+
+    @Override
+    @Transactional
+    public ActivitySessionResponse giveFeedback(Long id, SessionFeedbackRequest request) {
+        ActivitySession session = getOrThrow(id);
+        session.setFeedbackRating(request.rating());
+        session.setFeedbackComment(request.comment() == null || request.comment().isBlank() ? null : request.comment().strip());
+        session.setFeedbackRecommended(request.recommended());
+        session.setFeedbackAt(Instant.now());
+        // Envoye dans Kafka apres le commit : alimente le hub d'activites d'Accompagnement familial (MS5)
+        events.publishEvent(SessionReviewedEvent.from(session));
         return sessionMapper.toResponse(session);
     }
 

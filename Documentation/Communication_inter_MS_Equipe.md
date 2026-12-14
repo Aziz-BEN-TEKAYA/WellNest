@@ -8,10 +8,10 @@
 
 | Membre | Microservice | Fonctionnalité avancée | Type | Sens |
 |---|---|---|---|---|
-| **Aziz Ben Tekaya** | **MS2** Physical Activity | Activités recommandées du jour | Feign + Kafka | MS2 → MS3, MS4 → MS2 |
+| **Aziz Ben Tekaya** | **MS2** Physical Activity | Activités recommandées du jour + avis des seniors sur les séances | Feign + Kafka | MS2 → MS3, MS4 → MS2, MS2 → MS1/MS5 |
 | **Jihen** | **MS3** Health Profile | Feu vert santé pour l'activité | Synchrone (fournisseur) | MS2 → MS3 |
 | **Mohamed Aziz Garwachi** | **MS4** Sleep & Wellness | Détection d'une nuit difficile | Kafka (producteur) | MS4 → MS2 |
-| **Hiba** | **MS5** Caregiver & Social | Aidant prévenu d'une baisse de mobilité | Kafka (consommateur) | MS2 → MS5 |
+| **Hiba** | **MS5** Caregiver & Social | **Hub d'activités** (avis des seniors) + aidant prévenu d'une baisse de mobilité | Kafka (consommateur) | MS2 → MS5 |
 | **Fatma** | **MS1** Nutrition | Hydratation adaptée à l'effort | Kafka (consommateur) | MS2 → MS1 |
 | **Molka** | **MS6** Equipment Store | Équipement recommandé selon la mobilité | Feign (client) | MS6 → MS2 |
 
@@ -19,6 +19,7 @@
             Feign (sync)                         Kafka (async)
    MS2 ───────────────────▶ MS3        MS2 ══ session-completed ══▶ MS1
    MS6 ───────────────────▶ MS2        MS2 ══ mobility-alert-raised ══▶ MS5
+                                       MS2 ══ session-reviewed ══▶ MS5 (hub)
                                        MS4 ══ poor-night-detected ══▶ MS2
 ```
 
@@ -58,10 +59,14 @@ L'intensité maximale part de HIGH et ne peut que baisser. Chaque baisse est exp
 | Nuit difficile | **Kafka**, reçue de MS4 | LOW max (activité douce) |
 | État de santé | **Feign** vers MS3 | TO_WATCH → MODERATE max |
 | MS3 arrêté ou pas de profil | **fallback** du circuit breaker | mode prudent : MODERATE max |
+| Avis des seniors sur les séances | locale | activités les mieux notées en premier (`averageRating`, `reviewCount`) |
+
+**Avis du senior sur une séance :** `PUT /api/v1/activity/sessions/{id}/feedback`, avec `{"rating": 1-5, "comment": "...", "recommended": true}`.
 
 **Ce que MS2 publie :**
 - `wellnest.activity.session-completed` ;
-- `wellnest.activity.mobility-alert-raised`.
+- `wellnest.activity.mobility-alert-raised` ;
+- `wellnest.activity.session-reviewed` (hub d'activités de MS5).
 
 **Ce que MS2 écoute :** `wellnest.sleep.poor-night-detected`.
 
@@ -198,9 +203,84 @@ public void on(PoorNightDetectedEvent e) {
 
 ## MS5 Caregiver & Social : Hiba
 
-**Fonctionnalité : « Aidant prévenu d'une baisse de mobilité », en respectant le consentement.**
+Hiba a **deux fonctionnalités**, toutes deux alimentées par Kafka depuis MS2 :
+- **A. Le hub d'activités**, construit avec l'avis des seniors (c'est la principale) ;
+- **B. L'aidant prévenu** d'une baisse de mobilité.
 
-### Règle métier
+Configuration commune (dans `application.properties`) :
+```properties
+spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+spring.kafka.consumer.group-id=caregiver-social
+spring.kafka.consumer.auto-offset-reset=earliest
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+```
+
+### A. Hub d'activités : l'avis des seniors
+
+Après une séance, le senior donne son avis dans MS2 : `PUT /api/v1/activity/sessions/{id}/feedback`, avec une note de 1 à 5, un commentaire et « je recommande ». MS2 publie alors **`wellnest.activity.session-reviewed`**. Hiba garde ces avis et construit un **hub** qui réunit les activités physiques (avis venus de MS2) et ses activités sociales (ses `Review`).
+
+**Message envoyé par MS2 (contrat exact) :**
+```json
+{
+  "eventId": "d2e2a7a0-b472-4a6e-ad98-7d6b3b148cc6",
+  "occurredAt": "2026-12-14T09:34:24Z",
+  "userId": "1",
+  "sessionId": 1,
+  "activityTypeId": 11,
+  "activityType": "Aquagym",
+  "category": "Activites aquatiques",
+  "intensity": "MODERATE",
+  "rating": 5,
+  "comment": "Tres agreable, pas fatigant",
+  "recommended": true
+}
+```
+⚠️ Un senior peut **modifier** son avis. Un nouveau message arrive alors avec le **même `sessionId`** : il faut **remplacer** l'avis existant (upsert par `sessionId`) et non en ajouter un.
+
+**Règles métier :**
+1. **Stockage.** Nouvelle entité `PhysicalActivityReview` dans MS5 : `sessionId` (unique), `userId`, `activityTypeId`, `activityType`, `category`, `intensity`, `rating`, `comment`, `recommended`, `reviewedAt`, `lastEventId`. MS5 garde sa propre copie et ne lit jamais la base de MS2.
+2. **Hub** : `GET /api/ms5/hub?userId=1` renvoie :
+   - **`physicalActivities`** : pour chaque type d'activité, la note moyenne, le nombre d'avis, le nombre de « je recommande » et les 3 derniers commentaires, **anonymes** (sans `userId`).
+   - **`socialActivities`** : vos `Activity` à venir (`SCHEDULED`) avec la note moyenne de leurs `Review`.
+   - **`lovedByMyCircle`** : les activités notées **4 ou plus et recommandées** par les **proches** du senior, c'est-à-dire ses `Contact` actifs dont le `linkedUserId` correspond à l'auteur de l'avis. Exemple : « Fatima (votre voisine) a adoré l'aquagym ».
+   - **`suggestions`** : si **au moins 2 proches** recommandent le même type d'activité et qu'aucune `Activity` sociale à venir ne porte ce titre, proposez : « Organiser une sortie de groupe : Aquagym (recommandée par 2 proches) ». C'est le lien entre l'activité physique et le lien social.
+3. **Doublons** : si `lastEventId` est déjà connu, ignorez le message.
+
+**Code proposé :**
+```java
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record SessionReviewed(String eventId, String userId, Long sessionId, Long activityTypeId,
+                              String activityType, String category, String intensity,
+                              int rating, String comment, Boolean recommended) { }
+
+@KafkaListener(topics = "wellnest.activity.session-reviewed")
+public void onReview(String json) {
+    SessionReviewed review = jsonMapper.readValue(json, SessionReviewed.class);
+    hubService.saveOrReplace(review);   // upsert par sessionId, @Transactional
+}
+
+// Repository : agregats pour le hub
+@Query("""
+        select r.activityTypeId as activityTypeId, r.activityType as activityType, avg(r.rating) as averageRating,
+               count(r) as reviewCount, sum(case when r.recommended = true then 1 else 0 end) as recommendCount
+        from PhysicalActivityReview r group by r.activityTypeId, r.activityType
+        order by avg(r.rating) desc
+        """)
+List<ActivityRatingView> ratings();
+```
+
+**Vérifier :**
+1. Créer pour le senior `1` deux contacts actifs avec `linkedUserId = "2"` et `linkedUserId = "3"`.
+2. Pour les utilisateurs `2` et `3` : `POST http://localhost:8888/api/v1/activity/sessions` (aquagym), puis `PUT .../sessions/{id}/feedback` avec `{"rating": 5, "recommended": true}`.
+3. `GET http://localhost:8888/api/ms5/hub?userId=1` doit montrer :
+   - l'aquagym avec une moyenne de 5.0 et 2 avis ;
+   - l'aquagym dans `lovedByMyCircle` ;
+   - une **suggestion de sortie de groupe**.
+4. Modifier un avis (note 3) : la moyenne passe à 4.0 et il y a **toujours 2 avis**, pas 3.
+
+### B. Aidant prévenu d'une baisse de mobilité (consentement respecté)
+
 Quand vous recevez **`wellnest.activity.mobility-alert-raised`** :
 1. Cherchez les contacts **actifs** du senior qui sont **aidants** : `findByOwnerIdAndActiveTrue(userId)` puis filtre `caregiver == true`.
 2. Gardez seulement ceux qui ont **un consentement** `SharingPermission` avec `granted = true` pour `DataCategory.PHYSICAL_ACTIVITY`. **Sans consentement, l'aidant ne reçoit rien** (RGPD).
@@ -210,7 +290,7 @@ Quand vous recevez **`wellnest.activity.mobility-alert-raised`** :
    - `notes = "Baisse de mobilite detectee (STEP_DROP, -50 %) le 2026-12-14 : prendre des nouvelles"`.
 4. Gardez l'`eventId` pour ignorer un message reçu deux fois.
 
-### Message envoyé par MS2
+**Message envoyé par MS2 :**
 ```json
 {
   "eventId": "fc05e74e-...",
@@ -224,15 +304,6 @@ Quand vous recevez **`wellnest.activity.mobility-alert-raised`** :
   "deviationPercent": -50.0
 }
 ```
-
-### Code proposé
-```properties
-spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-spring.kafka.consumer.group-id=caregiver-social
-spring.kafka.consumer.auto-offset-reset=earliest
-spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-```
 ```java
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record MobilityAlertRaised(String eventId, String userId, String alertType,
@@ -240,15 +311,16 @@ public record MobilityAlertRaised(String eventId, String userId, String alertTyp
 
 @KafkaListener(topics = "wellnest.activity.mobility-alert-raised")
 public void onAlert(String json) {
-    MobilityAlertRaised alert = jsonMapper.readValue(json, MobilityAlertRaised.class);
-    caregiverAlertService.notifyCaregivers(alert);   // regles 1 a 4 ci-dessus, @Transactional
+    caregiverAlertService.notifyCaregivers(jsonMapper.readValue(json, MobilityAlertRaised.class));
 }
 ```
 
-### Vérifier
-- Créer un contact aidant avec le consentement `PHYSICAL_ACTIVITY` pour `ownerId = 1`, plus un autre aidant **sans** consentement.
+**Vérifier :**
+- Créer un aidant **avec** le consentement `PHYSICAL_ACTIVITY` et un aidant **sans** consentement pour `ownerId = 1`.
 - `POST http://localhost:8888/api/v1/activity/alerts` avec `userId = 1`.
 - Une interaction est créée **seulement** pour le premier aidant.
+
+**À l'oral :** MS5 est le consommateur de **deux topics**. Si MS5 est arrêté, les avis et les alertes attendent dans Kafka et sont traités à son redémarrage. Aucun avis n'est perdu pour le hub.
 
 ---
 
@@ -370,8 +442,9 @@ Le code complet d'un client Feign avec circuit breaker est dans `Backend/MS2/src
 3. **MS3** : une mesure de tension « à surveiller » → la raison santé apparaît dans la recommandation (Feign).
 4. **MS3 arrêté** → la recommandation répond toujours, en mode prudent (circuit breaker).
 5. **MS2** : alerte de mobilité → **MS5** crée une interaction pour l'aidant qui a donné son consentement, et **MS6** propose une aide à la marche.
-6. **MS2** : séance d'aquagym → **MS1** augmente l'objectif d'eau.
-7. **Kafka UI** (http://localhost:8089) : montrer les messages dans chaque topic.
+6. **MS2** : deux proches notent l'aquagym 5/5 → **le hub de MS5** propose une sortie de groupe, et l'aquagym remonte en tête des recommandations de MS2.
+7. **MS2** : séance d'aquagym → **MS1** augmente l'objectif d'eau.
+8. **Kafka UI** (http://localhost:8089) : montrer les messages dans chaque topic.
 
 ## Questions probables à l'oral
 

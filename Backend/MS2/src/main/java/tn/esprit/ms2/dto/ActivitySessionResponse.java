@@ -18,6 +18,9 @@ public record ActivitySessionResponse(
         double distanceMeters,
         int perceivedEffort,
         String notes,
-        DataSource source
+        DataSource source,
+        Integer feedbackRating,
+        String feedbackComment,
+        Boolean feedbackRecommended
 ) {
 }
