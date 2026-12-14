@@ -150,14 +150,7 @@ Copiez le modèle d'Activité :
 2. `events.publishEvent(...)` dans le service, après le `save` ;
 3. un `@TransactionalEventListener` qui envoie le JSON avec `KafkaTemplate<String, String>`.
 
-Idées d'événements par microservice (à valider ensemble) :
-
-| Microservice            | Événement possible                         | Intéressés                      |
-|-------------------------|--------------------------------------------|---------------------------------|
-| Nutrition               | `wellnest.nutrition.hydration-goal-missed` | Accompagnement familial, AI Engine |
-| Profil santé            | `wellnest.health.profile-updated`          | Activité (restrictions), AI Engine |
-| Sommeil & Bien-être     | `wellnest.sleep.poor-night-detected`       | Activité, AI Engine             |
-| Boutique                | `wellnest.store.order-placed`              | Accompagnement familial         |
+La liste des événements retenus pour chaque microservice (producteurs, consommateurs, contrats JSON) est dans `Documentation/Communication_inter_MS_Equipe.md`.
 
 ## 7. Vérifier que ça marche
 
