@@ -1,0 +1,133 @@
+{
+  "realm": "wellnest",
+  "displayName": "WellNest",
+  "displayNameHtml": "<span class=\"wn-brand\">WellNest</span>",
+  "enabled": true,
+  "loginTheme": "wellnest",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "sslRequired": "external",
+
+  "roles": {
+    "realm": [
+      { "name": "RETIREE", "description": "Senior : utilisateur principal de WellNest" },
+      { "name": "CAREGIVER", "description": "Aidant ou proche d'un senior" },
+      { "name": "SPECIALIST", "description": "Professionnel qui suit le senior (medecin, kine, nutritionniste, coach APA...)" },
+      { "name": "ADMIN", "description": "Administrateur : referentiels (categories, types d'activite, produits...)" },
+      { "name": "offline_access", "description": "${role_offline-access}" },
+      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
+      {
+        "name": "default-roles-wellnest",
+        "description": "Roles donnes a tout nouvel inscrit : un compte cree depuis la page d'inscription est un senior",
+        "composite": true,
+        "composites": { "realm": ["offline_access", "uma_authorization", "RETIREE"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-wellnest" },
+
+  "clients": [
+    {
+      "clientId": "gateway",
+      "name": "API Gateway WellNest",
+      "description": "Client de l'API Gateway (atelier Keycloak/Gateway) : tokens de test via Postman",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "wellnest-gateway-dev-secret",
+      "rootUrl": "http://localhost:8888",
+      "baseUrl": "http://localhost:8888",
+      "adminUrl": "http://localhost:8888",
+      "redirectUris": ["http://localhost:8888/*", "https://oauth.pstmn.io/v1/callback"],
+      "webOrigins": ["+"],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "wellnest-frontend",
+      "name": "Application Angular WellNest",
+      "description": "Client public du frontend : Authorization Code + PKCE (pas de secret dans le navigateur)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "http://localhost:4200",
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true
+    }
+  ],
+
+  "users": [
+    {
+      "id": "6f1c2a3e-0001-4a1b-9c1d-000000000001",
+      "username": "senior",
+      "email": "senior@wellnest.test",
+      "firstName": "Fatima",
+      "lastName": "Senior",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Senior123!", "temporary": false }],
+      "realmRoles": ["default-roles-wellnest", "RETIREE"]
+    },
+    {
+      "id": "6f1c2a3e-0002-4a1b-9c1d-000000000002",
+      "username": "aidant",
+      "email": "aidant@wellnest.test",
+      "firstName": "Karim",
+      "lastName": "Aidant",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Aidant123!", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "CAREGIVER"]
+    },
+    {
+      "id": "6f1c2a3e-0004-4a1b-9c1d-000000000004",
+      "username": "specialiste",
+      "email": "specialiste@wellnest.test",
+      "firstName": "Leila",
+      "lastName": "Specialiste",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Specialiste123!", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "SPECIALIST"]
+    },
+    {
+      "id": "6f1c2a3e-0005-4a1b-9c1d-000000000005",
+      "username": "admin.wellnest",
+      "email": "admin@wellnest.test",
+      "firstName": "Admin",
+      "lastName": "WellNest",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Admin123!", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "ADMIN"]
+    },
+    {
+      "username": "service-account-gateway",
+      "enabled": true,
+      "serviceAccountClientId": "gateway",
+      "realmRoles": ["offline_access"]
+    }
+  ]
+}

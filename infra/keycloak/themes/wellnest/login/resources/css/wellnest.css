@@ -1,0 +1,280 @@
+/*
+ * Theme de login WellNest (au-dessus de keycloak.v2 / PatternFly 5).
+ * Memes couleurs et meme police que le frontend Angular (Frontend/src/styles.scss).
+ * Pense pour les seniors : grands caracteres, champs hauts, fort contraste, focus tres visible.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&display=swap");
+
+:root {
+  --wn-bg: #faf8f3;
+  --wn-surface: #ffffff;
+  --wn-surface-alt: #f4f1ea;
+  --wn-border: #e6e1d6;
+  --wn-border-strong: #b9b2a3;
+  --wn-text: #18202b;
+  --wn-text-muted: #3f4652;
+  --wn-primary: #0b5e57;
+  --wn-primary-strong: #084a44;
+  --wn-primary-soft: #e2f0ec;
+  --wn-focus: #1d5fa8;
+  --wn-danger: #a3203c;
+  --wn-radius: 1rem;
+  --wn-font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+
+  /* Variables PatternFly reprises a notre compte */
+  --pf-v5-global--FontFamily--text: var(--wn-font);
+  --pf-v5-global--FontFamily--heading: var(--wn-font);
+  --pf-v5-global--primary-color--100: var(--wn-primary);
+  --pf-v5-global--primary-color--200: var(--wn-primary-strong);
+  --pf-v5-global--link--Color: var(--wn-primary);
+  --pf-v5-global--link--Color--hover: var(--wn-primary-strong);
+  --pf-v5-global--FontSize--md: 1.125rem;
+  /* Bande de couleur en haut de la carte (bleue par defaut dans Keycloak) */
+  --keycloak-card-top-color: var(--wn-primary);
+}
+
+html, body#keycloak-bg {
+  font-family: var(--wn-font);
+  font-size: 18px;
+  color: var(--wn-text);
+  background: var(--wn-bg) !important;
+  background-image:
+    radial-gradient(circle at 12% 18%, var(--wn-primary-soft) 0, transparent 38%),
+    radial-gradient(circle at 88% 82%, #fce5d3 0, transparent 34%) !important;
+  min-height: 100vh;
+}
+
+.pf-v5-c-login {
+  --pf-v5-c-login--BackgroundColor: transparent;
+  background: transparent;
+}
+
+.pf-v5-c-login__container {
+  max-width: 34rem;
+}
+
+/* ---------- En-tete : marque WellNest + accroche ---------- */
+#kc-header, .pf-v5-c-login__header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+}
+
+#kc-header-wrapper::before {
+  /* Pictogramme : maison + feuille, dessine en SVG */
+  content: "";
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 1.25rem;
+  background: var(--wn-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M8 22 24 9l16 13' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M13 20v18h22V20' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M24 34c-5-1-7-5-6-10 5 0 8 3 7 9' fill='%23e2f0ec'/%3E%3Cpath d='M24 34c3-1 5-4 5-8-3 0-6 2-6 7' fill='%239dcac3'/%3E%3C/svg%3E") center / 70% no-repeat;
+  box-shadow: 0 6px 18px rgba(11, 94, 87, .25);
+}
+
+.wn-brand {
+  font-family: var(--wn-font);
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--wn-primary-strong);
+  text-transform: none;
+}
+
+#kc-header-wrapper {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+#kc-header-wrapper::after {
+  content: "Votre bien-être, chaque jour, à votre rythme";
+  font-size: 1.15rem;
+  font-weight: 400;
+  color: var(--wn-text-muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* ---------- Carte de connexion ---------- */
+.pf-v5-c-login__main {
+  background: var(--wn-surface);
+  border: 1px solid var(--wn-border);
+  border-radius: var(--wn-radius);
+  box-shadow: 0 1px 2px rgba(24, 32, 43, .04), 0 10px 30px rgba(24, 32, 43, .08);
+  overflow: hidden;
+}
+
+.pf-v5-c-login__main-header {
+  padding-top: 2rem;
+  align-items: center;
+}
+
+#kc-page-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--wn-text);
+}
+
+/* Libelles et champs : grands et contrastes */
+.pf-v5-c-form__label,
+.pf-v5-c-form__label-text {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--wn-text);
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--FontSize: 1.25rem;
+  --pf-v5-c-form-control--BorderRadius: .75rem;
+  --pf-v5-c-form-control--before--BorderColor: var(--wn-border-strong);
+  --pf-v5-c-form-control--after--BorderColor: transparent;
+  border-radius: .75rem;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  min-height: 3.4rem;
+  font-size: 1.25rem;
+  padding-inline: 1rem;
+  font-family: var(--wn-font);
+}
+
+.pf-v5-c-form-control:focus-within {
+  outline: 3px solid var(--wn-focus);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-width: 3.4rem;
+  border-radius: 0;
+}
+
+/* Champ mot de passe + bouton "oeil" : un seul cadre arrondi */
+.pf-v5-c-input-group {
+  border: 1px solid var(--wn-border-strong);
+  border-radius: .75rem;
+  overflow: hidden;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control {
+  border-radius: 0;
+  --pf-v5-c-form-control--before--BorderColor: transparent;
+}
+
+.pf-v5-c-input-group:focus-within {
+  outline: 3px solid var(--wn-focus);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control:focus-within {
+  outline: none;
+}
+
+/* Case "Rester connecte" plus grande */
+.pf-v5-c-check__input {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.pf-v5-c-check__label {
+  font-size: 1.1rem;
+}
+
+/* Bouton principal : pleine largeur, haut, vert WellNest */
+.pf-v5-c-button.pf-m-primary,
+#kc-login {
+  width: 100%;
+  min-height: 3.6rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  border-radius: .9rem;
+  background-color: var(--wn-primary);
+  border: none;
+  margin-top: .5rem;
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+.pf-v5-c-button.pf-m-primary:focus {
+  background-color: var(--wn-primary-strong);
+}
+
+.pf-v5-c-button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--wn-focus) !important;
+  outline-offset: 3px;
+}
+
+/* Liens : souligne, assez gros */
+.pf-v5-c-login__main a,
+#kc-registration a {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--wn-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Pied de carte : inscription */
+.pf-v5-c-login__main-footer-band {
+  background: var(--wn-surface-alt);
+  border-top: 1px solid var(--wn-border);
+  font-size: 1.1rem;
+  padding-block: 1.1rem;
+}
+
+/* Messages d'erreur et d'information */
+.pf-v5-c-alert {
+  border-radius: .75rem;
+  font-size: 1.05rem;
+}
+
+.pf-v5-c-helper-text__item-text.pf-m-error,
+.kc-feedback-text {
+  color: var(--wn-danger);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* Selecteur de langue discret */
+#login-select-toggle {
+  font-size: 1rem;
+  min-height: 2.5rem;
+}
+
+/* ---------- Finitions ---------- */
+/* Fond degrade sur toute la fenetre (et pas seulement la hauteur du contenu) */
+html {
+  min-height: 100%;
+  background: var(--wn-bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, var(--wn-primary-soft) 0, transparent 38%),
+    radial-gradient(circle at 88% 82%, #fce5d3 0, transparent 34%);
+  background-attachment: fixed;
+}
+
+body#keycloak-bg {
+  background: transparent !important;
+}
+
+/* Un seul contour de focus (le bleu WellNest), pas celui du navigateur en plus */
+.pf-v5-c-form-control > input:focus,
+.pf-v5-c-form-control > input:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+
+/* Bande "Pas encore de compte ?" : sobre, centree */
+.pf-v5-c-login__main-footer-band {
+  background: transparent;
+  justify-content: center;
+  text-align: center;
+}
+
+.pf-v5-c-login__main-footer:empty {
+  display: none;
+}

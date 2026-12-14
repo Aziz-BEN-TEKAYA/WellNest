@@ -7,12 +7,15 @@ import tn.esprit.ms2.dto.ActivityRestrictionRequest;
 import tn.esprit.ms2.dto.ActivityRestrictionResponse;
 import tn.esprit.ms2.entity.ActivityRestriction;
 import tn.esprit.ms2.entity.Category;
+import tn.esprit.ms2.entity.enums.RestrictionOrigin;
 import tn.esprit.ms2.exception.BusinessRuleException;
 import tn.esprit.ms2.exception.DuplicateResourceException;
 import tn.esprit.ms2.exception.ResourceNotFoundException;
 import tn.esprit.ms2.mapper.ActivityRestrictionMapper;
 import tn.esprit.ms2.repository.ActivityRestrictionRepository;
 import tn.esprit.ms2.repository.CategoryRepository;
+import tn.esprit.ms2.security.CurrentUser;
+import tn.esprit.ms2.security.Roles;
 import tn.esprit.ms2.service.ActivityRestrictionCommandService;
 import tn.esprit.ms2.service.ActivityRestrictionQueryService;
 import tn.esprit.ms2.service.RestrictionCategoryAssignmentService;
@@ -30,6 +33,7 @@ public class ActivityRestrictionServiceImpl implements ActivityRestrictionQueryS
     private final ActivityRestrictionRepository restrictionRepository;
     private final CategoryRepository categoryRepository;
     private final ActivityRestrictionMapper restrictionMapper;
+    private final CurrentUser currentUser;
 
     @Override
     public List<ActivityRestrictionResponse> findByUser(String userId) {
@@ -46,6 +50,7 @@ public class ActivityRestrictionServiceImpl implements ActivityRestrictionQueryS
     @Override
     @Transactional
     public ActivityRestrictionResponse create(ActivityRestrictionRequest request) {
+        requireProfessionalRole(request);
         Set<Category> excluded = resolveCategories(request.excludedCategoryIds());
         ActivityRestriction saved = restrictionRepository.save(restrictionMapper.toEntity(request, excluded));
         return restrictionMapper.toResponse(saved);
@@ -55,6 +60,11 @@ public class ActivityRestrictionServiceImpl implements ActivityRestrictionQueryS
     @Transactional
     public ActivityRestrictionResponse update(Long id, ActivityRestrictionRequest request) {
         ActivityRestriction restriction = getOrThrow(id);
+        requireProfessionalRole(request);
+        if (restriction.getOrigin() == RestrictionOrigin.PROFESSIONAL) {
+            currentUser.requireAnyRole("Seul un specialiste peut modifier une consigne professionnelle",
+                    Roles.SPECIALIST);
+        }
         restrictionMapper.updateEntity(restriction, request, resolveCategories(request.excludedCategoryIds()));
         return restrictionMapper.toResponse(restriction);
     }
@@ -112,5 +122,13 @@ public class ActivityRestrictionServiceImpl implements ActivityRestrictionQueryS
     private ActivityRestriction getOrThrow(Long id) {
         return restrictionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Consigne d'activite", id));
+    }
+
+    /** Consigne « d'un professionnel » : reservee aux specialistes (medecin, kine, coach APA...). */
+    private void requireProfessionalRole(ActivityRestrictionRequest request) {
+        if (request.origin() == RestrictionOrigin.PROFESSIONAL) {
+            currentUser.requireAnyRole("Seul un specialiste peut poser une consigne professionnelle",
+                    Roles.SPECIALIST);
+        }
     }
 }

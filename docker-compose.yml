@@ -8,6 +8,7 @@
 #   Kafka     localhost:9092   (bootstrap-servers des microservices lances depuis IntelliJ)
 #   Kafka UI  http://localhost:8089   (voir les topics et les messages)
 #   Keycloak  http://localhost:8180   (console admin : admin / admin, DEV uniquement)
+#             realm "wellnest" importe depuis infra/keycloak (utilisateurs de test : voir Documentation/Keycloak_Guide_equipe.md)
 #
 # Les microservices et les bases seront ajoutes ici a l'etape "Docker complet".
 
@@ -61,7 +62,10 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     container_name: wellnest-keycloak
-    command: ["start-dev", "--http-port=8180"]
+    # --import-realm : cree le realm "wellnest" depuis infra/keycloak/realm-wellnest.json au premier demarrage
+    # theme-cache... : en dev, les modifications du theme de login sont visibles sans redemarrer
+    command: ["start-dev", "--http-port=8180", "--import-realm",
+              "--spi-theme--cache-themes=false", "--spi-theme--cache-templates=false", "--spi-theme--static-max-age=-1"]
     ports:
       - "8180:8180"
     environment:
@@ -72,6 +76,10 @@ services:
     volumes:
       # Base H2 de Keycloak gardee entre deux redemarrages (realm, utilisateurs...)
       - keycloak-data:/opt/keycloak/data
+      # Realm WellNest (roles, clients, utilisateurs de test) versionne dans le depot
+      - ./infra/keycloak/realm-wellnest.json:/opt/keycloak/data/import/realm-wellnest.json:ro
+      # Theme de login personnalise "wellnest"
+      - ./infra/keycloak/themes/wellnest:/opt/keycloak/themes/wellnest:ro
 
 volumes:
   kafka-data:
