@@ -1,12 +1,14 @@
 package tn.esprit.ms2.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.ms2.dto.ActivitySessionRequest;
 import tn.esprit.ms2.dto.ActivitySessionResponse;
 import tn.esprit.ms2.entity.ActivitySession;
 import tn.esprit.ms2.entity.ActivityType;
+import tn.esprit.ms2.event.ActivitySessionCompletedEvent;
 import tn.esprit.ms2.exception.ResourceNotFoundException;
 import tn.esprit.ms2.mapper.ActivitySessionMapper;
 import tn.esprit.ms2.repository.ActivitySessionRepository;
@@ -28,6 +30,7 @@ public class ActivitySessionServiceImpl
     private final ActivitySessionRepository sessionRepository;
     private final ActivityTypeRepository activityTypeRepository;
     private final ActivitySessionMapper sessionMapper;
+    private final ApplicationEventPublisher events;
 
     @Override
     public List<ActivitySessionResponse> findByUser(String userId, LocalDate from, LocalDate to) {
@@ -49,6 +52,8 @@ public class ActivitySessionServiceImpl
         ActivityType type = getTypeOrThrow(request.activityTypeId());
         int duration = Periods.durationMinutes(request.startTime(), request.endTime(), request.durationMinutes());
         ActivitySession saved = sessionRepository.save(sessionMapper.toEntity(request, type, duration));
+        // Envoye dans Kafka apres le commit (voir ActivityEventKafkaPublisher)
+        events.publishEvent(ActivitySessionCompletedEvent.from(saved));
         return sessionMapper.toResponse(saved);
     }
 

@@ -1,12 +1,14 @@
 package tn.esprit.ms2.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.ms2.dto.MobilityAlertRequest;
 import tn.esprit.ms2.dto.MobilityAlertResponse;
 import tn.esprit.ms2.entity.MobilityAlert;
 import tn.esprit.ms2.entity.enums.AlertStatus;
+import tn.esprit.ms2.event.MobilityAlertRaisedEvent;
 import tn.esprit.ms2.exception.ResourceNotFoundException;
 import tn.esprit.ms2.mapper.MobilityAlertMapper;
 import tn.esprit.ms2.repository.MobilityAlertRepository;
@@ -22,6 +24,7 @@ public class MobilityAlertServiceImpl implements MobilityAlertQueryService, Mobi
 
     private final MobilityAlertRepository alertRepository;
     private final MobilityAlertMapper alertMapper;
+    private final ApplicationEventPublisher events;
 
     @Override
     public List<MobilityAlertResponse> findByUser(String userId, AlertStatus status) {
@@ -39,8 +42,10 @@ public class MobilityAlertServiceImpl implements MobilityAlertQueryService, Mobi
     @Override
     @Transactional
     public MobilityAlertResponse create(MobilityAlertRequest request) {
-        MobilityAlert alert = alertMapper.toEntity(request, deviationPercent(request));
-        return alertMapper.toResponse(alertRepository.save(alert));
+        MobilityAlert saved = alertRepository.save(alertMapper.toEntity(request, deviationPercent(request)));
+        // Envoye dans Kafka apres le commit : l'aidant (Accompagnement familial) sera prevenu
+        events.publishEvent(MobilityAlertRaisedEvent.from(saved));
+        return alertMapper.toResponse(saved);
     }
 
     @Override
