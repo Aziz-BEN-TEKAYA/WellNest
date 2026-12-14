@@ -1,5 +1,9 @@
 # WellNest - infrastructure partagee (etape 1 : Kafka + Keycloak)
 #
+# PENDANT LE DEVELOPPEMENT, CE FICHIER N'EST PAS UTILISE : Kafka et Keycloak tournent sans Docker
+# (infra\local\setup.cmd puis start-kafka.cmd / start-keycloak.cmd, voir Documentation/Keycloak_Guide_equipe.md).
+# Il sera complete et utilise a la fin du projet pour lancer TOUT WellNest sous Docker.
+#
 #   docker compose up -d          -> demarre l'infra
 #   docker compose ps             -> etat des conteneurs
 #   docker compose down           -> arrete (les donnees restent dans les volumes)

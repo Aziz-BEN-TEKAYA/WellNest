@@ -1,22 +1,27 @@
 # WellNest : Kafka (communication asynchrone), guide pour l'équipe
 
-## 1. Démarrer l'infra (une seule commande)
+## 1. Démarrer Kafka (sans Docker pour l'instant)
 
-Il faut que **Docker Desktop** soit lancé. Ensuite, à la racine du dépôt :
+> Choix de l'équipe : **pas de Docker Compose pendant le développement**. À la fin, tout le projet sera lancé avec Docker Compose (Kafka UI compris).
+
+Prérequis : Java 21 dans le PATH. À la racine du dépôt :
 
 ```powershell
-docker compose up -d
+infra\local\setup.cmd
+```
+
+(une seule fois : installe Kafka 4.1.1 et Keycloak dans `%USERPROFILE%\wellnest-infra`), puis à chaque session, dans un terminal qu'on laisse ouvert :
+
+```powershell
+infra\local\start-kafka.cmd
 ```
 
 | Service  | Adresse                 | Rôle                                              |
 |----------|-------------------------|---------------------------------------------------|
 | Kafka    | `localhost:9092`        | broker, en mode KRaft (sans Zookeeper)            |
-| Kafka UI | http://localhost:8089   | voir les topics et lire les messages              |
-| Keycloak | http://localhost:8180   | prochaine étape (console : admin / admin, dev)    |
+| Keycloak | http://localhost:8180   | `infra\local\start-keycloak.cmd` (voir `Keycloak_Guide_equipe.md`) |
 
-Commandes utiles :
-- `docker compose ps` : vérifier que tout est *healthy* ou *Up*.
-- `docker compose down` : tout arrêter (les données sont gardées).
+Arrêt : Ctrl+C dans le terminal (les données sont gardées dans `%USERPROFILE%\wellnest-infra\data`).
 
 Les microservices continuent de tourner depuis IntelliJ, comme avant.
 
@@ -154,11 +159,15 @@ La liste des événements retenus pour chaque microservice (producteurs, consomm
 
 ## 7. Vérifier que ça marche
 
-1. Ouvrir http://localhost:8089 → **Topics** → choisir le topic → **Messages**.
-2. Ou en ligne de commande :
+1. Lister les topics :
    ```powershell
-   docker exec wellnest-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic wellnest.activity.mobility-alert-raised --from-beginning
+   infra\local\kafka-messages.cmd
    ```
+2. Lire les messages d'un topic depuis le début (clé = userId, puis le JSON) :
+   ```powershell
+   infra\local\kafka-messages.cmd wellnest.activity.mobility-alert-raised
+   ```
+3. Plus tard, sous Docker Compose : Kafka UI sur http://localhost:8089 → **Topics** → **Messages**.
 
 ## 8. Questions probables à l'oral
 

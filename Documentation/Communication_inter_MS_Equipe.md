@@ -52,7 +52,9 @@ MS6 Boutique  ──┘                         MS4 ══ poor-night-detected �
 ```powershell
 git checkout <votre-branche>
 git pull origin master
-docker compose up -d      # a la racine : Kafka (9092), Kafka UI (8089), Keycloak (8180)
+infra\local\setup.cmd           # une seule fois : installe Kafka et Keycloak (sans Docker)
+infra\local\start-kafka.cmd     # a chaque session, terminal laisse ouvert : Kafka (9092)
+infra\local\start-keycloak.cmd  # idem : Keycloak (8180)
 ```
 
 ### Dépendances (`pom.xml`, prenez seulement ce dont vous avez besoin)
@@ -212,7 +214,7 @@ Quand une mesure est **créée ou modifiée avec `status = TO_WATCH`** :
 ### Vérifier
 1. Créer un profil `userId = 1`, une allergie « Arachide », un poids de 82.5 kg et une tension `TO_WATCH`.
 2. Les trois `GET` via la Gateway (`http://localhost:8888/api/health/...`) répondent comme ci-dessus, et `userId = 999` donne 404.
-3. Le message A1 apparaît dans Kafka UI (http://localhost:8089).
+3. Le message A1 apparaît avec `infra\local\kafka-messages.cmd <topic>`.
 
 **À l'oral :** MS3 est le **fournisseur de trois microservices**. Chacun le protège par un circuit breaker : si MS3 tombe, personne ne tombe avec lui.
 
@@ -295,7 +297,7 @@ Quand une commande est **confirmée**, avec la clé = `beneficiaryUserId` :
 ### Vérifier
 - Poids de 82.5 kg dans MS3 : un produit avec `maxLoadKg = 80` n'apparaît pas dans `/products/compatible`.
 - Arrêter MS3 : tous les produits apparaissent avec `weightChecked = false`.
-- Confirmer une commande : le message apparaît dans Kafka UI.
+- Confirmer une commande : le message apparaît avec `infra\local\kafka-messages.cmd <topic>`.
 
 ---
 
@@ -320,7 +322,7 @@ Le contrat est exact : MS2 le lit déjà. Utilisez le modèle de producteur de l
 ### Vérifier
 - Créer une nuit avec `sleepQuality = 1` (en-tête `X-User-Id: 1`).
 - `GET http://localhost:8888/api/v1/activity/recommendations/daily?userId=1` → `maxIntensity = LOW`.
-- Le message apparaît dans Kafka UI. Après 3 nuits difficiles, MS5 crée une interaction pour l'aidant.
+- Le message apparaît avec `infra\local\kafka-messages.cmd <topic>`. Après 3 nuits difficiles, MS5 crée une interaction pour l'aidant.
 
 **Idée en option, pour élargir votre part :** consommer aussi `wellnest.activity.session-completed` pour relier l'activité de la journée à la qualité du sommeil.
 
@@ -403,7 +405,7 @@ public void onMobilityAlert(String json) { caregiverAlerts.notify(DataCategory.P
 5. **MS2** : alerte de mobilité → **MS5** prévient l'aidant (A2). Séance d'aquagym → **MS1** ajoute 750 ml d'eau (A5).
 6. **MS2** : deux proches notent l'aquagym 5/5 → le **hub de MS5** propose une sortie de groupe (A6).
 7. **Arrêter MS3** : MS1, MS2 et MS6 répondent toujours, grâce aux fallbacks.
-8. **Kafka UI** (http://localhost:8089) : montrer les 6 topics.
+8. **Kafka** : montrer les 6 topics (Kafka UI sur http://localhost:8089 une fois le projet sous Docker Compose, sinon `infra\local\kafka-messages.cmd`).
 
 ## Questions probables à l'oral
 

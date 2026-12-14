@@ -14,18 +14,34 @@
 
 ---
 
-## 1. Démarrer Keycloak
+## 1. Démarrer Keycloak (et Kafka) — sans Docker pour l'instant
+
+> **Choix de l'équipe : pas de Docker Compose pendant le développement.** Tout tourne directement sur nos machines ; à la fin, tout le projet (Eureka, Gateway, microservices, MySQL, Keycloak, Kafka, frontend) sera lancé avec Docker Compose. Le `docker-compose.yml` actuel n'en est que le début.
+
+**Prérequis** : Java **21** dans le PATH (`java -version`). Keycloak 26 ne démarre pas avec Java 17 ; nos microservices, eux, restent en Java 17 dans IntelliJ, aucun problème.
+
+**Une seule fois** (télécharge Keycloak 26.8.2 et Kafka 4.1.1 dans `%USERPROFILE%\wellnest-infra`, ~320 Mo) :
 
 ```powershell
-docker compose up -d keycloak
+infra\local\setup.cmd
 ```
 
-- Console d'administration : http://localhost:8180 (identifiants dans `docker-compose.yml`).
-- Realm : **`wellnest`**, importé automatiquement au démarrage depuis `infra/keycloak/realm-wellnest.json`.
-- Page de connexion WellNest (thème `infra/keycloak/themes/wellnest`) : en français, gros caractères, couleurs du frontend.
+**À chaque session de travail**, chacun dans son propre terminal (laisser la fenêtre ouverte, Ctrl+C pour arrêter) :
 
-> ⚠️ Le realm n'est importé que s'il n'existe pas encore. Après une modification du fichier JSON :
-> `docker compose down keycloak` puis `docker volume rm wellnest_keycloak-data` puis `docker compose up -d keycloak`.
+```powershell
+infra\local\start-keycloak.cmd
+```
+
+```powershell
+infra\local\start-kafka.cmd
+```
+
+- Keycloak : http://localhost:8180, realm **`wellnest`** importé automatiquement depuis `infra/keycloak/realm-wellnest.json`, page de connexion WellNest (thème `infra/keycloak/themes/wellnest`). Console admin : identifiants de développement dans `infra/local/start-keycloak.cmd`.
+- Kafka : `localhost:9092` (mode KRaft, sans ZooKeeper). Les topics `wellnest.*` sont créés par les microservices.
+
+> ⚠️ Le realm n'est importé que s'il n'existe pas encore. Après une modification de `realm-wellnest.json` : arrêter Keycloak, supprimer le dossier `%USERPROFILE%\wellnest-infra\keycloak\data\h2`, relancer `start-keycloak.cmd`.
+
+**Besoin de rien de tout ça pour coder votre CRUD ?** Tant que `wellnest.security.enabled=false` (valeur par défaut), la Gateway et MS2 répondent **sans Keycloak** (aucun token demandé). Sans Kafka, mettre `WELLNEST_KAFKA_ENABLED=false` dans la configuration de lancement IntelliJ de MS2 (*Environment variables*), sinon chaque événement attend ~3 s avant d'abandonner.
 
 ---
 
