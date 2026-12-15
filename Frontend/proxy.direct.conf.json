@@ -11,5 +11,6 @@
   "/api/reviews": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/visits": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
   "/api/participation-analyses": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
-  "/api/v1/store": { "target": "http://localhost:8086", "secure": false, "changeOrigin": true }
+  "/api/v1/store": { "target": "http://localhost:8086", "secure": false, "changeOrigin": true },
+  "/api/v1/ai": { "target": "http://localhost:8087", "secure": false, "changeOrigin": true }
 }

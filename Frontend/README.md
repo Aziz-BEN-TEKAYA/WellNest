@@ -16,9 +16,11 @@ npm run start:direct # variante sans Gateway : chaque /api/... va directement a 
   redirige vers la page de connexion WellNest. Sinon elle s'ouvre en **mode demonstration** (utilisateur Fatima, senior).
   Tout est explique dans `Documentation/Connexion_Angular_Keycloak_Equipe.md`.
 
-- **Sans backend** : toutes les pages s'affichent avec des données de démonstration (étiquette « Données simulées »).
+- **Sans backend** : les pages pas encore branchées affichent des données de démonstration (étiquette « Données simulées »).
 - **Avec Physical Activity (MS2)** : lancer Eureka, la Gateway puis MS2 (port 8082). La page « Activité » utilise alors les vraies données
   (catégories, types d'activité, séances, résumés quotidiens, objectifs, consignes, alertes).
+- **Avec l'AI Engine (MS7)** : lancer Eureka, la Gateway puis `Backend\MS7\start-ms7.cmd demo` (port 8087). La page
+  « Mon rapport » affiche alors le rapport du jour. L'étiquette « Données simulées » disparaît quand toutes les données sont réelles.
 
 Autres commandes : `npm run build` (compilation de production), `npm test` (tests unitaires avec Vitest).
 
