@@ -50,6 +50,9 @@ public class ApiGatewayApplication {
                         .uri("lb://MS5"))
                 .route("store", r -> r.path("/api/v1/store/**")
                         .uri("lb://MS6"))
+                // MS7 est en Python (FastAPI) : il s'enregistre lui-meme dans Eureka sous le nom MS7
+                .route("ai-engine", r -> r.path("/api/v1/ai/**")
+                        .uri("lb://MS7"))
 
                 // --- Documentation (Swagger unifie) ---
                 // Chaque microservice publie sa doc sur /v3/api-docs (a la racine, hors de son prefixe d'API) :
@@ -60,6 +63,7 @@ public class ApiGatewayApplication {
                 .route("docs-sleep-wellness", r -> docs(r, "ms4", "MS4"))
                 .route("docs-caregiver-social", r -> docs(r, "ms5", "MS5"))
                 .route("docs-store", r -> docs(r, "ms6", "MS6"))
+                .route("docs-ai-engine", r -> docs(r, "ms7", "MS7"))
                 .build();
     }
 

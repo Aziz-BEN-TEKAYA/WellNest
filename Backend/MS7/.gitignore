@@ -14,3 +14,5 @@ npm-debug.log*
 # Donnees locales (ne jamais versionner de donnees de sante)
 data/raw/
 *.csv
+.pytest_cache/
+data/

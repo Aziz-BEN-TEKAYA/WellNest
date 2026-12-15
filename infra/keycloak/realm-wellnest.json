@@ -24,6 +24,7 @@
       { "name": "CAREGIVER", "description": "Aidant ou proche d'un senior" },
       { "name": "SPECIALIST", "description": "Professionnel qui suit le senior (medecin, kine, nutritionniste, coach APA...)" },
       { "name": "ADMIN", "description": "Administrateur : referentiels (categories, types d'activite, produits...)" },
+      { "name": "AI_ENGINE", "description": "Compte technique de l'AI Engine (jamais une personne) : lecture des exports" },
       { "name": "offline_access", "description": "${role_offline-access}" },
       { "name": "uma_authorization", "description": "${role_uma_authorization}" },
       {
@@ -57,6 +58,20 @@
       "fullScopeAllowed": true
     },
     {
+      "clientId": "ai-engine",
+      "name": "WellNest AI Engine",
+      "description": "Compte technique (client credentials) : lit GET .../export/ai de chaque microservice",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "wellnest-ai-engine-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
       "clientId": "wellnest-frontend",
       "name": "Application Angular WellNest",
       "description": "Client public du frontend : Authorization Code + PKCE (pas de secret dans le navigateur)",
@@ -79,6 +94,12 @@
   ],
 
   "users": [
+    {
+      "username": "service-account-ai-engine",
+      "enabled": true,
+      "serviceAccountClientId": "ai-engine",
+      "realmRoles": ["AI_ENGINE"]
+    },
     {
       "id": "6f1c2a3e-0001-4a1b-9c1d-000000000001",
       "username": "senior",
