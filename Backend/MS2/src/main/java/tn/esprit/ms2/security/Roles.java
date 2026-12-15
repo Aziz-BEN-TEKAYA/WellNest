@@ -11,6 +11,8 @@ public final class Roles {
     public static final String SPECIALIST = "SPECIALIST";
     /** Administrateur : referentiels (categories, types d'activite). */
     public static final String ADMIN = "ADMIN";
+    /** Compte technique de l'AI Engine (jamais une personne) : lecture de /export/ai uniquement. */
+    public static final String AI_ENGINE = "AI_ENGINE";
 
     private Roles() {
     }

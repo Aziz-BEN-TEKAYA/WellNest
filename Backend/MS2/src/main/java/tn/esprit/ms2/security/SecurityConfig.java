@@ -25,6 +25,8 @@ import java.util.Map;
  * - Roles du realm Keycloak "wellnest" (realm_access.roles) -> autorites Spring ROLE_xxx,
  *   meme convertisseur que MS5 : RETIREE, CAREGIVER, SPECIALIST, ADMIN.
  * - Referentiels (categories, types d'activite) : modification reservee a ADMIN.
+ * - Journal d'audit (/audit) : ADMIN uniquement.
+ * - Export pour l'AI Engine (/export) : compte technique AI_ENGINE ou ADMIN ; AI_ENGINE n'a acces a rien d'autre.
  * - Regles plus fines (consigne professionnelle, acces aux donnees d'un autre senior) : voir CurrentUser.
  *
  * wellnest.security.enabled=false : tout est ouvert (tests, developpement sans Keycloak).
@@ -34,7 +36,12 @@ import java.util.Map;
 public class SecurityConfig {
 
     public static final List<String> WELLNEST_ROLES = List.of(
-            Roles.RETIREE, Roles.CAREGIVER, Roles.SPECIALIST, Roles.ADMIN);
+            Roles.RETIREE, Roles.CAREGIVER, Roles.SPECIALIST, Roles.ADMIN, Roles.AI_ENGINE);
+
+    /** Roles d'une personne (tout sauf le compte technique). */
+    private static final String[] PERSON_ROLES = {
+            Roles.RETIREE, Roles.CAREGIVER, Roles.SPECIALIST, Roles.ADMIN
+    };
 
     private static final String[] PUBLIC_PATHS = {
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
@@ -59,9 +66,11 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers("/actuator/**").hasRole(Roles.ADMIN)
-                        .requestMatchers(HttpMethod.GET, REFERENTIAL_PATHS).authenticated()
+                        .requestMatchers("/api/v1/activity/audit/**").hasRole(Roles.ADMIN)
+                        .requestMatchers("/api/v1/activity/export/**").hasAnyRole(Roles.AI_ENGINE, Roles.ADMIN)
+                        .requestMatchers(HttpMethod.GET, REFERENTIAL_PATHS).hasAnyRole(PERSON_ROLES)
                         .requestMatchers(REFERENTIAL_PATHS).hasRole(Roles.ADMIN)
-                        .anyRequest().authenticated())
+                        .anyRequest().hasAnyRole(PERSON_ROLES))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
     }

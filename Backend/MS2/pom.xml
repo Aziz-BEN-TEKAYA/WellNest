@@ -39,6 +39,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
+        <!-- Spring AOP (aspects de performance, d'audit et de trace des appels API) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aspectj</artifactId>
+        </dependency>
         <!-- Communication synchrone : appel de Health Profile (MS3) via Eureka + circuit breaker -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>

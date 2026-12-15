@@ -11,4 +11,7 @@ public interface SedentaryPeriodRepository extends JpaRepository<SedentaryPeriod
     List<SedentaryPeriod> findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(String userId,
                                                                              LocalDateTime from,
                                                                              LocalDateTime to);
+
+    /** Periodes saisies avec une duree mais sans heure de fin (completees par une tache planifiee). */
+    List<SedentaryPeriod> findByEndTimeIsNullAndDurationMinutesGreaterThan(int minutes);
 }

@@ -111,6 +111,24 @@ class SecurityTests {
     }
 
     @Test
+    void leJournalDAuditEstReserveALAdministrateur() throws Exception {
+        mockMvc.perform(get(BASE + "/audit").with(user(SENIOR, "RETIREE"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/audit").with(user("specialiste", "SPECIALIST"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/audit").with(user("admin", "ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void lExportEstReserveAuCompteTechniqueDeLAiEngine() throws Exception {
+        mockMvc.perform(get(BASE + "/export/ai")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(BASE + "/export/ai").with(user(SENIOR, "RETIREE"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/export/ai").with(user("aidant", "CAREGIVER"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/export/ai").with(user("ai-engine", "AI_ENGINE"))).andExpect(status().isOk());
+        // Le compte technique ne peut rien faire d'autre
+        mockMvc.perform(get(BASE + "/categories").with(user("ai-engine", "AI_ENGINE"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/sessions/1").with(user("ai-engine", "AI_ENGINE"))).andExpect(status().isForbidden());
+    }
+
+    @Test
     void lAidantConsulteLesRecommandationsDuSenior() throws Exception {
         when(healthProfileClient.getActivityClearance(anyString()))
                 .thenAnswer(inv -> new HealthClearance(inv.getArgument(0), HealthClearance.STABLE, List.of()));

@@ -19,6 +19,9 @@ public interface ActivitySessionRepository extends JpaRepository<ActivitySession
 
     List<ActivitySession> findByActivityTypeCategoryId(Long categoryId);
 
+    /** Seances saisies avec une duree mais sans heure de fin (completees par une tache planifiee). */
+    List<ActivitySession> findByEndTimeIsNullAndDurationMinutesGreaterThan(int minutes);
+
     /** Note moyenne et nombre d'avis des seniors, par type d'activite (seances notees uniquement). */
     @Query("""
             select s.activityType.id as activityTypeId, avg(s.feedbackRating) as averageRating,
