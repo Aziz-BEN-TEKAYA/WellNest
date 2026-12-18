@@ -8,4 +8,9 @@ export const PHYSICAL_ACTIVITY_ROUTES: Routes = [
     title: 'Ajouter une activité — WellNest',
     loadComponent: () => import('./pages/add-activity-page/add-activity-page').then((m) => m.AddActivityPage),
   },
+  {
+    path: 'mes-pas',
+    title: 'Mes pas du jour — WellNest',
+    loadComponent: () => import('./pages/daily-steps-page/daily-steps-page').then((m) => m.DailyStepsPage),
+  },
 ];

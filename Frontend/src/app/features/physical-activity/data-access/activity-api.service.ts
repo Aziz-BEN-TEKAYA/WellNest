@@ -11,6 +11,7 @@ import {
   AlertStatus,
   Category,
   DailySummary,
+  DailySummaryRequest,
   MobilityAlert,
 } from './activity.models';
 
@@ -47,6 +48,14 @@ export class ActivityApiService {
 
   dailySummaries(userId: string, from?: string, to?: string): Observable<DailySummary[]> {
     return this.http.get<DailySummary[]>(`${this.baseUrl}/daily`, { params: this.userParams(userId, from, to) });
+  }
+
+  createDailySummary(request: DailySummaryRequest): Observable<DailySummary> {
+    return this.http.post<DailySummary>(`${this.baseUrl}/daily`, request);
+  }
+
+  updateDailySummary(id: number, request: DailySummaryRequest): Observable<DailySummary> {
+    return this.http.put<DailySummary>(`${this.baseUrl}/daily/${id}`, request);
   }
 
   activeGoals(userId: string): Observable<ActivityGoal[]> {

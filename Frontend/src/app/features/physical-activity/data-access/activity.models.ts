@@ -68,6 +68,16 @@ export interface DailySummary {
   source: DataSource;
 }
 
+export interface DailySummaryRequest {
+  userId: string;
+  date: string;
+  steps: number;
+  distanceMeters: number | null;
+  activeMinutes: number | null;
+  sedentaryMinutes: number | null;
+  source: DataSource;
+}
+
 export interface ActivityGoal {
   id: number;
   userId: string;
