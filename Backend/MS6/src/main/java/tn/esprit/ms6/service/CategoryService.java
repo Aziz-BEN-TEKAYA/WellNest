@@ -23,6 +23,8 @@ public class CategoryService {
     private final ProductRepository productRepository;
     private final CategoryMapper categoryMapper;
 
+
+
     @Transactional
     public CategoryResponse create(CategoryRequest request) {
         String name = request.name().trim();

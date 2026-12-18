@@ -29,7 +29,9 @@ public class CategoryController {
 
     @PostMapping
     public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(categoryService.create(request));
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(categoryService.create(request));
     }
 
     @GetMapping

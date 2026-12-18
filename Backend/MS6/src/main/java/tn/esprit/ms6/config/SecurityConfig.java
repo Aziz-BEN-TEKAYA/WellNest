@@ -6,6 +6,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import tn.esprit.ms6.mapper.CategoryMapper;
+import tn.esprit.ms6.repository.CategoryRepository;
+import tn.esprit.ms6.repository.ProductRepository;
+import tn.esprit.ms6.service.CategoryService;
 
 /**
  * Configuration TEMPORAIRE : toutes les routes sont ouvertes pour le développement.
@@ -14,6 +18,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
