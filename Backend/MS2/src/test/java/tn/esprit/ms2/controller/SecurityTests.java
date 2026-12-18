@@ -78,6 +78,9 @@ class SecurityTests {
         mockMvc.perform(get(BASE + "/sessions").param("userId", AUTRE_SENIOR).with(user(SENIOR, "RETIREE")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Vous ne pouvez acceder qu'a vos propres donnees"));
+        mockMvc.perform(get(BASE + "/sessions/stats/by-category").param("userId", AUTRE_SENIOR)
+                        .with(user(SENIOR, "RETIREE")))
+                .andExpect(status().isForbidden());
     }
 
     @Test

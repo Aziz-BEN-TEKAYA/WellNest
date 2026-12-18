@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.ms2.dto.ActivitySessionRequest;
 import tn.esprit.ms2.dto.ActivitySessionResponse;
+import tn.esprit.ms2.dto.CategoryActivityStats;
 import tn.esprit.ms2.dto.SessionFeedbackRequest;
 import tn.esprit.ms2.service.ActivitySessionAssignmentService;
 import tn.esprit.ms2.service.ActivitySessionCommandService;
@@ -32,14 +33,28 @@ public class ActivitySessionController {
     private final ActivitySessionAssignmentService sessionAssignmentService;
 
     @GetMapping
-    @Operation(summary = "Lister les seances d'un utilisateur", description = "Periode facultative (dates incluses)")
+    @Operation(summary = "Lister les seances d'un utilisateur", description = "Categorie et periode facultatives (dates incluses)")
     public List<ActivitySessionResponse> findByUser(
+            @RequestParam String userId,
+            @RequestParam(required = false) Long categoryId,
+            @Parameter(example = "2026-11-01") @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(example = "2026-11-30") @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return sessionQueryService.findByUser(userId, categoryId, from, to);
+    }
+
+    @GetMapping("/stats/by-category")
+    @Operation(summary = "Bilan des seances par categorie",
+            description = "Nombre de seances, minutes, distance et effort moyen. Periode facultative (dates incluses)")
+    @ApiResponse(responseCode = "422", description = "Date 'to' anterieure a 'from'")
+    public List<CategoryActivityStats> statsByCategory(
             @RequestParam String userId,
             @Parameter(example = "2026-11-01") @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(example = "2026-11-30") @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return sessionQueryService.findByUser(userId, from, to);
+        return sessionQueryService.statsByCategory(userId, from, to);
     }
 
     @GetMapping("/{id}")

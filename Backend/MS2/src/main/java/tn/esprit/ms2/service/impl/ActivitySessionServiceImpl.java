@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.ms2.dto.ActivitySessionRequest;
 import tn.esprit.ms2.dto.ActivitySessionResponse;
+import tn.esprit.ms2.dto.CategoryActivityStats;
 import tn.esprit.ms2.dto.SessionFeedbackRequest;
 import tn.esprit.ms2.entity.ActivitySession;
 import tn.esprit.ms2.entity.ActivityType;
@@ -22,6 +23,7 @@ import tn.esprit.ms2.service.support.Periods;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -36,12 +38,21 @@ public class ActivitySessionServiceImpl
     private final ApplicationEventPublisher events;
 
     @Override
-    public List<ActivitySessionResponse> findByUser(String userId, LocalDate from, LocalDate to) {
+    public List<ActivitySessionResponse> findByUser(String userId, Long categoryId, LocalDate from, LocalDate to) {
         Periods.requireOrderedFilter(from, to);
-        return sessionRepository.findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(
-                        userId, Periods.startOfDay(from), Periods.endOfDay(to)).stream()
-                .map(sessionMapper::toResponse)
-                .toList();
+        LocalDateTime start = Periods.startOfDay(from);
+        LocalDateTime end = Periods.endOfDay(to);
+        List<ActivitySession> sessions = categoryId == null
+                ? sessionRepository.findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(userId, start, end)
+                : sessionRepository.findByUserIdAndActivityTypeCategoryIdAndStartTimeBetweenOrderByStartTimeAsc(
+                        userId, categoryId, start, end);
+        return sessions.stream().map(sessionMapper::toResponse).toList();
+    }
+
+    @Override
+    public List<CategoryActivityStats> statsByCategory(String userId, LocalDate from, LocalDate to) {
+        Periods.requireOrderedFilter(from, to);
+        return sessionRepository.statsByCategory(userId, Periods.startOfDay(from), Periods.endOfDay(to));
     }
 
     @Override
