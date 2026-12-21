@@ -1,0 +1,70 @@
+<a class="wn-btn wn-btn--outline wn-btn--small back" routerLink="/activite">
+  <wn-icon name="chevron-left" /> Retour à mon activité
+</a>
+
+<wn-page-header title="Mes pas du jour" subtitle="Recopiez les chiffres de votre téléphone ou de votre podomètre." [backLink]="false" />
+
+<form class="wn-card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="cols">
+    <div class="wn-field">
+      <label for="date">Jour</label>
+      <input id="date" type="date" formControlName="date" [max]="today" [attr.aria-invalid]="showError('date')" />
+      @if (showError('date')) {
+        <span class="error">Choisissez aujourd'hui ou un jour passé.</span>
+      }
+    </div>
+
+    <div class="wn-field">
+      <label for="steps">Nombre de pas</label>
+      <input id="steps" type="number" inputmode="numeric" min="0" max="100000" formControlName="steps"
+             [attr.aria-invalid]="showError('steps')" />
+      @if (showError('steps')) {
+        <span class="error">Indiquez un nombre de pas entre 0 et 100 000.</span>
+      }
+    </div>
+
+    <div class="wn-field">
+      <label for="active">Minutes actives (facultatif)</label>
+      <input id="active" type="number" inputmode="numeric" min="0" max="1440" formControlName="activeMinutes"
+             [attr.aria-invalid]="showError('activeMinutes')" />
+      @if (showError('activeMinutes')) {
+        <span class="error">Indiquez un nombre entre 0 et 1 440.</span>
+      }
+    </div>
+
+    <div class="wn-field">
+      <label for="sedentary">Minutes assises (facultatif)</label>
+      <input id="sedentary" type="number" inputmode="numeric" min="0" max="1440" formControlName="sedentaryMinutes"
+             [attr.aria-invalid]="showError('sedentaryMinutes')" />
+      @if (showError('sedentaryMinutes')) {
+        <span class="error">Indiquez un nombre entre 0 et 1 440.</span>
+      }
+    </div>
+
+    <div class="wn-field">
+      <label for="distance">Distance (km, facultatif)</label>
+      <input id="distance" type="number" inputmode="decimal" min="0" max="100" step="any" formControlName="distanceKm"
+             [attr.aria-invalid]="showError('distanceKm')" />
+      @if (showError('distanceKm')) {
+        <span class="error">Indiquez une distance entre 0 et 100 km.</span>
+      }
+    </div>
+  </div>
+
+  @if (existing()) {
+    <p class="wn-small wn-muted" role="status">Cette journée est déjà enregistrée : vous pouvez la corriger.</p>
+  }
+  @if (form.errors?.['tooLong']) {
+    <p class="error-line" role="alert">Les minutes actives et assises dépassent 24 heures.</p>
+  }
+  @if (submitError()) {
+    <wn-notice variant="warning" title="Enregistrement impossible"><p>{{ submitError() }}</p></wn-notice>
+  }
+
+  <div class="buttons">
+    <button type="submit" class="wn-btn" [disabled]="saving() || loadingDay()">
+      <wn-icon name="check" /> {{ saving() ? 'Enregistrement…' : 'Enregistrer mes pas' }}
+    </button>
+    <a class="wn-btn wn-btn--outline" routerLink="/activite">Annuler</a>
+  </div>
+</form>

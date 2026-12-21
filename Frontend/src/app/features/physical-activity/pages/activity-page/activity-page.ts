@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BarChart, Icon, Notice, PageHeader, ProgressRing, StatCard } from '../../../../shared/ui';
 import { FrNumberPipe } from '../../../../shared/pipes/fr-number.pipe';
-import { formatMinutes } from '../../../../shared/utils/dates';
+import { formatMinutes, parseIsoDate, relativeDay } from '../../../../shared/utils/dates';
 import { ActivityDashboard, ActivityDashboardFacade } from '../../data-access/activity-dashboard.facade';
 
 type State =
@@ -25,6 +25,12 @@ export class ActivityPage {
 
   /** ?ajout=<nom> apres l'enregistrement d'une activite (liaison automatique des query params). */
   readonly ajout = input<string>();
+  /** ?pas=AAAA-MM-JJ apres l'enregistrement des pas d'une journee. */
+  readonly pas = input<string>();
+  protected readonly savedDay = computed(() => {
+    const day = this.pas();
+    return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? relativeDay(parseIsoDate(day)) : null;
+  });
 
   protected readonly state = signal<State>({ status: 'loading' });
   protected readonly data = computed(() => {

@@ -25,8 +25,8 @@ public class ActivityRestriction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private Long userId;
+    @Column(nullable = false, length = 100)
+    private String userId;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 20)

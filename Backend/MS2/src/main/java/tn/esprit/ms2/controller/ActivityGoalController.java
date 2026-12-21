@@ -29,7 +29,7 @@ public class ActivityGoalController {
     @GetMapping
     @Operation(summary = "Lister les objectifs d'un utilisateur")
     public List<ActivityGoalResponse> findByUser(
-            @RequestParam Long userId,
+            @RequestParam String userId,
             @Parameter(description = "Seulement les objectifs actifs")
             @RequestParam(defaultValue = "false") boolean activeOnly) {
         return goalQueryService.findByUser(userId, activeOnly);

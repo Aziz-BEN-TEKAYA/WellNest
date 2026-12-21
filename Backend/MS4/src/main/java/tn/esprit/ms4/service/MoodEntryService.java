@@ -26,7 +26,7 @@ public class MoodEntryService {
     private final MoodEntryRepository repository;
     private final Clock clock;
 
-    public MoodEntryResponse create(Long userId, MoodEntryRequest request) {
+    public MoodEntryResponse create(String userId, MoodEntryRequest request) {
         MoodEntry entry = new MoodEntry();
         entry.setUserId(userId);
         MoodEntryMapper.copyRequest(request, entry, LocalDateTime.now(clock));
@@ -34,29 +34,29 @@ public class MoodEntryService {
     }
 
     @Transactional(readOnly = true)
-    public MoodEntryResponse getById(Long userId, Long id) {
+    public MoodEntryResponse getById(String userId, Long id) {
         return MoodEntryMapper.toResponse(find(userId, id));
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<MoodEntryResponse> list(Long userId, LocalDate from, LocalDate to, int page, int size) {
+    public PageResponse<MoodEntryResponse> list(String userId, LocalDate from, LocalDate to, int page, int size) {
         SleepRecordService.checkPeriod(from, to);
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "recordedAt"));
         var spec = UserDateRangeSpecs.<MoodEntry>forDateTimeField(userId, "recordedAt", from, to);
         return PageResponse.of(repository.findAll(spec, pageable), MoodEntryMapper::toResponse);
     }
 
-    public MoodEntryResponse update(Long userId, Long id, MoodEntryRequest request) {
+    public MoodEntryResponse update(String userId, Long id, MoodEntryRequest request) {
         MoodEntry entry = find(userId, id);
         MoodEntryMapper.copyRequest(request, entry, LocalDateTime.now(clock));
         return MoodEntryMapper.toResponse(repository.save(entry));
     }
 
-    public void delete(Long userId, Long id) {
+    public void delete(String userId, Long id) {
         repository.delete(find(userId, id));
     }
 
-    private MoodEntry find(Long userId, Long id) {
+    private MoodEntry find(String userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Humeur", id));
     }

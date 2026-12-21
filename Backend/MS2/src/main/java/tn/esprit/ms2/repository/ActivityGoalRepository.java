@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface ActivityGoalRepository extends JpaRepository<ActivityGoal, Long> {
 
-    List<ActivityGoal> findByUserIdAndActiveTrue(Long userId);
+    List<ActivityGoal> findByUserIdAndActiveTrue(String userId);
 
-    List<ActivityGoal> findByUserId(Long userId);
+    List<ActivityGoal> findByUserId(String userId);
 }

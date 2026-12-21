@@ -8,5 +8,5 @@ import java.util.Optional;
 
 public interface MoodEntryRepository extends JpaRepository<MoodEntry, Long>, JpaSpecificationExecutor<MoodEntry> {
 
-    Optional<MoodEntry> findByIdAndUserId(Long id, Long userId);
+    Optional<MoodEntry> findByIdAndUserId(Long id, String userId);
 }

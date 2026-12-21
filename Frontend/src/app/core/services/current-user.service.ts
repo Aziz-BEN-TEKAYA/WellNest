@@ -1,20 +1,20 @@
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '../config/app-config';
+import { AuthService } from '../auth/auth.service';
 
 /**
- * Utilisateur connecte. Pour l'instant : utilisateur de demonstration (APP_CONFIG).
- * Avec Keycloak, seule cette classe changera (lecture du jeton) : les fonctionnalites
- * continueront d'appeler userId() et firstName().
+ * Utilisateur connecte, lu dans le token Keycloak (ou utilisateur de demonstration si Keycloak
+ * est coupe). Les fonctionnalites appellent toujours userId() et firstName() : rien a changer chez elles.
+ * userId() = "sub" du token = le userId enregistre dans nos microservices.
  */
 @Injectable({ providedIn: 'root' })
 export class CurrentUserService {
-  private readonly config = inject(APP_CONFIG);
+  private readonly auth = inject(AuthService);
 
-  userId(): number {
-    return this.config.demoUser.id;
+  userId(): string {
+    return this.auth.userId();
   }
 
   firstName(): string {
-    return this.config.demoUser.firstName;
+    return this.auth.firstName();
   }
 }

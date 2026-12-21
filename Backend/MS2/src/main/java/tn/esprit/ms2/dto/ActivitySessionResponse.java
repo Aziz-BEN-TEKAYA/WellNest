@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 
 public record ActivitySessionResponse(
         Long id,
-        Long userId,
+        String userId,
         Long activityTypeId,
         String activityTypeName,
         String categoryName,
@@ -18,6 +18,9 @@ public record ActivitySessionResponse(
         double distanceMeters,
         int perceivedEffort,
         String notes,
-        DataSource source
+        DataSource source,
+        Integer feedbackRating,
+        String feedbackComment,
+        Boolean feedbackRecommended
 ) {
 }

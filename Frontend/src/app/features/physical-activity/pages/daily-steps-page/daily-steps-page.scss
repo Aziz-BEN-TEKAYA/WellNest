@@ -1,0 +1,22 @@
+.back { margin-bottom: 1.25rem; }
+
+.form { max-width: 46rem; }
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  column-gap: 1.25rem;
+}
+
+.error-line {
+  color: var(--wn-ink-health);
+  font-weight: 700;
+  font-size: .9rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-top: .5rem;
+}

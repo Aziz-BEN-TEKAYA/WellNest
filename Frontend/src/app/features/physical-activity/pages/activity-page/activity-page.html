@@ -8,6 +8,12 @@
   </wn-notice>
 }
 
+@if (savedDay(); as day) {
+  <wn-notice variant="success" title="Pas enregistrés">
+    <p>{{ day }} : votre journée a bien été enregistrée.</p>
+  </wn-notice>
+}
+
 @switch (state().status) {
   @case ('loading') {
     <p class="wn-muted" role="status">Chargement de votre activité…</p>
@@ -40,14 +46,17 @@
             <p class="wn-small">pas</p>
             <p class="wn-small wn-muted">
               @if (d.stepGoal) { sur {{ d.stepGoal | frNumber }}, }
-              {{ d.today.distanceKm | frNumber }} km, {{ d.today.activeMinutes }} min actives
+              @if (d.today.distanceKm) { {{ d.today.distanceKm | frNumber }} km, }
+              @if (d.today.activeMinutes) { {{ d.today.activeMinutes }} min actives }
             </p>
+            <a class="wn-btn wn-btn--outline wn-btn--small" routerLink="mes-pas">Corriger mes pas</a>
           </div>
         } @else {
           <div>
             <p class="wn-small wn-muted label">Aujourd'hui</p>
             <p class="big">Pas encore de pas</p>
-            <p class="wn-small wn-muted">Vos pas du jour apparaîtront ici.</p>
+            <p class="wn-small wn-muted">Regardez votre téléphone ou votre podomètre.</p>
+            <a class="wn-btn wn-btn--outline wn-btn--small" routerLink="mes-pas">Noter mes pas</a>
           </div>
         }
       </div>
@@ -56,7 +65,7 @@
         icon="clock"
         tone="activity"
         title="Temps assis aujourd'hui"
-        [value]="d.today ? formatMinutes(d.today.sedentaryMinutes) : '—'"
+        [value]="d.today?.sedentaryMinutes ? formatMinutes(d.today!.sedentaryMinutes) : '—'"
         caption="Conseil : levez-vous 5 minutes toutes les heures."
       />
 

@@ -10,7 +10,7 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
 │   ├── eureka-server # annuaire des microservices (Netflix Eureka)
 │   ├── ApiGateway    # point d'entree unique (Spring Cloud Gateway)
 │   ├── MS1 ... MS6   # Spring Boot, une base dediee chacun (MySQL ou PostgreSQL)
-│   └── MS7           # WellNest AI Engine (Python ou Node.js)
+│   └── MS7           # WellNest AI Engine (Python, FastAPI)
 ├── Frontend/         # application Angular
 └── Documentation/
     ├── Presentation/ # presentation de la seance 4
@@ -30,7 +30,7 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
 | MS4           | 8084 | ms4_db (PostgreSQL)       | Mohamed Aziz garwachi      |
 | MS5           | 8085 | ms5_db (PostgreSQL)  | Hiba Ben Youssef       |
 | MS6           | 8086 | ms6_db (PostgreSQL)       | Molka Jmal      |
-| MS7 AI Engine | 8087 | -          | collectif |
+| MS7 AI Engine | 8087 | SQLite (ou PostgreSQL) | collectif |
 
 
 

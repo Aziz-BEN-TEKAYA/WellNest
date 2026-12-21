@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 public record DailySummaryResponse(
         Long id,
-        Long userId,
+        String userId,
         LocalDate date,
         int steps,
         double distanceMeters,

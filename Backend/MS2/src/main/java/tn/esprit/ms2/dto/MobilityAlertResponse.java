@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 public record MobilityAlertResponse(
         Long id,
-        Long userId,
+        String userId,
         LocalDate detectedOn,
         AlertType alertType,
         double baselineValue,

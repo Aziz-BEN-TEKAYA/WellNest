@@ -1,6 +1,7 @@
 package tn.esprit.ms2.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -16,8 +17,9 @@ import java.time.LocalDateTime;
 public record ActivitySessionRequest(
 
         @Schema(example = "1")
-        @NotNull(message = "L'utilisateur est obligatoire")
-        Long userId,
+        @NotBlank(message = "L'utilisateur est obligatoire")
+        @Size(max = 100, message = "L'identifiant utilisateur ne doit pas depasser 100 caracteres")
+        String userId,
 
         @Schema(example = "2")
         @NotNull(message = "Le type d'activite est obligatoire")

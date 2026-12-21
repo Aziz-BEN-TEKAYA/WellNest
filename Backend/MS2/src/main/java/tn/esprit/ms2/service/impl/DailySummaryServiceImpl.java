@@ -29,7 +29,7 @@ public class DailySummaryServiceImpl implements DailySummaryQueryService, DailyS
     private final DailySummaryMapper summaryMapper;
 
     @Override
-    public List<DailySummaryResponse> findByUser(Long userId, LocalDate from, LocalDate to) {
+    public List<DailySummaryResponse> findByUser(String userId, LocalDate from, LocalDate to) {
         Periods.requireOrderedFilter(from, to);
         return summaryRepository.findByUserIdAndDateBetweenOrderByDateAsc(
                         userId, Periods.fromOrMin(from), Periods.toOrMax(to)).stream()

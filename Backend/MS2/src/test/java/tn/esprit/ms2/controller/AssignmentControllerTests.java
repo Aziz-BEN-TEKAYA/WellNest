@@ -48,7 +48,7 @@ class AssignmentControllerTests {
         long[] typeIds = ids(BASE + "/activity-types");
         String location = mockMvc.perform(post(BASE + "/sessions").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"userId": 1, "activityTypeId": %d, "startTime": "2025-06-10T09:00:00",
+                                {"userId": "1", "activityTypeId": %d, "startTime": "2025-06-10T09:00:00",
                                  "durationMinutes": 30}
                                 """.formatted(typeIds[0])))
                 .andExpect(status().isCreated())
@@ -69,7 +69,7 @@ class AssignmentControllerTests {
         long marcheId = idOfCategory("Marche");
         String location = mockMvc.perform(post(BASE + "/restrictions").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"userId": 5, "origin": "PROFESSIONAL", "excludedCategoryIds": [%d]}
+                                {"userId": "5", "origin": "PROFESSIONAL", "excludedCategoryIds": [%d]}
                                 """.formatted(aquatiqueId)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getHeader("Location");

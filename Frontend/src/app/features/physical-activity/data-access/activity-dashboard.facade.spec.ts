@@ -11,7 +11,7 @@ const TODAY = new Date(2026, 10, 25); // 25 novembre 2026
 function summary(daysAgo: number, steps: number): DailySummary {
   return {
     id: daysAgo + 1,
-    userId: 1,
+    userId: '1',
     date: toIsoDate(addDays(TODAY, -daysAgo)),
     steps,
     distanceMeters: 2100,
@@ -31,10 +31,10 @@ describe('ActivityDashboardFacade', () => {
   beforeEach(() => {
     api = {
       dailySummaries: vi.fn(() => of([summary(0, 3240), summary(1, 5100), summary(3, 6120)])),
-      activeGoals: vi.fn(() => of([{ id: 1, userId: 1, goalType: 'DAILY_STEPS', targetValue: 4000, startDate: '2026-11-01', endDate: null, active: true }])),
-      alerts: vi.fn(() => of([{ id: 1, userId: 1, detectedOn: '2026-11-25', alertType: 'STEP_DROP', baselineValue: 4600, observedValue: 3900, deviationPercent: -15.2, status: 'NEW' }])),
+      activeGoals: vi.fn(() => of([{ id: 1, userId: '1', goalType: 'DAILY_STEPS', targetValue: 4000, startDate: '2026-11-01', endDate: null, active: true }])),
+      alerts: vi.fn(() => of([{ id: 1, userId: '1', detectedOn: '2026-11-25', alertType: 'STEP_DROP', baselineValue: 4600, observedValue: 3900, deviationPercent: -15.2, status: 'NEW' }])),
       suitableActivityTypes: vi.fn(() => of([type(1, 'Aquagym', 5, 'MODERATE'), type(2, 'Marche lente', 1, 'LOW'), type(3, 'Course', 1, 'HIGH'), type(4, 'Tai-chi', 2, 'LOW')])),
-      restrictions: vi.fn(() => of([{ id: 1, userId: 1, maxIntensity: 'LOW', origin: 'PROFESSIONAL', notes: "pas d'effort intense", excludedCategories: [{ id: 5, name: 'Aquatique' }] }])),
+      restrictions: vi.fn(() => of([{ id: 1, userId: '1', maxIntensity: 'LOW', origin: 'PROFESSIONAL', notes: "pas d'effort intense", excludedCategories: [{ id: 5, name: 'Aquatique' }] }])),
       sessions: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({

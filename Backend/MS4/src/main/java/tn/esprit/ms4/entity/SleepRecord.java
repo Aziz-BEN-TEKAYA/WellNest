@@ -29,8 +29,8 @@ public class SleepRecord {
     private Long id;
 
     /** Identifiant externe (systeme d'identite WellNest), sans cle etrangere. */
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "user_id", nullable = false, length = 100)
+    private String userId;
 
     /** Date de la nuit = date du reveil. */
     @Column(name = "sleep_date", nullable = false)

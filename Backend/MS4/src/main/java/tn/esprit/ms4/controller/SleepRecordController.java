@@ -2,6 +2,8 @@ package tn.esprit.ms4.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,7 +30,7 @@ public class SleepRecordController {
 
     @PostMapping
     @Operation(summary = "Enregistrer")
-    public ResponseEntity<SleepRecordResponse> create(@RequestHeader(ApiConstants.USER_HEADER) @Positive Long userId,
+    public ResponseEntity<SleepRecordResponse> create(@RequestHeader(ApiConstants.USER_HEADER) @NotBlank @Size(max = 100) String userId,
                                                 @Valid @RequestBody SleepRecordRequest request) {
         SleepRecordResponse created = service.create(userId, request);
         var location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.id()).toUri();
@@ -37,7 +39,7 @@ public class SleepRecordController {
 
     @GetMapping
     @Operation(summary = "Consulter l'historique (filtre par periode, pagine)")
-    public PageResponse<SleepRecordResponse> list(@RequestHeader(ApiConstants.USER_HEADER) @Positive Long userId,
+    public PageResponse<SleepRecordResponse> list(@RequestHeader(ApiConstants.USER_HEADER) @NotBlank @Size(max = 100) String userId,
                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                             @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -47,14 +49,14 @@ public class SleepRecordController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Consulter une saisie")
-    public SleepRecordResponse getById(@RequestHeader(ApiConstants.USER_HEADER) @Positive Long userId,
+    public SleepRecordResponse getById(@RequestHeader(ApiConstants.USER_HEADER) @NotBlank @Size(max = 100) String userId,
                                  @PathVariable Long id) {
         return service.getById(userId, id);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier une saisie")
-    public SleepRecordResponse update(@RequestHeader(ApiConstants.USER_HEADER) @Positive Long userId,
+    public SleepRecordResponse update(@RequestHeader(ApiConstants.USER_HEADER) @NotBlank @Size(max = 100) String userId,
                                 @PathVariable Long id,
                                 @Valid @RequestBody SleepRecordRequest request) {
         return service.update(userId, id, request);
@@ -62,7 +64,7 @@ public class SleepRecordController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une saisie")
-    public ResponseEntity<Void> delete(@RequestHeader(ApiConstants.USER_HEADER) @Positive Long userId,
+    public ResponseEntity<Void> delete(@RequestHeader(ApiConstants.USER_HEADER) @NotBlank @Size(max = 100) String userId,
                                        @PathVariable Long id) {
         service.delete(userId, id);
         return ResponseEntity.noContent().build();

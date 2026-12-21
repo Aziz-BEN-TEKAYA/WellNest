@@ -32,7 +32,7 @@ public class SleepRecordService {
     private final SleepRecordRepository repository;
     private final Clock clock;
 
-    public SleepRecordResponse create(Long userId, SleepRecordRequest request) {
+    public SleepRecordResponse create(String userId, SleepRecordRequest request) {
         SleepRecord record = new SleepRecord();
         record.setUserId(userId);
         SleepRecordMapper.copyRequest(request, record);
@@ -45,19 +45,19 @@ public class SleepRecordService {
     }
 
     @Transactional(readOnly = true)
-    public SleepRecordResponse getById(Long userId, Long id) {
+    public SleepRecordResponse getById(String userId, Long id) {
         return SleepRecordMapper.toResponse(find(userId, id));
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<SleepRecordResponse> list(Long userId, LocalDate from, LocalDate to, int page, int size) {
+    public PageResponse<SleepRecordResponse> list(String userId, LocalDate from, LocalDate to, int page, int size) {
         checkPeriod(from, to);
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "sleepDate"));
         var spec = UserDateRangeSpecs.<SleepRecord>forDateField(userId, "sleepDate", from, to);
         return PageResponse.of(repository.findAll(spec, pageable), SleepRecordMapper::toResponse);
     }
 
-    public SleepRecordResponse update(Long userId, Long id, SleepRecordRequest request) {
+    public SleepRecordResponse update(String userId, Long id, SleepRecordRequest request) {
         SleepRecord record = find(userId, id);
         SleepRecordMapper.copyRequest(request, record);
         applyRules(record);
@@ -67,11 +67,11 @@ public class SleepRecordService {
         return SleepRecordMapper.toResponse(repository.save(record));
     }
 
-    public void delete(Long userId, Long id) {
+    public void delete(String userId, Long id) {
         repository.delete(find(userId, id));
     }
 
-    private SleepRecord find(Long userId, Long id) {
+    private SleepRecord find(String userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Nuit", id));
     }

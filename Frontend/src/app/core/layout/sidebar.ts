@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FEATURES } from '../navigation/feature-registry';
 import { PreferencesService } from '../services/preferences.service';
+import { AuthService } from '../auth/auth.service';
 import { Icon } from '../../shared/ui';
 
 /** Menu de navigation (maquette 00) : liens generes depuis le registre des fonctionnalites. */
@@ -31,6 +32,17 @@ import { Icon } from '../../shared/ui';
       </ul>
     </nav>
     <div class="actions">
+      <section class="account" aria-label="Mon compte">
+        @if (auth.isLoggedIn()) {
+          <p class="who"><wn-icon name="users" /> <span><strong>{{ auth.fullName() }}</strong><small>{{ roleLabel() }}</small></span></p>
+          @if (auth.accountUrl(); as accountUrl) {
+            <a class="wn-btn wn-btn--outline" [href]="accountUrl">Mon compte</a>
+          }
+          <button type="button" class="wn-btn wn-btn--outline" (click)="auth.logout()">Se déconnecter</button>
+        } @else {
+          <p class="who demo"><wn-icon name="info" /> <span><strong>Mode démonstration</strong><small>Keycloak non démarré</small></span></p>
+        }
+      </section>
       <button type="button" class="wn-btn wn-btn--outline" (click)="preferences.toggleTheme()">
         <wn-icon name="contrast" />
         {{ preferences.theme() === 'dark' ? 'Mode clair' : 'Mode sombre' }}
@@ -56,12 +68,22 @@ import { Icon } from '../../shared/ui';
     nav a.active { background: var(--wn-primary-soft); border-color: var(--wn-primary); font-weight: 800; }
     .actions { margin-top: auto; display: flex; flex-direction: column; gap: .6rem; }
     .actions .wn-btn { width: 100%; font-size: .85rem; }
+    .account { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .6rem; border-bottom: 1px solid var(--wn-border); }
+    .who { display: flex; align-items: center; gap: .55rem; margin: 0 .35rem; font-size: .9rem; }
+    .who span { display: flex; flex-direction: column; }
+    .who small { color: var(--wn-text-muted); font-size: .8rem; }
     .help { background: var(--wn-warning-bg); color: var(--wn-warning-text); border-color: transparent; }
   `,
 })
 export class Sidebar {
   protected readonly features = FEATURES;
   protected readonly preferences = inject(PreferencesService);
+  protected readonly auth = inject(AuthService);
+  private static readonly ROLE_LABELS: Record<string, string> = {
+    RETIREE: 'Senior', CAREGIVER: 'Aidant', SPECIALIST: 'Professionnel', ADMIN: 'Administrateur',
+  };
+  protected readonly roleLabel = computed(() =>
+    this.auth.roles().map((role) => Sidebar.ROLE_LABELS[role]).join(', '));
   /** Emis a chaque navigation (ferme le menu sur mobile). */
   readonly navigate = output<void>();
 }

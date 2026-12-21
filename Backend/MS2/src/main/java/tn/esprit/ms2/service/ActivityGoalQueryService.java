@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface ActivityGoalQueryService {
 
-    List<ActivityGoalResponse> findByUser(Long userId, boolean activeOnly);
+    List<ActivityGoalResponse> findByUser(String userId, boolean activeOnly);
 
     ActivityGoalResponse findById(Long id);
 }

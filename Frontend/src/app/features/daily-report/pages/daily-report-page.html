@@ -1,34 +1,62 @@
 <wn-page-header title="Mon rapport du jour" [overline]="date" [subtitle]="intro" />
 
+@switch (state().status) {
+  @case ('loading') {
+    <p class="wn-muted" role="status">Chargement de votre rapport…</p>
+  }
+  @case ('error') {
+    <wn-notice variant="warning" title="Votre rapport n'a pas pu être chargé">
+      <p>Le service de rapport ne répond pas pour le moment. Vérifiez qu'il est lancé (port 8087), puis réessayez.</p>
+      <button action type="button" class="wn-btn" (click)="reload()">Réessayer</button>
+    </wn-notice>
+  }
+  @case ('empty') {
+    <wn-notice title="Pas encore de rapport aujourd'hui">
+      <p>Votre rapport apparaîtra ici dès que nous aurons quelques jours de données sur vos habitudes.</p>
+    </wn-notice>
+  }
+}
+
 @if (report(); as r) {
-  <section class="block good" aria-labelledby="good-title">
-    <h2 id="good-title"><wn-icon name="check" /> Ce qui va bien</h2>
-    <ul>
-      @for (item of r.goingWell; track item) {
-        <li><wn-icon name="check" /> {{ item }}</li>
-      }
-    </ul>
-  </section>
+  <p class="summary">{{ r.summary }}</p>
 
-  <section class="block watch" aria-labelledby="watch-title">
-    <h2 id="watch-title"><wn-icon name="info" /> À surveiller doucement</h2>
-    <ul>
-      @for (item of r.toWatch; track item) {
-        <li><wn-icon name="info" /> {{ item }}</li>
-      }
-    </ul>
-  </section>
+  @if (r.goingWell.length) {
+    <section class="block good" aria-labelledby="good-title">
+      <h2 id="good-title"><wn-icon name="check" /> Ce qui va bien</h2>
+      <ul>
+        @for (item of r.goingWell; track item) {
+          <li><wn-icon name="check" /> {{ item }}</li>
+        }
+      </ul>
+    </section>
+  }
 
-  <section class="wn-card">
-    <h2>Nos idées pour aujourd'hui</h2>
-    <ol>
-      @for (idea of r.ideas; track idea) {
-        <li>{{ idea }}</li>
-      }
-    </ol>
-  </section>
+  @if (r.toWatch.length) {
+    <section class="block watch" aria-labelledby="watch-title">
+      <h2 id="watch-title"><wn-icon name="info" /> À surveiller doucement</h2>
+      <ul>
+        @for (item of r.toWatch; track item) {
+          <li><wn-icon name="info" /> {{ item }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (r.ideas.length) {
+    <section class="wn-card">
+      <h2>Nos idées pour aujourd'hui</h2>
+      <ol>
+        @for (idea of r.ideas; track idea) {
+          <li>{{ idea }}</li>
+        }
+      </ol>
+    </section>
+  }
 
   <p class="footer wn-small wn-muted">
-    <wn-simulated-badge label="Rapport simulé" /> Résumé automatique : ce n'est pas un avis médical.
+    @if (r.simulated) {
+      <wn-simulated-badge />
+    }
+    {{ r.limitsNote }}
   </p>
 }

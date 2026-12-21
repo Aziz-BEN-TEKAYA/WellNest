@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 public record ActivityGoalResponse(
         Long id,
-        Long userId,
+        String userId,
         GoalType goalType,
         int targetValue,
         LocalDate startDate,

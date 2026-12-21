@@ -20,7 +20,7 @@ public class WellnessReminderService {
 
     private final WellnessReminderRepository repository;
 
-    public WellnessReminderResponse create(Long userId, WellnessReminderRequest request) {
+    public WellnessReminderResponse create(String userId, WellnessReminderRequest request) {
         WellnessReminder reminder = new WellnessReminder();
         reminder.setUserId(userId);
         WellnessReminderMapper.copyRequest(request, reminder);
@@ -31,18 +31,18 @@ public class WellnessReminderService {
     }
 
     @Transactional(readOnly = true)
-    public WellnessReminderResponse getById(Long userId, Long id) {
+    public WellnessReminderResponse getById(String userId, Long id) {
         return WellnessReminderMapper.toResponse(find(userId, id));
     }
 
     @Transactional(readOnly = true)
-    public List<WellnessReminderResponse> list(Long userId) {
+    public List<WellnessReminderResponse> list(String userId) {
         return repository.findByUserIdOrderByReminderTimeAsc(userId).stream()
                 .map(WellnessReminderMapper::toResponse)
                 .toList();
     }
 
-    public WellnessReminderResponse update(Long userId, Long id, WellnessReminderRequest request) {
+    public WellnessReminderResponse update(String userId, Long id, WellnessReminderRequest request) {
         WellnessReminder reminder = find(userId, id);
         WellnessReminderMapper.copyRequest(request, reminder);
         if (repository.existsByUserIdAndReminderTypeAndReminderTimeAndIdNot(userId, reminder.getReminderType(),
@@ -52,11 +52,11 @@ public class WellnessReminderService {
         return WellnessReminderMapper.toResponse(repository.save(reminder));
     }
 
-    public void delete(Long userId, Long id) {
+    public void delete(String userId, Long id) {
         repository.delete(find(userId, id));
     }
 
-    private WellnessReminder find(Long userId, Long id) {
+    private WellnessReminder find(String userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Rappel", id));
     }

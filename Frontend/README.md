@@ -7,13 +7,20 @@ Application web Angular 22 de la plateforme WellNest, adaptée aux seniors et fi
 
 ```bash
 cd Frontend
-npm install        # une seule fois
-npm start          # http://localhost:4200
+npm install          # une seule fois (et apres chaque git pull qui modifie package.json)
+npm start            # http://localhost:4200, appels /api/... via l'API Gateway (localhost:8888)
+npm run start:direct # variante sans Gateway : chaque /api/... va directement a son microservice
 ```
 
-- **Sans backend** : toutes les pages s'affichent avec des données de démonstration (étiquette « Données simulées »).
-- **Avec Physical Activity (MS2)** : lancer Eureka puis MS2 (port 8082). La page « Activité » utilise alors les vraies données
+- **Connexion** : si Keycloak tourne (`.\infra\local\start-keycloak.cmd` a la racine du depot), l'application
+  redirige vers la page de connexion WellNest. Sinon elle s'ouvre en **mode demonstration** (utilisateur Fatima, senior).
+  Tout est explique dans `Documentation/Connexion_Angular_Keycloak_Equipe.md`.
+
+- **Sans backend** : les pages pas encore branchées affichent des données de démonstration (étiquette « Données simulées »).
+- **Avec Physical Activity (MS2)** : lancer Eureka, la Gateway puis MS2 (port 8082). La page « Activité » utilise alors les vraies données
   (catégories, types d'activité, séances, résumés quotidiens, objectifs, consignes, alertes).
+- **Avec l'AI Engine (MS7)** : lancer Eureka, la Gateway puis `Backend\MS7\start-ms7.cmd demo` (port 8087). La page
+  « Mon rapport » affiche alors le rapport du jour. L'étiquette « Données simulées » disparaît quand toutes les données sont réelles.
 
 Autres commandes : `npm run build` (compilation de production), `npm test` (tests unitaires avec Vitest).
 
@@ -65,11 +72,11 @@ Aujourd'hui, `data-access/<dossier>.data.ts` renvoie des données simulées avec
 1. Remplacer le contenu de `load()` par des appels `HttpClient` (exemple complet :
    `features/physical-activity/data-access/activity-api.service.ts`).
 2. Garder la même interface (`HealthProfile`, `NutritionDay`…) : la page n'a alors rien à changer.
-3. Ajouter le préfixe de son API dans `proxy.conf.json` (voir plus bas), puis relancer `npm start`.
+3. Utiliser une URL **relative** `/api/...` (jamais `http://localhost:808x`) : le token Keycloak est ajouté automatiquement.
 4. Retirer l'étiquette « Données simulées » de sa page.
 
-L'identifiant de l'utilisateur s'obtient avec `inject(CurrentUserService).userId()` (utilisateur de démonstration
-n° 1 en attendant Keycloak).
+L'identifiant de l'utilisateur s'obtient avec `inject(CurrentUserService).userId()` (le `sub` du token Keycloak,
+ou l'utilisateur de démonstration si Keycloak n'est pas lancé). Les rôles : `inject(AuthService).hasRole('ADMIN')`.
 
 ### Ajouter une fonctionnalité
 
@@ -78,18 +85,11 @@ Créer son dossier dans `features/`, puis ajouter **une entrée** dans `core/nav
 
 ## Appels au backend
 
-En développement, Angular redirige les appels `/api/...` vers le bon microservice grâce à `proxy.conf.json`
-(pas de problème de CORS) :
+En développement, `proxy.conf.json` envoie **tous** les appels `/api/...` à l'API Gateway (`localhost:8888`),
+qui les route vers le bon microservice (pas de problème de CORS). L'intercepteur `core/auth/auth.interceptor.ts`
+ajoute `Authorization: Bearer <token>` à chacun de ces appels.
 
-| Préfixe | Microservice |
-|---|---|
-| `/api/v1/activity` | MS2 Physical Activity — `localhost:8082` |
-| `/api/nutrition` | MS1 (code actuel de la branche Nutrution_et_Hydratation) — `localhost:8081` |
-| `/api/v1/store` | MS6 Equipment Store — `localhost:8086` |
-
-Quand l'API Gateway existera, il suffira de mettre `apiBaseUrl: 'http://localhost:8080'` dans
-`core/config/app-config.ts` (ou une seule règle de proxy vers la Gateway), et d'ajouter le jeton Keycloak
-dans un intercepteur HTTP de `core/`.
+Sans Gateway : `npm run start:direct` utilise `proxy.direct.conf.json` (un préfixe par microservice, ports 8081 à 8086).
 
 ## Principes d'interface (maquette UI/UX)
 

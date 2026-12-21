@@ -1,6 +1,8 @@
 package tn.esprit.ms2.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import tn.esprit.ms2.entity.enums.GoalType;
@@ -11,8 +13,9 @@ import java.time.LocalDate;
 public record ActivityGoalRequest(
 
         @Schema(example = "1")
-        @NotNull(message = "L'utilisateur est obligatoire")
-        Long userId,
+        @NotBlank(message = "L'utilisateur est obligatoire")
+        @Size(max = 100, message = "L'identifiant utilisateur ne doit pas depasser 100 caracteres")
+        String userId,
 
         @Schema(example = "DAILY_STEPS")
         @NotNull(message = "Le type d'objectif est obligatoire")

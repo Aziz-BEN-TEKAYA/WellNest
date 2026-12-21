@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import tn.esprit.ms2.entity.enums.DataSource;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 /** Seance d'activite realisee par un utilisateur. */
@@ -22,8 +23,8 @@ public class ActivitySession {
     private Long id;
 
     /** Identifiant de l'utilisateur (Keycloak / Health Profile), pas de cle etrangere entre services. */
-    @Column(nullable = false)
-    private Long userId;
+    @Column(nullable = false, length = 100)
+    private String userId;
 
     @Column(nullable = false)
     private LocalDateTime startTime;
@@ -43,6 +44,17 @@ public class ActivitySession {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DataSource source;
+
+    /** Avis du senior sur la seance (1 a 5), null tant qu'il n'a pas donne son avis. */
+    private Integer feedbackRating;
+
+    @Column(length = 500)
+    private String feedbackComment;
+
+    /** Le senior recommande-t-il cette activite a ses proches ? */
+    private Boolean feedbackRecommended;
+
+    private Instant feedbackAt;
 
     /** ActivitySession * -- 1 ActivityType. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

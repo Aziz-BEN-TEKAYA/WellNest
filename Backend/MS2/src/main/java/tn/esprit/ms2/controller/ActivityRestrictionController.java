@@ -29,7 +29,7 @@ public class ActivityRestrictionController {
 
     @GetMapping
     @Operation(summary = "Lister les consignes d'un utilisateur")
-    public List<ActivityRestrictionResponse> findByUser(@RequestParam Long userId) {
+    public List<ActivityRestrictionResponse> findByUser(@RequestParam String userId) {
         return restrictionQueryService.findByUser(userId);
     }
 

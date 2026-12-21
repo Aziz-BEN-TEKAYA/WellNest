@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface ActivityRestrictionQueryService {
 
-    List<ActivityRestrictionResponse> findByUser(Long userId);
+    List<ActivityRestrictionResponse> findByUser(String userId);
 
     ActivityRestrictionResponse findById(Long id);
 }
