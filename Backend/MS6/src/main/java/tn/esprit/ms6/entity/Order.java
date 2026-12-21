@@ -64,8 +64,26 @@ public class Order {
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private Payment payment;
 
-    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Delivery delivery;
+    /** Adresse de livraison, saisie à la commande. */
+    @Column(name = "delivery_address", nullable = false, length = 300)
+    private String deliveryAddress;
+
+    @Column(name = "tracking_number", unique = true, length = 50)
+    private String trackingNumber;
+
+    @Column(name = "estimated_delivery_date")
+    private LocalDateTime estimatedDeliveryDate;
+
+    @Column(name = "preparation_date")
+    private LocalDateTime preparationDate;
+
+    @Column(name = "shipping_date")
+    private LocalDateTime shippingDate;
+
+    /** Date de livraison réelle. */
+    @Column(name = "delivery_date")
+    private LocalDateTime deliveryDate;
+
 
     @PrePersist
     void onCreate() {
@@ -84,4 +102,5 @@ public class Order {
         items.add(item);
         item.setOrder(this);
     }
+
 }

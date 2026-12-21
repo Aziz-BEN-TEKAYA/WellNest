@@ -13,6 +13,7 @@ public record OrderResponse(
         LocalDateTime orderDate,
         BigDecimal totalAmount,
         OrderStatus status,
+        DeliveryInfo delivery,
         List<OrderItemResponse> items
 ) {
 }

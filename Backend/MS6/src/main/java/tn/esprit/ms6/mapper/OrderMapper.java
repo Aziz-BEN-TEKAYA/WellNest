@@ -1,8 +1,10 @@
 package tn.esprit.ms6.mapper;
 
 import org.springframework.stereotype.Component;
+import tn.esprit.ms6.dto.DeliveryInfo;
 import tn.esprit.ms6.dto.OrderItemResponse;
 import tn.esprit.ms6.dto.OrderResponse;
+import tn.esprit.ms6.dto.TrackingResponse;
 import tn.esprit.ms6.entity.Order;
 import tn.esprit.ms6.entity.OrderItem;
 
@@ -27,6 +29,17 @@ public class OrderMapper {
         );
     }
 
+    public DeliveryInfo toDeliveryInfo(Order order) {
+        return new DeliveryInfo(
+                order.getDeliveryAddress(),
+                order.getTrackingNumber(),
+                order.getEstimatedDeliveryDate(),
+                order.getPreparationDate(),
+                order.getShippingDate(),
+                order.getDeliveryDate()
+        );
+    }
+
     public OrderResponse toResponse(Order order) {
         List<OrderItemResponse> items = order.getItems().stream()
                 .map(this::toItemResponse)
@@ -38,7 +51,20 @@ public class OrderMapper {
                 order.getOrderDate(),
                 order.getTotalAmount(),
                 order.getStatus(),
+                toDeliveryInfo(order),
                 items
+        );
+    }
+
+    /** Suivi public : volontairement sans adresse. */
+    public TrackingResponse toTracking(Order order) {
+        return new TrackingResponse(
+                order.getTrackingNumber(),
+                order.getStatus(),
+                order.getEstimatedDeliveryDate(),
+                order.getPreparationDate(),
+                order.getShippingDate(),
+                order.getDeliveryDate()
         );
     }
 }
