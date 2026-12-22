@@ -32,7 +32,8 @@ public class RepasMapper {
                 repas.getType(),
                 repas.getDate(),
                 repas.getAliments().stream().map(this::toDto).toList(),
-                repas.getCaloriesTotales());
+                repas.getCaloriesTotales(),
+                repas.getAllergiesVerifiees());
     }
 
     private List<Aliment> toAliments(List<AlimentDto> dtos) {
