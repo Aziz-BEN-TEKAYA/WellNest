@@ -1,18 +1,14 @@
-<wn-page-header title="Repas et eau" subtitle="Bien manger et bien boire, à votre goût.">
-  <button action type="button" class="wn-btn" (click)="notConnected('Ajouter un repas')">
-    <wn-icon name="plus" /> Ajouter un repas
-  </button>
-</wn-page-header>
+<wn-page-header title="Repas et eau" subtitle="Bien manger et bien boire, à votre goût." />
 
-@if (pendingMessage()) {
-  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+@if (message()) {
+  <wn-notice variant="info" icon="info"><p>{{ message() }}</p></wn-notice>
 }
 
 @if (day(); as d) {
   <section class="wn-card" aria-labelledby="water-title">
     <div class="wn-section-head">
       <h2 id="water-title">L'eau bue aujourd'hui</h2>
-      <strong class="count" aria-live="polite">{{ glasses() }} verres sur {{ d.glassesGoal }}</strong>
+      <strong class="count" aria-live="polite">{{ water() }} ml sur {{ goal()?.objectifEau ?? 2000 }} ml</strong>
     </div>
     <div class="glasses" aria-hidden="true">
       @for (i of glassSlots(); track i) {
@@ -23,56 +19,85 @@
       }
     </div>
     <div class="water-actions">
-      <button type="button" class="wn-btn" (click)="drink()"><wn-icon name="droplet" /> J'ai bu un verre d'eau</button>
-      <button type="button" class="wn-btn wn-btn--outline" (click)="undo()" [disabled]="glasses() === 0">Annuler le dernier</button>
+      <button type="button" class="wn-btn" (click)="drink()"><wn-icon name="droplet" /> J’ai bu un verre d’eau</button>
     </div>
   </section>
 
   <section class="wn-section">
-    <div class="wn-section-head">
-      <h2>Mes repas d'aujourd'hui</h2>
-      <wn-simulated-badge />
-    </div>
+    <div class="wn-section-head"><h2>Mes repas d’aujourd’hui</h2></div>
     <div class="meals">
-      @for (meal of d.meals; track meal.slot) {
-        @if (meal.description) {
-          <article class="wn-card meal">
-            <p class="wn-small wn-muted wn-num">{{ meal.time }}</p>
-            <h3>{{ meal.slot }}</h3>
-            <p class="wn-small">{{ meal.description }}</p>
-          </article>
-        } @else {
-          <article class="meal empty">
-            <h3>{{ meal.slot }}</h3>
-            <button type="button" class="add" (click)="notConnected('Ajouter le ' + meal.slot.toLowerCase())">
-              <wn-icon name="plus" /> Ajouter
-            </button>
-          </article>
-        }
+      @for (meal of d.meals; track meal.id) {
+        <article class="wn-card meal">
+          <p class="wn-small wn-muted">{{ labels[meal.type] }}</p>
+          <h3>{{ meal.nom }}</h3>
+          <p class="wn-small">
+            @for (a of meal.aliments; track $index) {
+              {{ a.nom }}{{ $last ? '' : ', ' }}
+            }
+          </p>
+        </article>
+      } @empty {
+        <p class="wn-muted">Aucun repas enregistré.</p>
       }
     </div>
   </section>
 
-  <wn-notice variant="info" title="Une idée pour ce soir"><p>{{ d.idea }}</p></wn-notice>
+  <section class="wn-card">
+    <h2>Ajouter un repas</h2>
+    <p><input #nom placeholder="Nom du repas" aria-label="Nom du repas" />
+      <select #type aria-label="Moment">
+        @for (t of types; track t) {
+          <option [value]="t">{{ labels[t] }}</option>
+        }
+      </select></p>
+    <p><input #ing placeholder="Aliments, séparés par des virgules" aria-label="Aliments" />
+      <input #cal type="number" min="0" placeholder="Calories" aria-label="Calories" /></p>
+    <button type="button" class="wn-btn" (click)="addMeal(nom.value, type.value, ing.value, cal.value)">
+      <wn-icon name="plus" /> Ajouter un repas
+    </button>
+  </section>
+
+  <section class="wn-card">
+    <h2>Idées de repas</h2>
+    @if (!d.suggestions.allergiesVerifiees) {
+      <p>Vos allergies ne peuvent pas être vérifiées : aucune idée n’est proposée pour le moment.</p>
+    } @else {
+      @if (!d.suggestions.allergies.length) {
+        <p class="wn-small wn-muted">Aucune allergie connue : vérifiez toujours les ingrédients.</p>
+      }
+      <ul>
+        @for (idee of d.suggestions.repas; track idee.nom) {
+          <li>{{ labels[idee.type] }} : {{ idee.nom }}</li>
+        }
+      </ul>
+    }
+  </section>
 
   <div class="two-cols">
     <section class="wn-card">
       <h2>Mes objectifs</h2>
-      @for (goal of d.goals; track goal.label) {
+      @if (goal(); as g) {
         <div class="goal">
-          <div class="goal-head"><span class="wn-small">{{ goal.label }}</span><strong class="wn-small">{{ goal.done }} sur {{ goal.target }}</strong></div>
-          <wn-progress-bar [value]="(goal.done / goal.target) * 100" [label]="goal.label" />
+          <div class="goal-head"><span class="wn-small">Eau</span><strong class="wn-small">{{ water() }} / {{ g.objectifEau }} ml</strong></div>
+          <wn-progress-bar [value]="(water() / g.objectifEau) * 100" label="Eau" />
         </div>
+        <div class="goal">
+          <div class="goal-head"><span class="wn-small">Calories</span><strong class="wn-small">{{ calories() }} / {{ g.objectifCalories }} kcal</strong></div>
+          <wn-progress-bar [value]="(calories() / g.objectifCalories) * 100" label="Calories" />
+        </div>
+      } @else {
+        <p class="wn-muted">Aucun objectif actif.</p>
       }
     </section>
     <section class="wn-card">
       <h2>Mes préférences</h2>
       <div class="chips">
-        @for (pref of d.preferences; track pref.label) {
-          <span class="chip" [class.important]="pref.important">{{ pref.label }}</span>
+        @for (pref of d.preferences; track $index) {
+          <span class="chip" [class.important]="pref.important">{{ pref.libelle }}</span>
+        } @empty {
+          <p class="wn-muted">Aucune préférence enregistrée.</p>
         }
       </div>
-      <button type="button" class="wn-btn wn-btn--outline" (click)="notConnected('Modifier mes préférences')">Modifier mes préférences</button>
     </section>
   </div>
 }
