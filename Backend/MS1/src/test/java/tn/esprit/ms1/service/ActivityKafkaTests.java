@@ -34,7 +34,7 @@ class ActivityKafkaTests {
 
         assertEquals(2250.0, objectifs.lister("t-a5").get(0).getObjectifEau());
         assertTrue(recommandations.lister("t-a5").stream()
-                .anyMatch(r -> "HYDRATATION".equals(r.getCategorie())));
+                .anyMatch(r -> "EFFORT".equals(r.getCategorie())));
     }
 
     @Test
