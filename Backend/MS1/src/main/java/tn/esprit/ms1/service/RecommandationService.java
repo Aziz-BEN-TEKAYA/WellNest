@@ -107,6 +107,12 @@ public class RecommandationService {
         return texte.length() > 500 ? texte.substring(0, 497) + "..." : texte;
     }
 
+    /** Cree (ou met a jour) la recommandation du jour d'une categorie, a la demande d'un autre service. */
+    @Transactional
+    public void enregistrer(String utilisateurId, String categorie, String contenu) {
+        majOuSupprimer(utilisateurId, categorie, contenu, LocalDate.now());
+    }
+
     private void majOuSupprimer(String utilisateurId, String categorie, String contenu, LocalDate date) {
         var existante = repo.findFirstByUtilisateurIdAndCategorieAndDateCreation(utilisateurId, categorie, date);
         if (contenu == null) {
