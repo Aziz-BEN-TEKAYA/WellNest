@@ -96,3 +96,7 @@
 }
 
 .form-error { color: var(--wn-warning-text); background: var(--wn-warning-bg); padding: .6rem .9rem; border-radius: var(--wn-radius); }
+
+form.wn-card { display: block; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.chip-remove { border: none; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 .3rem; }

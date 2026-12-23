@@ -1,0 +1,26 @@
+# A lancer depuis la racine :
+#   docker compose -f docker-compose.yml -f Backend/MS1/compose.yaml up -d --build ms1
+services:
+  mysql-ms1:
+    image: mysql:8.4
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: wellnest_ms1
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 20
+
+  ms1:
+    build: ./Backend/MS1
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-ms1:3306/wellnest_ms1?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka/
+    depends_on:
+      mysql-ms1:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy

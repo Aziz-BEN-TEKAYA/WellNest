@@ -35,6 +35,10 @@
               {{ a.nom }}{{ $last ? '' : ', ' }}
             }
           </p>
+          <div class="actions">
+            <button type="button" class="wn-btn wn-btn--outline" (click)="edit(meal, mealForm)">Modifier</button>
+            <button type="button" class="wn-btn wn-btn--outline" (click)="remove('meals', meal.id)" [disabled]="busy()">Supprimer</button>
+          </div>
         </article>
       } @empty {
         <p class="wn-muted">Aucun repas enregistré.</p>
@@ -42,27 +46,30 @@
     </div>
   </section>
 
-  <section class="wn-card">
-    <h2>Ajouter un repas</h2>
+  <form #mealForm class="wn-card" (submit)="$event.preventDefault(); saveMeal(mealForm)">
+    <h2>{{ editing() ? 'Modifier le repas' : 'Ajouter un repas' }}</h2>
     <div class="meal-form">
-      <label>Nom du repas <input #nom /></label>
+      <label>Nom du repas <input name="nom" /></label>
       <label>Moment
-        <select #type>
+        <select name="type">
           @for (t of types; track t) {
             <option [value]="t">{{ labels[t] }}</option>
           }
         </select>
       </label>
-      <label>Aliments (séparés par des virgules) <input #ing /></label>
-      <label>Calories <input #cal type="number" min="0" /></label>
+      <label>Aliments (séparés par des virgules) <input name="aliments" /></label>
+      <label>Calories <input name="calories" type="number" min="0" step="any" /></label>
     </div>
     @if (formError()) {
       <p class="form-error" role="alert">{{ formError() }}</p>
     }
-    <button type="button" class="wn-btn" (click)="addMeal(nom.value, type.value, ing.value, cal.value)">
-      <wn-icon name="plus" /> Ajouter un repas
+    <button type="submit" class="wn-btn" [disabled]="busy()">
+      <wn-icon name="plus" /> {{ editing() ? 'Enregistrer' : 'Ajouter un repas' }}
     </button>
-  </section>
+    @if (editing()) {
+      <button type="button" class="wn-btn wn-btn--outline" (click)="cancelEdit(mealForm)">Annuler</button>
+    }
+  </form>
 
   <section class="wn-card">
     <h2>Idées de repas</h2>
@@ -95,16 +102,29 @@
       } @else {
         <p class="wn-muted">Aucun objectif actif.</p>
       }
+      <div class="meal-form">
+        <label>Calories par jour <input #goalCal type="number" min="1" [value]="goal()?.objectifCalories ?? 1800" /></label>
+        <label>Eau par jour (ml) <input #goalWater type="number" min="1" [value]="goal()?.objectifEau ?? 2000" /></label>
+      </div>
+      <button type="button" class="wn-btn" (click)="saveGoal(goalCal.value, goalWater.value)" [disabled]="busy()">Enregistrer mes objectifs</button>
     </section>
     <section class="wn-card">
       <h2>Mes préférences</h2>
       <div class="chips">
         @for (pref of d.preferences; track $index) {
-          <span class="chip" [class.important]="pref.important">{{ pref.libelle }}</span>
+          <span class="chip" [class.important]="pref.important">{{ pref.libelle }}
+            <button type="button" class="chip-remove" [attr.aria-label]="'Supprimer ' + pref.libelle" (click)="remove('preferences', pref.id)">×</button></span>
         } @empty {
           <p class="wn-muted">Aucune préférence enregistrée.</p>
         }
       </div>
+      <form #prefForm class="meal-form" (submit)="$event.preventDefault(); addPreference(prefForm)">
+        <label>Préférence <input name="libelle" /></label>
+        <label>Type
+          <select name="kind"><option value="AIME">J'aime</option><option value="EVITE">J'évite</option><option value="RESTRICTION">Restriction</option></select>
+        </label>
+        <button type="submit" class="wn-btn wn-btn--outline" [disabled]="busy()">Ajouter</button>
+      </form>
     </section>
   </div>
 }

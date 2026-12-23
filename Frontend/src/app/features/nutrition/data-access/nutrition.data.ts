@@ -10,16 +10,28 @@ export interface Meal {
   id: string;
   nom: string;
   type: MealType;
+  date: string;
   aliments: { nom: string }[];
   caloriesTotales: number;
   allergiesVerifiees?: boolean;
 }
 
+export type PreferenceType = 'AIME' | 'EVITE' | 'RESTRICTION';
+
+export interface Goal {
+  id: string;
+  objectifCalories: number;
+  objectifEau: number;
+  dateDebut: string;
+  dateFin: string | null;
+  statut: string;
+}
+
 export interface NutritionDay {
   water: { quantiteEau: number }[];
   meals: Meal[];
-  goals: { objectifCalories: number; objectifEau: number; statut: string }[];
-  preferences: { libelle: string; important: boolean }[];
+  goals: Goal[];
+  preferences: { id: string; libelle: string; important: boolean }[];
   suggestions: { allergiesVerifiees: boolean; allergies: string[]; repas: { nom: string; type: MealType }[] };
 }
 
@@ -46,15 +58,38 @@ export class NutritionDataService {
     return this.http.post(`${this.baseUrl}/water`, { utilisateurId: this.user.userId(), quantiteEau: ml });
   }
 
-  addMeal(nom: string, type: MealType, aliments: string[], calories: number): Observable<Meal> {
-    return this.http.post<Meal>(`${this.baseUrl}/meals`, {
+  saveMeal(nom: string, type: MealType, aliments: string[], calories: number, existing?: Meal): Observable<Meal> {
+    const body = {
       utilisateurId: this.user.userId(),
       nom,
       type,
-      date: this.today(),
+      date: existing?.date ?? this.today(),
       // Les calories saisies pour le repas sont portees par le premier aliment.
       aliments: aliments.map((a, i) => ({ nom: a, quantite: 100, calories: i === 0 ? calories : 0 })),
+    };
+    return existing
+      ? this.http.put<Meal>(`${this.baseUrl}/meals/${existing.id}`, body)
+      : this.http.post<Meal>(`${this.baseUrl}/meals`, body);
+  }
+
+  addPreference(libelle: string, type: PreferenceType): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/preferences`, {
+      utilisateurId: this.user.userId(), libelle, type, important: type === 'RESTRICTION',
     });
+  }
+
+  saveGoal(objectifCalories: number, objectifEau: number, goal?: Goal): Observable<unknown> {
+    const body = {
+      utilisateurId: this.user.userId(), objectifCalories, objectifEau,
+      dateDebut: goal?.dateDebut ?? this.today(), dateFin: goal?.dateFin ?? null, statut: 'ACTIF',
+    };
+    return goal
+      ? this.http.put(`${this.baseUrl}/goals/${goal.id}`, body)
+      : this.http.post(`${this.baseUrl}/goals`, body);
+  }
+
+  remove(kind: 'meals' | 'preferences', id: string): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/${kind}/${id}`);
   }
 
   private today(): string {
