@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { Cart, CartItem, Delivery, Order, Payment, PaymentMethod, Product, ProductFilters, StoreCategory } from './store.models';
+import { Cart, CartItem, Order, Payment, PaymentMethod, Product, ProductFilters, StoreCategory } from './store.models';
 
 /**
  * Acces HTTP au microservice Equipment Store (MS6, base /api/v1/store).
@@ -55,9 +55,9 @@ export class StoreApiService {
     return this.http.delete<void>(`${this.baseUrl}/carts/${cartId}/items/${itemId}`);
   }
 
-  // --- Commande -> paiement -> livraison ---
-  createOrder(cartId: number): Observable<Order> {
-    return this.http.post<Order>(`${this.baseUrl}/orders`, { cartId });
+  // --- Commande (avec livraison integree) -> paiement ---
+  createOrder(cartId: number, deliveryAddress: string): Observable<Order> {
+    return this.http.post<Order>(`${this.baseUrl}/orders`, { cartId, deliveryAddress });
   }
 
   ordersOfBuyer(buyerUserId: string): Observable<Order[]> {
@@ -72,11 +72,5 @@ export class StoreApiService {
     return this.http.post<Payment>(`${this.baseUrl}/orders/${orderId}/payment`, { method });
   }
 
-  createDelivery(orderId: number, address: string): Observable<Delivery> {
-    return this.http.post<Delivery>(`${this.baseUrl}/orders/${orderId}/delivery`, { address });
-  }
 
-  delivery(orderId: number): Observable<Delivery> {
-    return this.http.get<Delivery>(`${this.baseUrl}/orders/${orderId}/delivery`);
-  }
 }

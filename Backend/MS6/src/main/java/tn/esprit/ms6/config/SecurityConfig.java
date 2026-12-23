@@ -1,32 +1,76 @@
 package tn.esprit.ms6.config;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import tn.esprit.ms6.mapper.CategoryMapper;
-import tn.esprit.ms6.repository.CategoryRepository;
-import tn.esprit.ms6.repository.ProductRepository;
-import tn.esprit.ms6.service.CategoryService;
 
 /**
- * Configuration TEMPORAIRE : toutes les routes sont ouvertes pour le développement.
- * À remplacer à la séance 8 par la sécurité Keycloak (JWT et rôles).
+ * Sécurité MS6 (Keycloak, realm wellnest).
+ * Interrupteur : wellnest.security.enabled (false = tout ouvert, pour le développement).
  */
 @Configuration
-@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
-
+    private static final List<String> WELLNEST_ROLES =
+            List.of("RETIREE", "CAREGIVER", "SPECIALIST", "ADMIN");
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   @Value("${wellnest.security.enabled:true}") boolean enabled) throws Exception {
+        http.csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
+        if (!enabled) {
+            http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+            return http.build();
+        }
+
+        http.authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
+                                "/actuator/health/**", "/actuator/info").permitAll()
+                        // Catalogue : écritures réservées à l'administrateur
+                        .requestMatchers(HttpMethod.POST, "/api/v1/store/products/**", "/api/v1/store/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/store/products/**", "/api/v1/store/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/store/products/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/store/products/**", "/api/v1/store/categories/**").hasRole("ADMIN")
+                        // Faire avancer la livraison : administrateur
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/store/orders/*/status").hasRole("ADMIN")
+                        // Le reste (lectures, paniers, commandes, paiement) : utilisateur connecté
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+
         return http.build();
+    }
+
+    /** realm_access.roles -> ROLE_RETIREE, ROLE_ADMIN... (utilisable avec hasRole) */
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
+            if (realmAccess == null || !(realmAccess.get("roles") instanceof Collection<?> roles)) {
+                return List.of();
+            }
+            return roles.stream()
+                    .map(String::valueOf)
+                    .filter(WELLNEST_ROLES::contains)
+                    .<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r))
+                    .toList();
+        });
+        return converter;
     }
 }

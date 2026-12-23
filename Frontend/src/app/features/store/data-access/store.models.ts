@@ -7,8 +7,7 @@ export type AutonomyNeed = 'WALKING_AID' | 'WHEELCHAIR' | 'BALANCE_FALL_PREVENTI
 export type Obstacle = 'STAIRS' | 'BATHROOM_TOILET' | 'NARROW_DOOR' | 'SLIPPERY_FLOOR' | 'SIT_STAND' | 'REACHING_OBJECTS';
 export type UsageDuration = 'TEMPORARY' | 'LONG_TERM' | 'BOTH';
 export type ProductSort = 'PRICE_ASC' | 'PRICE_DESC' | 'NEWEST' | 'POPULARITY';
-export type OrderStatus = 'PENDING' | 'PAYMENT_FAILED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
-export type DeliveryStatus = 'PREPARING' | 'IN_TRANSIT' | 'DELIVERED';
+export type OrderStatus = 'PENDING' | 'PAYMENT_FAILED' | 'PAID' | 'PREPARING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 export type PaymentMethod = 'CASH_ON_DELIVERY' | 'CARD_SIMULATED' | 'BANK_TRANSFER';
 
 export interface StoreCategory {
@@ -78,6 +77,15 @@ export interface OrderItem {
   lineTotal: number;
 }
 
+export interface DeliveryInfo {
+  address: string;
+  trackingNumber: string | null;
+  estimatedDeliveryDate: string | null;
+  preparationDate: string | null;
+  shippingDate: string | null;
+  deliveryDate: string | null;
+}
+
 export interface Order {
   id: number;
   buyerUserId: string;
@@ -86,6 +94,7 @@ export interface Order {
   totalAmount: number;
   status: OrderStatus;
   items: OrderItem[];
+  delivery: DeliveryInfo | null;
 }
 
 export interface Payment {
@@ -98,17 +107,7 @@ export interface Payment {
   paymentDate: string | null;
 }
 
-export interface Delivery {
-  id: number;
-  orderId: number;
-  address: string;
-  status: DeliveryStatus;
-  trackingNumber: string;
-  estimatedDeliveryDate: string | null;
-  preparationDate: string | null;
-  shippingDate: string | null;
-  deliveryDate: string | null;
-}
+
 
 /** Format d'erreur de MS6 (ApiError). */
 export interface StoreApiError {

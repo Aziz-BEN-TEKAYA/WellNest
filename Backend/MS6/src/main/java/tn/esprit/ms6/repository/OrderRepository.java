@@ -5,6 +5,7 @@ import org.springframework.stereotype.Repository;
 import tn.esprit.ms6.entity.Order;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -12,4 +13,5 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByBuyerUserId(String buyerUserId);
 
     List<Order> findByBeneficiaryUserId(String beneficiaryUserId);
+    Optional<Order> findByTrackingNumber(String trackingNumber);
 }

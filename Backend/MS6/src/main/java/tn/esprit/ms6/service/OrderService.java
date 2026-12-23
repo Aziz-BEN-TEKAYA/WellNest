@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.ms6.dto.OrderItemResponse;
 import tn.esprit.ms6.dto.OrderRequest;
 import tn.esprit.ms6.dto.OrderResponse;
+import tn.esprit.ms6.dto.TrackingResponse;
 import tn.esprit.ms6.entity.Cart;
 import tn.esprit.ms6.entity.Order;
 import tn.esprit.ms6.entity.OrderItem;
@@ -20,19 +21,24 @@ import tn.esprit.ms6.repository.ProductRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class OrderService {
 
+    private static final int ESTIMATED_DAYS = 5;
+
     /** Le « plan de circulation » des statuts : de chaque statut, où peut-on aller ? */
     private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED_TRANSITIONS = Map.of(
             OrderStatus.PENDING, Set.of(OrderStatus.PAID, OrderStatus.PAYMENT_FAILED, OrderStatus.CANCELLED),
-            OrderStatus.PAID, Set.of(OrderStatus.SHIPPED, OrderStatus.CANCELLED),
+            OrderStatus.PAID, Set.of(OrderStatus.PREPARING, OrderStatus.CANCELLED),
+            OrderStatus.PREPARING, Set.of(OrderStatus.SHIPPED, OrderStatus.CANCELLED),
             OrderStatus.SHIPPED, Set.of(OrderStatus.DELIVERED),
             OrderStatus.PAYMENT_FAILED, Set.of(),
             OrderStatus.DELIVERED, Set.of(),
@@ -83,10 +89,11 @@ public class OrderService {
             }
         }
 
-        // 3. Construction de la commande avec les prix figés.
+        // 3. Construction de la commande avec les prix figés et l'adresse de livraison.
         Order order = Order.builder()
                 .buyerUserId(buyerUserId)
                 .beneficiaryUserId(cleanOrNull(request.beneficiaryUserId()))
+                .deliveryAddress(request.deliveryAddress().trim())
                 .status(OrderStatus.PENDING)
                 .build();
         BigDecimal total = BigDecimal.ZERO;
@@ -144,10 +151,18 @@ public class OrderService {
                 .toList();
     }
 
+    /** Suivi public par numéro de suivi (sans adresse). */
+    @Transactional(readOnly = true)
+    public TrackingResponse track(String trackingNumber) {
+        String number = trackingNumber.trim().toUpperCase();
+        Order order = orderRepository.findByTrackingNumber(number)
+                .orElseThrow(() -> new ResourceNotFoundException("Numéro de suivi introuvable : " + number));
+        return orderMapper.toTracking(order);
+    }
+
     /**
      * Annulation : la commande passe à CANCELLED et le stock est rendu. Elle reste en base (historique).
-     * Si une livraison existe, elle est forcément encore en préparation (sinon la commande serait
-     * SHIPPED et non annulable) : on la supprime.
+     * Possible tant que la commande n'est pas expédiée (PENDING, PAID ou PREPARING).
      */
     @Transactional
     public OrderResponse cancel(Long id) {
@@ -159,9 +174,6 @@ public class OrderService {
         // Photo des lignes AVANT de rendre le stock (releaseStock vide la session).
         List<Line> lines = linesOf(order);
 
-        if (order.getDelivery() != null) {
-            order.setDelivery(null); // orphanRemoval : la livraison en préparation est supprimée
-        }
         order.setStatus(OrderStatus.CANCELLED);
         orderRepository.saveAndFlush(order); // enregistré avant que la session soit vidée
 
@@ -171,12 +183,41 @@ public class OrderService {
         return orderMapper.toResponse(getEntity(id));
     }
 
-    // ----- Changements de statut pilotés par le paiement et la livraison -----
+    /**
+     * Fait avancer la commande d'UNE étape de livraison : PREPARING, puis SHIPPED, puis DELIVERED.
+     * Chaque étape enregistre sa date. Les autres statuts sont pilotés par le paiement ou l'annulation.
+     */
+    @Transactional
+    public OrderResponse advance(Long id, OrderStatus target) {
+        if (target != OrderStatus.PREPARING && target != OrderStatus.SHIPPED && target != OrderStatus.DELIVERED) {
+            throw new BadRequestException("Ce statut est géré par le paiement ou l'annulation. "
+                    + "Ici : PREPARING, SHIPPED ou DELIVERED");
+        }
+        Order order = getEntity(id);
+        checkTransition(order, target);
 
-    /** Appelée par PaymentService quand le paiement réussit. */
+        LocalDateTime now = LocalDateTime.now();
+        order.setStatus(target);
+        if (target == OrderStatus.PREPARING) {
+            order.setPreparationDate(now);
+        } else if (target == OrderStatus.SHIPPED) {
+            order.setShippingDate(now);
+        } else {
+            order.setDeliveryDate(now);
+        }
+        return orderMapper.toResponse(orderRepository.save(order));
+    }
+
+    // ----- Changements de statut pilotés par le paiement -----
+
+    /** Appelée par PaymentService quand le paiement réussit : la commande est confirmée et le suivi démarre. */
     @Transactional
     public void markPaid(Long orderId) {
-        changeStatus(orderId, OrderStatus.PAID);
+        Order order = getEntity(orderId);
+        checkTransition(order, OrderStatus.PAID);
+        order.setStatus(OrderStatus.PAID);
+        order.setTrackingNumber(generateTrackingNumber());
+        order.setEstimatedDeliveryDate(LocalDateTime.now().plusDays(ESTIMATED_DAYS));
     }
 
     /** Appelée par PaymentService quand le paiement échoue : statut final et stock rendu. */
@@ -190,19 +231,7 @@ public class OrderService {
         restoreStock(lines);
     }
 
-    /** Appelée par DeliveryService quand la livraison passe en transit. */
-    @Transactional
-    public void markShipped(Long orderId) {
-        changeStatus(orderId, OrderStatus.SHIPPED);
-    }
-
-    /** Appelée par DeliveryService quand la livraison est terminée. */
-    @Transactional
-    public void markDelivered(Long orderId) {
-        changeStatus(orderId, OrderStatus.DELIVERED);
-    }
-
-    /** Réutilisée par PaymentService et DeliveryService. */
+    /** Réutilisée par PaymentService. */
     @Transactional(readOnly = true)
     public Order getEntity(Long id) {
         return orderRepository.findById(id)
@@ -210,12 +239,6 @@ public class OrderService {
     }
 
     // ----- méthodes privées -----
-
-    private void changeStatus(Long orderId, OrderStatus target) {
-        Order order = getEntity(orderId);
-        checkTransition(order, target);
-        order.setStatus(target);
-    }
 
     private void checkTransition(Order order, OrderStatus target) {
         if (!ALLOWED_TRANSITIONS.get(order.getStatus()).contains(target)) {
@@ -237,6 +260,15 @@ public class OrderService {
         for (Line line : lines) {
             productRepository.releaseStock(line.productId(), line.quantity());
         }
+    }
+
+    /** Format « WN-XXXXXXXX » ; on régénère tant que le numéro existe déjà. */
+    private String generateTrackingNumber() {
+        String candidate;
+        do {
+            candidate = "WN-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        } while (orderRepository.findByTrackingNumber(candidate).isPresent());
+        return candidate;
     }
 
     private String cleanOrNull(String value) {

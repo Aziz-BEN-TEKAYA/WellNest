@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AutonomyNeed, DeliveryStatus, Obstacle, OrderStatus, PaymentMethod, StoreApiError, UsageDuration } from './store.models';
-
+import { AutonomyNeed, Obstacle, OrderStatus, PaymentMethod, StoreApiError, UsageDuration } from './store.models';
 /** Libelles en francais des valeurs envoyees par MS6. */
 
 export const NEED_LABELS: Record<AutonomyNeed, string> = {
@@ -31,16 +30,13 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'En attente de paiement',
   PAYMENT_FAILED: 'Paiement refusé',
   PAID: 'Payée',
+  PREPARING: 'En préparation',
   SHIPPED: 'Expédiée',
   DELIVERED: 'Livrée',
   CANCELLED: 'Annulée',
 };
 
-export const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
-  PREPARING: 'En préparation',
-  IN_TRANSIT: 'En route',
-  DELIVERED: 'Livrée',
-};
+
 
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'CASH_ON_DELIVERY', label: 'À la livraison' },
