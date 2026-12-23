@@ -29,9 +29,8 @@ public class Repas {
     @NotNull
     private LocalDate date;
 
-    @Valid
     @ElementCollection(fetch = FetchType.EAGER)
-    private List<Aliment> aliments = new ArrayList<>();
+    private List<@Valid Aliment> aliments = new ArrayList<>();
 
     private Double caloriesTotales = 0.0;
 
@@ -65,7 +64,7 @@ public class Repas {
     public LocalDate getDate() { return date; }
     public void setDate(LocalDate date) { this.date = date; }
     public List<Aliment> getAliments() { return aliments; }
-    public void setAliments(List<Aliment> aliments) {
+    public void setAliments(List<@Valid Aliment> aliments) {
         this.aliments = aliments == null ? new ArrayList<>() : aliments;
         calculerCalories();
     }
