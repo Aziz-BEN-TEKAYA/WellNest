@@ -14,6 +14,6 @@ public record RepasRequest(
         @NotBlank String nom,
         @NotNull TypeRepas type,
         @NotNull LocalDate date,
-        @Valid List<AlimentDto> aliments
+        List<@Valid AlimentDto> aliments
 ) {
 }

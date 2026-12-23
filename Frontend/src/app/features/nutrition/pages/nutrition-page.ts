@@ -18,6 +18,7 @@ export class NutritionPage {
 
   protected readonly day = signal<NutritionDay | null>(null);
   protected readonly message = signal<string | null>(null);
+  protected readonly formError = signal<string | null>(null);
   protected readonly goal = computed(() => this.day()?.goals.find((g) => g.statut === 'ACTIF'));
   protected readonly water = computed(() => this.day()?.water.reduce((s, w) => s + w.quantiteEau, 0) ?? 0);
   protected readonly calories = computed(() => this.day()?.meals.reduce((s, m) => s + m.caloriesTotales, 0) ?? 0);
@@ -44,9 +45,10 @@ export class NutritionPage {
   protected addMeal(nom: string, type: string, ingredients: string, calories: string): void {
     const aliments = ingredients.split(',').map((a) => a.trim()).filter(Boolean);
     if (!nom.trim() || !aliments.length) {
-      this.message.set('Indiquez le nom du repas et au moins un aliment.');
+      this.formError.set(!nom.trim() ? 'Indiquez le nom du repas.' : 'Indiquez au moins un aliment.');
       return;
     }
+    this.formError.set(null);
     this.data.addMeal(nom.trim(), type as MealType, aliments, Number(calories) || 0).subscribe({
       next: (meal) => {
         this.message.set(

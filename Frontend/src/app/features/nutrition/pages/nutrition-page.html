@@ -44,14 +44,21 @@
 
   <section class="wn-card">
     <h2>Ajouter un repas</h2>
-    <p><input #nom placeholder="Nom du repas" aria-label="Nom du repas" />
-      <select #type aria-label="Moment">
-        @for (t of types; track t) {
-          <option [value]="t">{{ labels[t] }}</option>
-        }
-      </select></p>
-    <p><input #ing placeholder="Aliments, séparés par des virgules" aria-label="Aliments" />
-      <input #cal type="number" min="0" placeholder="Calories" aria-label="Calories" /></p>
+    <div class="meal-form">
+      <label>Nom du repas <input #nom /></label>
+      <label>Moment
+        <select #type>
+          @for (t of types; track t) {
+            <option [value]="t">{{ labels[t] }}</option>
+          }
+        </select>
+      </label>
+      <label>Aliments (séparés par des virgules) <input #ing /></label>
+      <label>Calories <input #cal type="number" min="0" /></label>
+    </div>
+    @if (formError()) {
+      <p class="form-error" role="alert">{{ formError() }}</p>
+    }
     <button type="button" class="wn-btn" (click)="addMeal(nom.value, type.value, ing.value, cal.value)">
       <wn-icon name="plus" /> Ajouter un repas
     </button>
