@@ -19,6 +19,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql-ms1:3306/wellnest_ms1?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka/
+      WELLNEST_SECURITY_ENABLED: "true"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://host.docker.internal:8180/realms/wellnest/protocol/openid-connect/certs
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
     depends_on:
       mysql-ms1:
         condition: service_healthy
