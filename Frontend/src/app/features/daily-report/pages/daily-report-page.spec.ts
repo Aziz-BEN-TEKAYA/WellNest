@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CurrentUserService } from '../../../core/services/current-user.service';
+import { SpeechService } from '../../../core/services/speech.service';
 import { APP_CONFIG, DEFAULT_APP_CONFIG } from '../../../core/config/app-config';
 import { DailyReport } from '../data-access/daily-report.data';
 import { DailyReportPage } from './daily-report-page';
@@ -25,7 +27,13 @@ describe('DailyReportPage', () => {
   let fixture: ComponentFixture<DailyReportPage>;
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
+  const speech = { supported: true, speaking: signal(false), speak: vi.fn(), stop: vi.fn() };
+  const button = (label: string) =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes(label));
+
   beforeEach(() => {
+    speech.speak.mockClear();
+    speech.stop.mockClear();
     TestBed.configureTestingModule({
       imports: [DailyReportPage],
       providers: [
@@ -34,6 +42,7 @@ describe('DailyReportPage', () => {
         provideHttpClientTesting(),
         { provide: APP_CONFIG, useValue: DEFAULT_APP_CONFIG },
         { provide: CurrentUserService, useValue: { userId: () => 'u1', firstName: () => 'Fatima' } },
+        { provide: SpeechService, useValue: speech },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -68,5 +77,26 @@ describe('DailyReportPage', () => {
     http.expectOne(URL).flush(REPORT);
     await fixture.whenStable();
     expect(text()).toContain(REPORT.summary);
+  });
+
+  it('Ecouter lit tout le rapport a voix haute (FT3)', async () => {
+    http.expectOne(URL).flush(REPORT);
+    await fixture.whenStable();
+    button('Écouter mon rapport')?.click();
+    const lu = speech.speak.mock.calls[0][0] as string;
+    expect(lu).toContain(REPORT.summary);
+    expect(lu).toContain('À surveiller doucement.');
+    expect(lu).toContain('Une petite sortie.');
+    expect(lu).toContain(REPORT.limitsNote);
+  });
+
+  it('Imprimer ouvre l impression du navigateur', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    http.expectOne(URL).flush(REPORT);
+    await fixture.whenStable();
+    button('Imprimer')?.click();
+    expect(print).toHaveBeenCalled();
+    expect(speech.stop).toHaveBeenCalled();
+    print.mockRestore();
   });
 });

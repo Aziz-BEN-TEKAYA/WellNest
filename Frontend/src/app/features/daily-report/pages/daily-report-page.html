@@ -18,6 +18,17 @@
 }
 
 @if (report(); as r) {
+  <div class="actions no-print" role="group" aria-label="Actions sur le rapport">
+    @if (speech.supported) {
+      <button type="button" class="wn-btn wn-btn--outline" [attr.aria-pressed]="speech.speaking()" (click)="listen(r)">
+        <wn-icon name="volume" /> {{ speech.speaking() ? 'Arrêter la lecture' : 'Écouter mon rapport' }}
+      </button>
+    }
+    <button type="button" class="wn-btn wn-btn--outline" (click)="print()">
+      <wn-icon name="file" /> Imprimer
+    </button>
+  </div>
+
   <p class="summary">{{ r.summary }}</p>
 
   @if (r.goingWell.length) {

@@ -190,3 +190,21 @@ a { color: var(--wn-primary); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Impression (bouton « Imprimer » de Mon rapport) : seulement le contenu de la page, en clair */
+@media print {
+  wn-shell { display: block !important; }
+  wn-shell .sidebar, wn-shell .mobile-bar, .skip-link, .no-print { display: none !important; }
+  /* En mode sombre, on imprime quand meme en clair (memes valeurs que le theme clair) */
+  :root, :root[data-theme='dark'] {
+    color-scheme: light;
+    --wn-bg: #ffffff; --wn-surface: #ffffff; --wn-surface-alt: #f4f1ea;
+    --wn-border: #e6e1d6; --wn-border-strong: #b9b2a3;
+    --wn-text: #18202b; --wn-text-muted: #3f4652; --wn-primary: #0b5e57; --wn-on-primary: #ffffff;
+    --wn-warning-bg: #fdf0d6; --wn-warning-text: #6b3a00; --wn-success-bg: #e2f0ec; --wn-success-text: #084a44;
+  }
+  html { font-size: 100%; }
+  body { background: #fff; }
+  .wn-card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
+  section, li { break-inside: avoid; }
+}
