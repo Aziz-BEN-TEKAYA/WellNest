@@ -51,17 +51,16 @@ export class CartStore {
   }
 
   /**
-   * Passe commande en 3 appels, dans l'ordre impose par MS6 :
-   * commande (PENDING) -> paiement (PAID) -> livraison (PREPARING, numero de suivi).
+   * Passe commande en 2 appels, dans l'ordre impose par MS6 :
+   * commande avec l'adresse (PENDING, numero de suivi inclus) -> paiement (PAID).
    * MS6 vide le panier a la creation de la commande.
    */
   checkout(method: PaymentMethod, address: string): Observable<{ order: Order; trackingNumber: string }> {
     const cart = this.requireCart();
-    return this.api.createOrder(cart.id).pipe(
+    return this.api.createOrder(cart.id, address).pipe(
       switchMap((order) =>
         this.api.pay(order.id, method).pipe(
-          switchMap(() => this.api.createDelivery(order.id, address)),
-          map((delivery) => ({ order, trackingNumber: delivery.trackingNumber })),
+          map(() => ({ order, trackingNumber: order.delivery?.trackingNumber ?? '' })),
         ),
       ),
       tap(() => this.refresh(cart.id).subscribe()),

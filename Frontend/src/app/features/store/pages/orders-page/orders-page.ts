@@ -3,19 +3,14 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { map } from 'rxjs';
 import { Icon, Notice, PageHeader } from '../../../../shared/ui';
 import { CartStore } from '../../data-access/cart.store';
 import { StoreApiService } from '../../data-access/store-api.service';
-import { DELIVERY_STATUS_LABELS, ORDER_STATUS_LABELS, formatPrice, storeErrorMessage } from '../../data-access/store-labels';
-import { Delivery, Order } from '../../data-access/store.models';
+import { ORDER_STATUS_LABELS, formatPrice, storeErrorMessage } from '../../data-access/store-labels';
+import { Order, OrderStatus } from '../../data-access/store.models';
 
-interface OrderView {
-  order: Order;
-  delivery: Delivery | null;
-}
-
-/** Mes commandes : statut de chaque commande et suivi de la livraison. */
+/** Mes commandes : statut de chaque commande et suivi de la livraison (intégrée à la commande). */
 @Component({
   selector: 'wn-orders-page',
   imports: [DatePipe, RouterLink, PageHeader, Notice, Icon],
@@ -28,31 +23,29 @@ export class OrdersPage {
   private readonly cartStore = inject(CartStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly orders = signal<OrderView[]>([]);
+  protected readonly orders = signal<Order[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
   protected readonly orderLabels = ORDER_STATUS_LABELS;
-  protected readonly deliveryLabels = DELIVERY_STATUS_LABELS;
   protected readonly formatPrice = formatPrice;
-  protected readonly steps = ['PREPARING', 'IN_TRANSIT', 'DELIVERED'] as const;
+
+  /** Les 3 étapes du suivi de livraison, qui sont aussi des statuts de la commande. */
+  protected readonly steps: OrderStatus[] = ['PREPARING', 'SHIPPED', 'DELIVERED'];
+
+  /** Ordre d'avancement d'une commande payée (annulée ou refusée : aucune étape atteinte). */
+  private readonly progression: OrderStatus[] = ['PENDING', 'PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'];
 
   constructor() {
     this.api
       .ordersOfBuyer(this.cartStore.userId)
       .pipe(
         map((orders) => [...orders].sort((a, b) => b.orderDate.localeCompare(a.orderDate))),
-        // La livraison n'existe que pour une commande payee : absence = null, sans erreur.
-        switchMap((orders) =>
-          orders.length
-            ? forkJoin(orders.map((order) => this.api.delivery(order.id).pipe(map((d) => ({ order, delivery: d })), catchError(() => of({ order, delivery: null })))))
-            : of([]),
-        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (views) => {
-          this.orders.set(views);
+        next: (orders) => {
+          this.orders.set(orders);
           this.loading.set(false);
         },
         error: (err: HttpErrorResponse) => {
@@ -62,7 +55,8 @@ export class OrdersPage {
       });
   }
 
-  protected reached(delivery: Delivery, step: (typeof this.steps)[number]): boolean {
-    return this.steps.indexOf(step) <= this.steps.indexOf(delivery.status);
+  /** Vrai si la commande a atteint (ou dépassé) cette étape de livraison. */
+  protected reached(order: Order, step: OrderStatus): boolean {
+    return this.progression.indexOf(order.status) >= this.progression.indexOf(step);
   }
 }

@@ -16,35 +16,38 @@
   </div>
 } @else {
   <ul class="orders">
-    @for (view of orders(); track view.order.id) {
+    @for (order of orders(); track order.id) {
       <li class="wn-card">
         <div class="head">
           <div>
-            <h2>Commande n° <span class="wn-num">{{ view.order.id }}</span></h2>
-            <p class="wn-muted wn-small">Passée le {{ view.order.orderDate | date: 'd MMMM y à HH:mm' }}</p>
+            <h2>Commande n° <span class="wn-num">{{ order.id }}</span></h2>
+            <p class="wn-muted wn-small">Passée le {{ order.orderDate | date: 'd MMMM y à HH:mm' }}</p>
           </div>
-          <p class="status" [attr.data-status]="view.order.status">{{ orderLabels[view.order.status] }}</p>
+          <p class="status" [attr.data-status]="order.status">{{ orderLabels[order.status] }}</p>
         </div>
 
         <ul class="items">
-          @for (item of view.order.items; track item.id) {
+          @for (item of order.items; track item.id) {
             <li><span class="wn-num">{{ item.quantity }} ×</span> {{ item.productName }}</li>
           }
         </ul>
-        <p class="total">Total : <span class="wn-num">{{ formatPrice(view.order.totalAmount) }}</span></p>
+        <p class="total">Total : <span class="wn-num">{{ formatPrice(order.totalAmount) }}</span></p>
 
-        @if (view.delivery; as d) {
+        @if (order.delivery; as d) {
           <div class="delivery">
             <p class="wn-small">
-              <wn-icon name="truck" [size]="18" /> Suivi n° <strong class="wn-num">{{ d.trackingNumber }}</strong>
+              <wn-icon name="truck" [size]="18" /> Livraison à : {{ d.address }}
+            </p>
+            <p class="wn-small">
+              Suivi n° <strong class="wn-num">{{ d.trackingNumber }}</strong>
               @if (d.estimatedDeliveryDate) {
                 — livraison prévue le {{ d.estimatedDeliveryDate | date: 'd MMMM' }}
               }
             </p>
             <ol class="steps" aria-label="Avancement de la livraison">
               @for (step of steps; track step) {
-                <li [class.done]="reached(d, step)" [attr.aria-current]="d.status === step ? 'step' : null">
-                  <span class="dot"><wn-icon name="check" [size]="14" /></span>{{ deliveryLabels[step] }}
+                <li [class.done]="reached(order, step)" [attr.aria-current]="order.status === step ? 'step' : null">
+                  <span class="dot"><wn-icon name="check" [size]="14" /></span>{{ orderLabels[step] }}
                 </li>
               }
             </ol>
