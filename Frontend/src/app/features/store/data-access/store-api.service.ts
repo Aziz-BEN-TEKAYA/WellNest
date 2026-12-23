@@ -64,6 +64,10 @@ export class StoreApiService {
     return this.http.get<Order[]>(`${this.baseUrl}/orders`, { params: { buyerUserId } });
   }
 
+  order(orderId: number): Observable<Order> {
+    return this.http.get<Order>(`${this.baseUrl}/orders/${orderId}`);
+  }
+
   cancelOrder(orderId: number): Observable<Order> {
     return this.http.delete<Order>(`${this.baseUrl}/orders/${orderId}`);
   }
@@ -71,6 +75,4 @@ export class StoreApiService {
   pay(orderId: number, method: PaymentMethod): Observable<Payment> {
     return this.http.post<Payment>(`${this.baseUrl}/orders/${orderId}/payment`, { method });
   }
-
-
 }

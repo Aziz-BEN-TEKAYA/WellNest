@@ -45,6 +45,7 @@ const ORDER_STATUS: Record<string, string> = {
   PENDING: 'En attente de paiement',
   PAYMENT_FAILED: 'Paiement refusé',
   PAID: 'Payée',
+  PREPARING: 'En préparation',
   SHIPPED: 'Expédiée',
   DELIVERED: 'Livrée',
   CANCELLED: 'Annulée',

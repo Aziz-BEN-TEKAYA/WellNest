@@ -38,12 +38,14 @@
             <p class="wn-small">
               <wn-icon name="truck" [size]="18" /> Livraison à : {{ d.address }}
             </p>
-            <p class="wn-small">
-              Suivi n° <strong class="wn-num">{{ d.trackingNumber }}</strong>
-              @if (d.estimatedDeliveryDate) {
-                — livraison prévue le {{ d.estimatedDeliveryDate | date: 'd MMMM' }}
-              }
-            </p>
+            @if (d.trackingNumber) {
+              <p class="wn-small">
+                Suivi n° <strong class="wn-num">{{ d.trackingNumber }}</strong>
+                @if (d.estimatedDeliveryDate) {
+                  — livraison prévue le {{ d.estimatedDeliveryDate | date: 'd MMMM' }}
+                }
+              </p>
+            }
             <ol class="steps" aria-label="Avancement de la livraison">
               @for (step of steps; track step) {
                 <li [class.done]="reached(order, step)" [attr.aria-current]="order.status === step ? 'step' : null">
