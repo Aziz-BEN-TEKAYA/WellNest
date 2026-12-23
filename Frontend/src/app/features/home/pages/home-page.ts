@@ -3,14 +3,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { PreferencesService, TextSize } from '../../../core/services/preferences.service';
-import { Icon, ProgressBar, SimulatedBadge, StatCard } from '../../../shared/ui';
+import { SpeechService } from '../../../core/services/speech.service';
+import { Icon, ProgressBar, StatCard } from '../../../shared/ui';
 import { fullDate } from '../../../shared/utils/dates';
 import { HomeDataService } from '../data-access/home.data';
 
 /** Maquette 01 : accueil, resume du jour et cartes « Aujourd'hui ». */
 @Component({
   selector: 'wn-home-page',
-  imports: [RouterLink, Icon, StatCard, ProgressBar, SimulatedBadge],
+  imports: [RouterLink, Icon, StatCard, ProgressBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -27,24 +28,20 @@ export class HomePage implements OnDestroy {
     { value: 'large', label: 'A+', name: 'Texte grand' },
     { value: 'larger', label: 'A++', name: 'Texte très grand' },
   ];
-  protected readonly canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  protected readonly speech = inject(SpeechService);
 
   protected glassList(count: number): number[] {
     return Array.from({ length: count }, (_, i) => i);
   }
 
-  /** « Ecouter » : lecture a voix haute du resume (synthese vocale du navigateur). */
+  /** « Ecouter » : lecture a voix haute du resume ; un second clic arrete la lecture. */
   protected speak(text: string): void {
-    if (!this.canSpeak) return;
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'fr-FR';
-    utterance.rate = 0.9;
-    speechSynthesis.speak(utterance);
+    if (this.speech.speaking()) this.speech.stop();
+    else this.speech.speak(text);
   }
 
   ngOnDestroy(): void {
-    if (this.canSpeak) speechSynthesis.cancel();
+    this.speech.stop();
   }
 }
 

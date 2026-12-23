@@ -19,13 +19,13 @@
     <div class="sun" aria-hidden="true"></div>
     <div class="summary-text">
       <h2 id="summary-title">Votre résumé du jour</h2>
-      <p>{{ s.dailySummary }}</p>
+      <p>{{ s.dailySummary ?? 'Votre résumé apparaîtra ici dès que nous aurons quelques jours de données sur vos habitudes.' }}</p>
       <p class="wn-small wn-muted disclaimer"><wn-icon name="info" /> Résumé automatique : ce n'est pas un avis médical.</p>
     </div>
     <div class="summary-actions">
-      @if (canSpeak) {
-        <button type="button" class="wn-btn wn-btn--outline" (click)="speak(s.dailySummary)">
-          <wn-icon name="volume" /> Écouter
+      @if (speech.supported && s.dailySummary; as text) {
+        <button type="button" class="wn-btn wn-btn--outline" [attr.aria-pressed]="speech.speaking()" (click)="speak(text)">
+          <wn-icon name="volume" /> {{ speech.speaking() ? 'Arrêter' : 'Écouter' }}
         </button>
       }
       <a class="wn-btn" routerLink="/mon-rapport">Lire mon rapport <wn-icon name="chevron-right" /></a>
@@ -35,7 +35,6 @@
   <section class="wn-section">
     <div class="wn-section-head">
       <h2>Aujourd'hui</h2>
-      <wn-simulated-badge label="Données simulées pour la démonstration" />
     </div>
     <div class="wn-grid wn-grid--3">
       @for (card of s.cards; track card.title) {
