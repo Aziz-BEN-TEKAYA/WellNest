@@ -1,39 +1,70 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Icon, Notice, PageHeader, ProgressBar, SimulatedBadge } from '../../../shared/ui';
-import { NutritionDataService } from '../data-access/nutrition.data';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Icon, Notice, PageHeader, ProgressBar } from '../../../shared/ui';
+import { MealType, NutritionDataService, NutritionDay } from '../data-access/nutrition.data';
 
-/** Maquettes 06 et 07 : « Repas et eau » (verres d'eau, repas du jour, objectifs, preferences). */
+const GLASS_ML = 250;
+
+/** Maquettes 06 et 07 : « Repas et eau ». */
 @Component({
   selector: 'wn-nutrition-page',
-  imports: [PageHeader, Notice, ProgressBar, SimulatedBadge, Icon],
+  imports: [PageHeader, Notice, ProgressBar, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './nutrition-page.html',
   styleUrl: './nutrition-page.scss',
 })
 export class NutritionPage {
-  protected readonly day = toSignal(inject(NutritionDataService).load());
-  protected readonly glasses = signal(0);
-  protected readonly pendingMessage = signal<string | null>(null);
-  protected readonly glassSlots = computed(() => Array.from({ length: this.day()?.glassesGoal ?? 8 }, (_, i) => i));
+  private readonly data = inject(NutritionDataService);
+
+  protected readonly day = signal<NutritionDay | null>(null);
+  protected readonly message = signal<string | null>(null);
+  protected readonly goal = computed(() => this.day()?.goals.find((g) => g.statut === 'ACTIF'));
+  protected readonly water = computed(() => this.day()?.water.reduce((s, w) => s + w.quantiteEau, 0) ?? 0);
+  protected readonly calories = computed(() => this.day()?.meals.reduce((s, m) => s + m.caloriesTotales, 0) ?? 0);
+  protected readonly glasses = computed(() => Math.floor(this.water() / GLASS_ML));
+  protected readonly glassSlots = computed(() =>
+    Array.from({ length: Math.ceil((this.goal()?.objectifEau ?? 2000) / GLASS_ML) }, (_, i) => i),
+  );
+  protected readonly labels: Record<MealType, string> = {
+    PETIT_DEJEUNER: 'Petit-déjeuner',
+    DEJEUNER: 'Déjeuner',
+    DINER: 'Dîner',
+    COLLATION: 'Collation',
+  };
+  protected readonly types = Object.keys(this.labels) as MealType[];
 
   constructor() {
-    // Initialise le compteur local a partir des donnees chargees.
-    effect(() => {
-      const day = this.day();
-      if (day) this.glasses.set(day.glassesDrunk);
-    });
+    this.reload();
   }
 
   protected drink(): void {
-    this.glasses.update((n) => n + 1);
+    this.data.addWater(GLASS_ML).subscribe({ next: () => this.reload(), error: (e) => this.fail(e) });
   }
 
-  protected undo(): void {
-    this.glasses.update((n) => Math.max(0, n - 1));
+  protected addMeal(nom: string, type: string, ingredients: string, calories: string): void {
+    const aliments = ingredients.split(',').map((a) => a.trim()).filter(Boolean);
+    if (!nom.trim() || !aliments.length) {
+      this.message.set('Indiquez le nom du repas et au moins un aliment.');
+      return;
+    }
+    this.data.addMeal(nom.trim(), type as MealType, aliments, Number(calories) || 0).subscribe({
+      next: (meal) => {
+        this.message.set(
+          meal.allergiesVerifiees === false
+            ? 'Repas enregistré. Vérifiez les allergènes : le profil santé est indisponible.'
+            : 'Repas enregistré.',
+        );
+        this.reload();
+      },
+      error: (e) => this.fail(e),
+    });
   }
 
-  protected notConnected(action: string): void {
-    this.pendingMessage.set(`« ${action} » sera disponible quand le service Repas et eau sera branché.`);
+  private reload(): void {
+    this.data.load().subscribe({ next: (d) => this.day.set(d), error: (e) => this.fail(e) });
+  }
+
+  private fail(e: HttpErrorResponse): void {
+    this.message.set(e.error?.erreur ?? 'Le service Repas et eau ne répond pas. Réessayez plus tard.');
   }
 }

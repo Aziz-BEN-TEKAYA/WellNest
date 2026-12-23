@@ -89,7 +89,7 @@ public class HydratationService {
         objectifs.save(objectif);
 
         String activite = event.activityType() == null ? "Seance" : event.activityType();
-        recommandations.enregistrer(event.userId(), "HYDRATATION",
+        recommandations.enregistrer(event.userId(), "EFFORT",
                 activite + " terminee (" + event.durationMinutes() + " min) : +" + Math.round(ajout)
                         + " ml ajoutes a votre objectif d'eau, soit " + Math.round(objectif.getObjectifEau()) + " ml.");
         log.info("Objectif d'eau de {} augmente de {} ml ({})", event.userId(), Math.round(ajout), activite);
