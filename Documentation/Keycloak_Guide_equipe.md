@@ -67,12 +67,17 @@ Utilisateurs de test (mots de passe : dans `infra/keycloak/realm-wellnest.json`,
 
 Les `sub` sont fixes : utilisez-les dans vos données de test (`data.sql`, Postman) pour que tout se recoupe d'un microservice à l'autre.
 
+**Senior suivi.** `aidant` et `specialiste` ont l'attribut Keycloak `followedUserId` = le `sub` de `senior`. Il arrive dans le token du front (claim `followed_user_id`) : connectés, ils voient les données de ce senior (le front envoie son `userId`, et vos microservices l'autorisent grâce au rôle `CAREGIVER` ou `SPECIALIST`). Seul l'admin peut modifier cet attribut (profil utilisateur `ADMIN_EDIT`), pas l'utilisateur lui-même.
+
 Clients :
 
 | Client | Type | Usage |
 |---|---|---|
 | `gateway` | confidentiel (secret dans le JSON) | Postman (atelier), appels de service |
+| `ai-engine` | confidentiel, compte de service | l'AI Engine lit les `/export/ai` (rôle `AI_ENGINE` seulement) |
 | `wellnest-frontend` | public + PKCE | connexion depuis Angular (http://localhost:4200) |
+
+> ⚠️ Realm importé avant le 24 décembre : il lui manque `ai-engine`, `AI_ENGINE` et `followedUserId`. Réinitialisez-le (encadré du § 1).
 
 ---
 

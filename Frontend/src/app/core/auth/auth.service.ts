@@ -27,16 +27,35 @@ export class AuthService {
   private keycloak?: Keycloak;
 
   private readonly _mode = signal<AuthMode>('demo');
-  private readonly _profile = signal<{ id: string; firstName: string; fullName: string; roles: WellNestRole[] }>({
+  private readonly _profile = signal<{
+    id: string;
+    firstName: string;
+    fullName: string;
+    roles: WellNestRole[];
+    followedUserId: string | null;
+  }>({
     id: this.config.demoUser.id,
     firstName: this.config.demoUser.firstName,
     fullName: this.config.demoUser.firstName,
     roles: ['RETIREE'],
+    followedUserId: null,
   });
 
   readonly mode = this._mode.asReadonly();
   readonly isLoggedIn = computed(() => this._mode() === 'keycloak');
+  /** "sub" de la personne connectee. */
   readonly userId = computed(() => this._profile().id);
+  /**
+   * Senior suivi par un aidant ou un specialiste (claim "followed_user_id", attribut Keycloak
+   * followedUserId que seul l'admin peut modifier), sinon null.
+   */
+  readonly followedUserId = computed(() => {
+    const p = this._profile();
+    const supports = p.roles.includes('CAREGIVER') || p.roles.includes('SPECIALIST');
+    return supports && !p.roles.includes('RETIREE') ? p.followedUserId : null;
+  });
+  /** Senior dont l'application affiche les donnees : le senior suivi, ou la personne connectee. */
+  readonly dataUserId = computed(() => this.followedUserId() ?? this.userId());
   readonly firstName = computed(() => this._profile().firstName);
   readonly fullName = computed(() => this._profile().fullName);
   readonly roles = computed(() => this._profile().roles);
@@ -102,7 +121,14 @@ export class AuthService {
 
   private readProfile(): void {
     const token = this.keycloak?.tokenParsed as
-      | { sub?: string; given_name?: string; name?: string; preferred_username?: string; realm_access?: { roles?: string[] } }
+      | {
+          sub?: string;
+          given_name?: string;
+          name?: string;
+          preferred_username?: string;
+          realm_access?: { roles?: string[] };
+          followed_user_id?: string;
+        }
       | undefined;
     if (!token?.sub) {
       return;
@@ -114,6 +140,7 @@ export class AuthService {
       firstName: token.given_name ?? token.preferred_username ?? '',
       fullName: token.name ?? token.preferred_username ?? '',
       roles,
+      followedUserId: token.followed_user_id || null,
     });
   }
 

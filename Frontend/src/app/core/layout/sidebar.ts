@@ -35,6 +35,9 @@ import { Icon } from '../../shared/ui';
       <section class="account" aria-label="Mon compte">
         @if (auth.isLoggedIn()) {
           <p class="who"><wn-icon name="users" /> <span><strong>{{ auth.fullName() }}</strong><small>{{ roleLabel() }}</small></span></p>
+          @if (auth.followedUserId()) {
+            <p class="follows" role="status">Vous consultez les données du senior que vous accompagnez.</p>
+          }
           @if (auth.accountUrl(); as accountUrl) {
             <a class="wn-btn wn-btn--outline" [href]="accountUrl">Mon compte</a>
           }
@@ -72,6 +75,7 @@ import { Icon } from '../../shared/ui';
     .who { display: flex; align-items: center; gap: .55rem; margin: 0 .35rem; font-size: .9rem; }
     .who span { display: flex; flex-direction: column; }
     .who small { color: var(--wn-text-muted); font-size: .8rem; }
+    .follows { margin: 0 .35rem; padding: .5rem .65rem; border-radius: .6rem; font-size: .8rem; background: var(--wn-primary-soft); color: var(--wn-text); }
     .help { background: var(--wn-warning-bg); color: var(--wn-warning-text); border-color: transparent; }
   `,
 })
