@@ -6,6 +6,9 @@ import java.util.Optional;
 
 public interface ProfileRepository extends JpaRepository<Profile, Long> {
 
+
+    Optional<Profile> findFirstByUserIdOrderByIdAsc(String userId);
+
     Optional<Profile> findByAllergies_Id(Long allergyId);
 
     Optional<Profile> findByTreatments_Id(Long treatmentId);
