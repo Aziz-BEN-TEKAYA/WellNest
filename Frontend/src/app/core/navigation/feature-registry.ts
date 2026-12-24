@@ -31,7 +31,7 @@ export const FEATURES: FeatureEntry[] = [
     path: 'sante',
     label: 'Ma santé',
     icon: 'heart',
-    owner: 'MS1 Health Profile — Fatma Boussaada',
+    owner: 'MS3 Health Profile — Jihen Sliti',
     loadRoutes: () =>
       import('../../features/health-profile/health-profile.routes').then((m) => m.HEALTH_PROFILE_ROUTES),
   },
@@ -47,7 +47,7 @@ export const FEATURES: FeatureEntry[] = [
     path: 'repas-et-eau',
     label: 'Repas et eau',
     icon: 'droplet',
-    owner: 'MS3 Nutrition & Hydration — Jihen Sliti',
+    owner: 'MS1 Nutrition & Hydration — Fatma Boussaada',
     loadRoutes: () => import('../../features/nutrition/nutrition.routes').then((m) => m.NUTRITION_ROUTES),
   },
   {
