@@ -9,8 +9,10 @@ import tn.esprit.ms6.mapper.CategoryMapper;
 import tn.esprit.ms6.repository.CategoryRepository;
 import tn.esprit.ms6.repository.ProductRepository;
 import tn.esprit.ms6.service.CategoryService;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
 @SpringBootApplication
+@EnableFeignClients
 @EnableDiscoveryClient
 public class Ms6Application {
 
