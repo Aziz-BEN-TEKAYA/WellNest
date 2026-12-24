@@ -1,17 +1,24 @@
 package tn.esprit.ms3.profile;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tn.esprit.ms3.dto.ActivityClearance;
 import tn.esprit.ms3.dto.ExportRecord;
+import tn.esprit.ms3.dto.LatestMeasurement;
 import tn.esprit.ms3.dto.TrendReport;
+import tn.esprit.ms3.dto.UserAllergies;
+import tn.esprit.ms3.event.MeasurementToWatchEvent;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,6 +27,7 @@ import java.util.stream.Collectors;
 public class ProfileService {
 
     private final ProfileRepository repo;
+    private final ApplicationEventPublisher events;   // pour publier l'evenement Kafka apres le commit
 
     // =================== Profile ===================
     public Profile find(Long id) {
@@ -136,6 +144,13 @@ public class ProfileService {
         m.setId(null);
         m.setProfile(p);
         if (m.getTimestamp() == null) m.setTimestamp(LocalDateTime.now());
+        if (m.getUnit() == null || m.getUnit().isBlank()) {
+            m.setUnit(switch (m.getType()) {
+                case WEIGHT -> "kg";
+                case GLYCEMIA -> "g/L";
+                case BLOOD_PRESSURE -> null;
+            });
+        }
 
         m.setStatus(evaluate(p, m));
         if (m.getStatus() == MeasurementStatus.TO_WATCH) {
@@ -148,7 +163,15 @@ public class ProfileService {
             m.getAlerts().add(alert);
         }
         p.getMeasurements().add(m);
-        repo.flush();
+        repo.flush();                                   // l'id de la mesure est maintenant renseigne
+
+        // A1 : evenement Kafka, envoye seulement si la transaction est validee
+        if (m.getStatus() == MeasurementStatus.TO_WATCH) {
+            events.publishEvent(new MeasurementToWatchEvent(
+                    UUID.randomUUID().toString(), Instant.now(), p.getUserId(),
+                    m.getId(), m.getType().name(), label(m),
+                    m.getValue(), m.getUnit(), m.getTimestamp()));
+        }
         return m;
     }
 
@@ -201,6 +224,47 @@ public class ProfileService {
                 .toList();
     }
 
+    // =================== Communication synchrone (lue par MS1, MS2, MS6) ===================
+    private Profile profileOrThrow(String userId) {
+        // findFirst : tolere les doublons crees pendant les tests (on prend le plus ancien profil)
+        return repo.findFirstByUserIdOrderByIdAsc(userId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun profil pour l'utilisateur " + userId));
+    }
+
+    /** S1 : allergies du senior (appele par MS1 Nutrition). */
+    @Transactional(readOnly = true)
+    public UserAllergies allergiesOfUser(String userId) {
+        Profile p = profileOrThrow(userId);
+        return new UserAllergies(userId, p.getAllergies().stream().map(Allergy::getName).toList());
+    }
+
+    /** S2 : feu vert pour l'activite (appele par MS2 Physical Activity). */
+    @Transactional(readOnly = true)
+    public ActivityClearance activityClearance(String userId) {
+        Profile p = profileOrThrow(userId);
+        LocalDateTime since = LocalDateTime.now().minusDays(7);
+        List<String> reasons = p.getMeasurements().stream()
+                .filter(m -> m.getStatus() == MeasurementStatus.TO_WATCH)
+                .filter(m -> m.getTimestamp() != null && m.getTimestamp().isAfter(since))
+                .map(m -> label(m) + " a surveiller (" + m.getValue()
+                        + (m.getUnit() != null ? " " + m.getUnit() : "")
+                        + ", mesuree le " + m.getTimestamp().toLocalDate() + ")")
+                .toList();
+        return new ActivityClearance(userId, reasons.isEmpty() ? "STABLE" : "TO_WATCH", reasons);
+    }
+
+    /** S3 : derniere mesure d'un type, par exemple WEIGHT (appele par MS6 Equipment Store). */
+    @Transactional(readOnly = true)
+    public LatestMeasurement latestMeasurement(String userId, MeasurementType type) {
+        Profile p = profileOrThrow(userId);
+        return p.getMeasurements().stream()
+                .filter(m -> m.getType() == type)
+                .max(Comparator.comparing(Measurement::getTimestamp))
+                .map(m -> new LatestMeasurement(m.getType(), m.getValue(), m.getUnit(), m.getTimestamp()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Aucune mesure " + type + " pour l'utilisateur " + userId));
+    }
+
     // =================== Utilitaires ===================
     private MeasurementStatus evaluate(Profile p, Measurement m) {
         double v = m.getValue();
@@ -216,6 +280,15 @@ public class ProfileService {
             }
         };
         return watch ? MeasurementStatus.TO_WATCH : MeasurementStatus.STABLE;
+    }
+
+    private static String label(Measurement m) {
+        if (m.getName() != null && !m.getName().isBlank()) return m.getName();
+        return switch (m.getType()) {
+            case BLOOD_PRESSURE -> "Tension arterielle";
+            case WEIGHT -> "Poids";
+            case GLYCEMIA -> "Glycemie";
+        };
     }
 
     private double round(double x) {

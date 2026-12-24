@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.ms3.dto.ExportRecord;
+import tn.esprit.ms3.dto.ActivityClearance;
+import tn.esprit.ms3.dto.LatestMeasurement;
+import tn.esprit.ms3.dto.UserAllergies;
 import tn.esprit.ms3.dto.TrendReport;
 
 import java.util.List;
@@ -108,4 +111,20 @@ public class ProfileController {
     // ---------- Donnees lues par MS7 ----------
     @GetMapping("/export/ai")
     public List<ExportRecord> exportForAi() { return service.exportForAi(); }
+
+
+    // ---------- Communication synchrone : appelee par MS1, MS2 et MS6 (Feign) ----------
+    // S1 : allergies du senior (MS1 Nutrition)
+    @GetMapping("/profiles/user/{userId}/allergies")
+    public UserAllergies userAllergies(@PathVariable String userId) { return service.allergiesOfUser(userId); }
+
+    // S2 : feu vert pour l'activite (MS2 Physical Activity)
+    @GetMapping("/profiles/user/{userId}/activity-clearance")
+    public ActivityClearance activityClearance(@PathVariable String userId) { return service.activityClearance(userId); }
+
+    // S3 : derniere mesure d'un type, par exemple WEIGHT (MS6 Equipment Store)
+    @GetMapping("/profiles/user/{userId}/measurements/latest")
+    public LatestMeasurement latestMeasurement(@PathVariable String userId, @RequestParam MeasurementType type) {
+        return service.latestMeasurement(userId, type);
+    }
 }
