@@ -35,6 +35,13 @@ public class Repas {
 
     private Double caloriesTotales = 0.0;
 
+    /**
+     * Resultat de la verification des allergies aupres de MS3 (non stocke en base) :
+     * true = verifie, false = MS3 indisponible (a verifier a la main), null = pas de verification (lecture).
+     */
+    @Transient
+    private Boolean allergiesVerifiees;
+
     public void ajouterAliment(Aliment a) {
         aliments.add(a);
         calculerCalories();
@@ -63,4 +70,6 @@ public class Repas {
         calculerCalories();
     }
     public Double getCaloriesTotales() { return caloriesTotales; }
+    public Boolean getAllergiesVerifiees() { return allergiesVerifiees; }
+    public void setAllergiesVerifiees(Boolean allergiesVerifiees) { this.allergiesVerifiees = allergiesVerifiees; }
 }

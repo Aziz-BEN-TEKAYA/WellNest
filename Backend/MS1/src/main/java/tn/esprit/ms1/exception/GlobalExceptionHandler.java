@@ -25,6 +25,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(erreurs);
     }
 
+    @ExceptionHandler(AllergeneDetecteException.class)
+    public ResponseEntity<Map<String, String>> allergene(AllergeneDetecteException e) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(Map.of("erreur", e.getMessage()));
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<Map<String, String>> businessRule(BusinessRuleException e) {
         return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
