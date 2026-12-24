@@ -48,6 +48,20 @@ public class HealthAccess {
         throw new AccessDeniedException("Vous ne pouvez acceder qu'a votre propre profil de sante");
     }
 
+    /** 403 sauf si userId est celui du token, ou si l'appelant est admin (journal d'acces du senior). */
+    public void requireSelf(String userId) {
+        if (!enabled) {
+            return;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof JwtAuthenticationToken jwt
+                && (jwt.getToken().getSubject().equals(userId)
+                || jwt.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + Roles.ADMIN)))) {
+            return;
+        }
+        throw new AccessDeniedException("Seul le senior peut voir qui a consulte son dossier");
+    }
+
     public void requireProfile(Long profileId) {
         if (enabled) check(repo.findById(profileId));
     }

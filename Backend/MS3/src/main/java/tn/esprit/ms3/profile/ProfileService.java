@@ -2,6 +2,7 @@ package tn.esprit.ms3.profile;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class ProfileService {
 
     private final ProfileRepository repo;
+    private final MeasurementRepository measurementRepo;
     private final ApplicationEventPublisher events;   // pour publier l'evenement Kafka apres le commit
 
     // =================== Profile ===================
@@ -155,7 +157,7 @@ public class ProfileService {
         m.setStatus(evaluate(p, m));
         if (m.getStatus() == MeasurementStatus.TO_WATCH) {
             Alert alert = new Alert();
-            alert.setMessage("Valeur inhabituelle pour " + m.getType() + " : " + m.getValue()
+            alert.setMessage("Valeur inhabituelle pour " + label(m) + " : " + m.getValue()
                     + (m.getUnit() != null ? " " + m.getUnit() : "")
                     + " (a surveiller, ce n'est pas un diagnostic)");
             alert.setDetectedAt(LocalDateTime.now());
@@ -231,6 +233,18 @@ public class ProfileService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun profil pour l'utilisateur " + userId));
     }
 
+    /** Profil complet du senior (page « Ma sante » du front, qui ne connait que le userId). */
+    @Transactional(readOnly = true)
+    public Profile profileOfUser(String userId) {
+        Profile p = profileOrThrow(userId);
+        // collections chargees ici, dans la transaction (serialisation JSON ensuite)
+        p.getAllergies().size();
+        p.getTreatments().size();
+        p.getAppointments().size();
+        p.getMeasurements().forEach(m -> m.getAlerts().size());
+        return p;
+    }
+
     /** S1 : allergies du senior (appele par MS1 Nutrition). */
     @Transactional(readOnly = true)
     public UserAllergies allergiesOfUser(String userId) {
@@ -241,11 +255,9 @@ public class ProfileService {
     /** S2 : feu vert pour l'activite (appele par MS2 Physical Activity). */
     @Transactional(readOnly = true)
     public ActivityClearance activityClearance(String userId) {
-        Profile p = profileOrThrow(userId);
+        profileOrThrow(userId);                         // 404 si le senior n'a pas de profil
         LocalDateTime since = LocalDateTime.now().minusDays(7);
-        List<String> reasons = p.getMeasurements().stream()
-                .filter(m -> m.getStatus() == MeasurementStatus.TO_WATCH)
-                .filter(m -> m.getTimestamp() != null && m.getTimestamp().isAfter(since))
+        List<String> reasons = measurementRepo.withStatusSince(userId, MeasurementStatus.TO_WATCH, since).stream()
                 .map(m -> label(m) + " a surveiller (" + m.getValue()
                         + (m.getUnit() != null ? " " + m.getUnit() : "")
                         + ", mesuree le " + m.getTimestamp().toLocalDate() + ")")
@@ -256,10 +268,9 @@ public class ProfileService {
     /** S3 : derniere mesure d'un type, par exemple WEIGHT (appele par MS6 Equipment Store). */
     @Transactional(readOnly = true)
     public LatestMeasurement latestMeasurement(String userId, MeasurementType type) {
-        Profile p = profileOrThrow(userId);
-        return p.getMeasurements().stream()
-                .filter(m -> m.getType() == type)
-                .max(Comparator.comparing(Measurement::getTimestamp))
+        profileOrThrow(userId);                         // 404 si le senior n'a pas de profil
+        return measurementRepo.latestOfType(userId, type, PageRequest.of(0, 1)).stream()
+                .findFirst()
                 .map(m -> new LatestMeasurement(m.getType(), m.getValue(), m.getUnit(), m.getTimestamp()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Aucune mesure " + type + " pour l'utilisateur " + userId));
@@ -282,7 +293,7 @@ public class ProfileService {
         return watch ? MeasurementStatus.TO_WATCH : MeasurementStatus.STABLE;
     }
 
-    private static String label(Measurement m) {
+    static String label(Measurement m) {
         if (m.getName() != null && !m.getName().isBlank()) return m.getName();
         return switch (m.getType()) {
             case BLOOD_PRESSURE -> "Tension arterielle";

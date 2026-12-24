@@ -4,7 +4,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.PageRequest;
+import tn.esprit.ms3.audit.AccessLogRepository;
+import tn.esprit.ms3.audit.AuditedRead;
 import tn.esprit.ms3.config.HealthAccess;
+import tn.esprit.ms3.dto.AccessLogEntry;
 import tn.esprit.ms3.dto.ExportRecord;
 import tn.esprit.ms3.dto.ActivityClearance;
 import tn.esprit.ms3.dto.LatestMeasurement;
@@ -20,6 +24,7 @@ public class ProfileController {
 
     private final ProfileService service;
     private final HealthAccess access;   // un senior n'accede qu'a son propre profil (voir HealthAccess)
+    private final AccessLogRepository accessLogs;
 
     // ---------- Profil ----------
     @PostMapping("/profiles")
@@ -34,9 +39,27 @@ public class ProfileController {
     public List<Profile> allProfiles() { return service.findAll(); }
 
     @GetMapping("/profiles/{id}")
+    @AuditedRead("Profil complet")
     public Profile getProfile(@PathVariable Long id) {
         access.requireProfile(id);
         return service.find(id);
+    }
+
+    /** Profil complet du senior : page « Ma sante » du front (qui ne connait que le userId). */
+    @GetMapping("/profiles/user/{userId}")
+    @AuditedRead("Profil complet")
+    public Profile profileOfUser(@PathVariable String userId) {
+        access.requireUser(userId);
+        return service.profileOfUser(userId);
+    }
+
+    /** « Qui a consulte mon dossier » : les 30 derniers acces par d'autres personnes (journal AOP). */
+    @GetMapping("/profiles/user/{userId}/access-log")
+    public List<AccessLogEntry> accessLog(@PathVariable String userId) {
+        access.requireSelf(userId);                      // le senior lui-meme (ou l'admin), pas l'aidant
+        return accessLogs.byOthers(userId, PageRequest.of(0, 30)).stream()
+                .map(l -> new AccessLogEntry(l.getActorId(), l.getActorRoles(), l.getResource(), l.isGranted(), l.getAccessedAt()))
+                .toList();
     }
 
     @PutMapping("/profiles/{id}")
@@ -62,6 +85,7 @@ public class ProfileController {
     }
 
     @GetMapping("/allergies")
+    @AuditedRead("Allergies")
     public List<Allergy> allergies(@RequestParam Long profileId) {
         access.requireProfile(profileId);
         return service.allergies(profileId);
@@ -89,6 +113,7 @@ public class ProfileController {
     }
 
     @GetMapping("/treatments")
+    @AuditedRead("Traitements")
     public List<Treatment> treatments(@RequestParam Long profileId) {
         access.requireProfile(profileId);
         return service.treatments(profileId);
@@ -116,6 +141,7 @@ public class ProfileController {
     }
 
     @GetMapping("/appointments")
+    @AuditedRead("Rendez-vous")
     public List<Appointment> appointments(@RequestParam Long profileId) {
         access.requireProfile(profileId);
         return service.appointments(profileId);
@@ -143,6 +169,7 @@ public class ProfileController {
     }
 
     @GetMapping("/measurements")
+    @AuditedRead("Mesures")
     public List<Measurement> measurements(@RequestParam Long profileId,
                                           @RequestParam(required = false) MeasurementType type) {
         access.requireProfile(profileId);
@@ -158,6 +185,7 @@ public class ProfileController {
 
     // ---------- Tendances et alertes ----------
     @GetMapping("/measurements/trends")
+    @AuditedRead("Tendances des mesures")
     public List<TrendReport> trends(@RequestParam Long profileId,
                                     @RequestParam(required = false) MeasurementType type,
                                     @RequestParam(defaultValue = "30") int days) {
@@ -166,6 +194,7 @@ public class ProfileController {
     }
 
     @GetMapping("/alerts")
+    @AuditedRead("Alertes")
     public List<Alert> alerts(@RequestParam Long profileId) {
         access.requireProfile(profileId);
         return service.alerts(profileId);
@@ -179,6 +208,7 @@ public class ProfileController {
     // ---------- Communication synchrone : appelee par MS1, MS2 et MS6 (Feign, token du senior relaye) ----------
     // S1 : allergies du senior (MS1 Nutrition)
     @GetMapping("/profiles/user/{userId}/allergies")
+    @AuditedRead("Allergies")
     public UserAllergies userAllergies(@PathVariable String userId) {
         access.requireUser(userId);
         return service.allergiesOfUser(userId);
@@ -186,6 +216,7 @@ public class ProfileController {
 
     // S2 : feu vert pour l'activite (MS2 Physical Activity)
     @GetMapping("/profiles/user/{userId}/activity-clearance")
+    @AuditedRead("Feu vert pour l'activite")
     public ActivityClearance activityClearance(@PathVariable String userId) {
         access.requireUser(userId);
         return service.activityClearance(userId);
@@ -193,6 +224,7 @@ public class ProfileController {
 
     // S3 : derniere mesure d'un type, par exemple WEIGHT (MS6 Equipment Store)
     @GetMapping("/profiles/user/{userId}/measurements/latest")
+    @AuditedRead("Derniere mesure")
     public LatestMeasurement latestMeasurement(@PathVariable String userId, @RequestParam MeasurementType type) {
         access.requireUser(userId);
         return service.latestMeasurement(userId, type);

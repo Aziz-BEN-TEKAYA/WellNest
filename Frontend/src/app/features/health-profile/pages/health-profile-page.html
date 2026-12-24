@@ -1,11 +1,34 @@
 <wn-page-header title="Ma santé" subtitle="Vos mesures, vos rendez-vous et votre dossier.">
-  <button action type="button" class="wn-btn" (click)="notConnected('Ajouter une mesure')">
+  <button action type="button" class="wn-btn" (click)="toggle('measure')" [attr.aria-expanded]="openForm() === 'measure'">
     <wn-icon name="plus" /> Ajouter une mesure
   </button>
 </wn-page-header>
 
-@if (pendingMessage()) {
-  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+@if (message()) {
+  <wn-notice variant="info" icon="info"><p>{{ message() }}</p></wn-notice>
+}
+
+@if (openForm() === 'measure') {
+  <form #measureForm class="wn-card" (submit)="$event.preventDefault(); saveMeasure(measureForm)">
+    <h2>Ajouter une mesure</h2>
+    <div class="health-form">
+      <label>Mesure
+        <select name="type">
+          @for (t of types; track t) {
+            <option [value]="t">{{ labels[t].title }} ({{ labels[t].unit }})</option>
+          }
+        </select>
+      </label>
+      <label>Valeur <input name="value" inputmode="decimal" autocomplete="off" /></label>
+    </div>
+    @if (formError()) {
+      <p class="form-error" role="alert">{{ formError() }}</p>
+    }
+    <div class="actions">
+      <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+      <button type="button" class="wn-btn wn-btn--outline" (click)="toggle('measure')">Annuler</button>
+    </div>
+  </form>
 }
 
 @if (profile(); as p) {
@@ -24,14 +47,16 @@
   <section class="wn-card wn-section">
     <div class="wn-section-head">
       <h2>Ma tension sur 7 jours</h2>
-      <wn-simulated-badge />
+      <span class="wn-small wn-muted">en cmHg</span>
     </div>
     <ol class="week">
-      @for (reading of p.bloodPressureWeek; track reading.day; let last = $last) {
+      @for (reading of p.bloodPressureWeek; track $index; let last = $last) {
         <li [class.today]="last">
           <span class="wn-small">{{ reading.day }}</span>
           <strong class="wn-num">{{ reading.value }}</strong>
         </li>
+      } @empty {
+        <p class="wn-muted">Aucune mesure de tension pour l'instant.</p>
       }
     </ol>
   </section>
@@ -39,12 +64,32 @@
   <section class="wn-card wn-section">
     <div class="wn-section-head">
       <h2>Mes rendez-vous</h2>
-      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="notConnected('Ajouter un rendez-vous')">
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="toggle('appointment')"
+              [attr.aria-expanded]="openForm() === 'appointment'">
         <wn-icon name="plus" /> Ajouter un rendez-vous
       </button>
     </div>
+
+    @if (openForm() === 'appointment') {
+      <form #rdvForm class="rdv-form" (submit)="$event.preventDefault(); saveAppointment(rdvForm)">
+        <div class="health-form">
+          <label>Date <input name="date" type="date" /></label>
+          <label>Heure <input name="time" type="time" value="09:00" /></label>
+          <label>Avec qui <input name="doctor" placeholder="Médecin généraliste" /></label>
+          <label>Motif (facultatif) <input name="reason" placeholder="Contrôle de la tension" /></label>
+        </div>
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+          <button type="button" class="wn-btn wn-btn--outline" (click)="toggle('appointment')">Annuler</button>
+        </div>
+      </form>
+    }
+
     <ul class="wn-rows">
-      @for (rdv of p.appointments; track rdv.title; let first = $first) {
+      @for (rdv of p.appointments; track rdv.id; let first = $first) {
         <li>
           <wn-date-badge [day]="rdv.day" [month]="rdv.month" [highlight]="first" />
           <div class="grow">
@@ -52,7 +97,11 @@
             <p class="wn-small wn-muted">{{ rdv.details }}</p>
           </div>
           <span class="wn-small wn-muted">{{ rdv.reminder }}</span>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="removeAppointment(rdv.id)"
+                  [disabled]="busy()" [attr.aria-label]="'Supprimer le rendez-vous ' + rdv.title">Supprimer</button>
         </li>
+      } @empty {
+        <li class="wn-muted">Aucun rendez-vous à venir.</li>
       }
     </ul>
   </section>
@@ -62,17 +111,36 @@
     <div class="wn-grid wn-grid--3">
       <article class="wn-card">
         <h3>Mes traitements</h3>
-        @for (t of p.record.treatments; track t) { <p class="wn-small">{{ t }}</p> }
+        @for (t of p.record.treatments; track t) { <p class="wn-small">{{ t }}</p> } @empty { <p class="wn-small wn-muted">Aucun traitement.</p> }
       </article>
       <article class="wn-card">
         <h3>Mes allergies</h3>
-        @for (a of p.record.allergies; track a) { <p class="wn-small">{{ a }}</p> }
+        @for (a of p.record.allergies; track a) { <p class="wn-small">{{ a }}</p> } @empty { <p class="wn-small wn-muted">Aucune allergie connue.</p> }
       </article>
       <article class="wn-card">
         <h3>Mes antécédents</h3>
-        @for (h of p.record.history; track h) { <p class="wn-small">{{ h }}</p> }
+        @for (h of p.record.history; track h) { <p class="wn-small">{{ h }}</p> } @empty { <p class="wn-small wn-muted">Aucun antécédent.</p> }
       </article>
     </div>
-    <p class="wn-small wn-muted footnote">Informations déclarées par vous. Vous choisissez qui peut les voir dans « Mes proches ».</p>
+    <p class="wn-small wn-muted footnote">Vos allergies sont aussi utilisées pour vérifier vos repas et les produits de la boutique.</p>
   </section>
+
+  @if (!followsSenior) {
+    <section class="wn-card wn-section" aria-labelledby="access-title">
+      <h2 id="access-title">Qui a consulté mon dossier</h2>
+      <ul class="wn-rows">
+        @for (a of accessLog(); track $index) {
+          <li>
+            <div class="grow">
+              <h3>{{ a.who }}</h3>
+              <p class="wn-small wn-muted">{{ a.what }}, {{ a.when }}</p>
+            </div>
+            <wn-status-chip [variant]="a.granted ? 'ok' : 'warn'">{{ a.granted ? 'Autorisé' : 'Refusé' }}</wn-status-chip>
+          </li>
+        } @empty {
+          <li class="wn-muted">Personne d'autre n'a consulté votre dossier récemment.</li>
+        }
+      </ul>
+    </section>
+  }
 }
