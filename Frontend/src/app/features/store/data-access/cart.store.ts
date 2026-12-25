@@ -58,11 +58,13 @@ export class CartStore {
   checkout(method: PaymentMethod, address: string): Observable<{ order: Order; trackingNumber: string }> {
     const cart = this.requireCart();
     return this.api.createOrder(cart.id, address).pipe(
-      switchMap((order) =>
-        this.api.pay(order.id, method).pipe(
-          map(() => ({ order, trackingNumber: order.delivery?.trackingNumber ?? '' })),
+      switchMap((created) =>
+        this.api.pay(created.id, method).pipe(
+          // Le numéro de suivi est créé au paiement : on relit la commande une fois payée.
+          switchMap(() => this.api.order(created.id)),
         ),
       ),
+      map((order) => ({ order, trackingNumber: order.delivery?.trackingNumber ?? '' })),
       tap(() => this.refresh(cart.id).subscribe()),
     );
   }

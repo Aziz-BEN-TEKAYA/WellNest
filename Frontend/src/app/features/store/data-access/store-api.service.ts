@@ -60,6 +60,10 @@ export class StoreApiService {
     return this.http.post<Order>(`${this.baseUrl}/orders`, { cartId, deliveryAddress });
   }
 
+  order(orderId: number): Observable<Order> {
+    return this.http.get<Order>(`${this.baseUrl}/orders/${orderId}`);
+  }
+  
   ordersOfBuyer(buyerUserId: string): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.baseUrl}/orders`, { params: { buyerUserId } });
   }
