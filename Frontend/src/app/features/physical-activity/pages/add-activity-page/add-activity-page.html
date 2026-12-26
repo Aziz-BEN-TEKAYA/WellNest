@@ -2,7 +2,7 @@
   <wn-icon name="chevron-left" /> Retour à mon activité
 </a>
 
-<wn-page-header title="Ajouter une activité" subtitle="Notez ce que vous avez fait : marche, jardinage, gym douce…" [backLink]="false" />
+<wn-page-header [title]="editing() ? 'Modifier une activité' : 'Ajouter une activité'" subtitle="Notez ce que vous avez fait : marche, jardinage, gym douce…" [backLink]="false" />
 
 @if (loadError()) {
   <wn-notice variant="warning" title="Les listes n'ont pas pu être chargées">

@@ -88,6 +88,23 @@ export interface ActivityGoal {
   active: boolean;
 }
 
+export interface ActivityGoalRequest {
+  userId: string;
+  goalType: GoalType;
+  targetValue: number;
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+}
+
+export interface ActivityRestrictionRequest {
+  userId: string;
+  maxIntensity: IntensityLevel | null;
+  origin: 'PERSONAL' | 'PROFESSIONAL';
+  notes: string | null;
+  excludedCategoryIds: number[];
+}
+
 export interface ActivityRestriction {
   id: number;
   userId: string;

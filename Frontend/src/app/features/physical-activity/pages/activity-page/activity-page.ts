@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 import { BarChart, Icon, Notice, PageHeader, ProgressRing, StatCard } from '../../../../shared/ui';
 import { FrNumberPipe } from '../../../../shared/pipes/fr-number.pipe';
 import { formatMinutes, parseIsoDate, relativeDay } from '../../../../shared/utils/dates';
-import { ActivityDashboard, ActivityDashboardFacade } from '../../data-access/activity-dashboard.facade';
+import { ActivityApiService } from '../../data-access/activity-api.service';
+import { ActivityDashboard, ActivityDashboardFacade, RecentActivity } from '../../data-access/activity-dashboard.facade';
+import { GoalsAndLimits } from '../../ui/goals-and-limits';
 
 type State =
   | { status: 'loading' }
@@ -14,7 +16,7 @@ type State =
 /** Maquette 04 et 05 : « Mon activite ». Donnees reelles du microservice Physical Activity. */
 @Component({
   selector: 'wn-activity-page',
-  imports: [RouterLink, PageHeader, StatCard, Notice, BarChart, ProgressRing, Icon, FrNumberPipe],
+  imports: [RouterLink, PageHeader, StatCard, Notice, BarChart, ProgressRing, Icon, FrNumberPipe, GoalsAndLimits],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-page.html',
   styleUrl: './activity-page.scss',
@@ -22,9 +24,13 @@ type State =
 export class ActivityPage {
   private readonly facade = inject(ActivityDashboardFacade);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(ActivityApiService);
+  protected readonly sessionMessage = signal<string | null>(null);
 
   /** ?ajout=<nom> apres l'enregistrement d'une activite (liaison automatique des query params). */
   readonly ajout = input<string>();
+  /** ?modifie=<nom> apres la modification d'une activite. */
+  readonly modifie = input<string>();
   /** ?pas=AAAA-MM-JJ apres l'enregistrement des pas d'une journee. */
   readonly pas = input<string>();
   protected readonly savedDay = computed(() => {
@@ -54,6 +60,25 @@ export class ActivityPage {
           this.state.set(data.failedParts.length === 6 ? { status: 'error' } : { status: 'ready', data }),
         error: () => this.state.set({ status: 'error' }),
       });
+  }
+
+  /** Recharge sans repasser par « Chargement… » (apres un objectif, une consigne ou une seance modifies). */
+  protected refresh(): void {
+    this.facade
+      .load()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (data) => this.state.set({ status: 'ready', data }) });
+  }
+
+  protected deleteSession(activity: RecentActivity): void {
+    if (!confirm(`Supprimer « ${activity.name} » (${activity.day}) de votre historique ?`)) return;
+    this.api.deleteSession(activity.id).subscribe({
+      next: () => {
+        this.sessionMessage.set(`« ${activity.name} » a été supprimée.`);
+        this.refresh();
+      },
+      error: (e) => this.sessionMessage.set(e.error?.message ?? 'Suppression impossible pour le moment.'),
+    });
   }
 
   protected toggleIdea(id: number): void {

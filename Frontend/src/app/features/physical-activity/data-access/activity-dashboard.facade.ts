@@ -34,6 +34,9 @@ export interface RecentActivity {
 export interface ActivityDashboard {
   today: { steps: number; distanceKm: number; activeMinutes: number; sedentaryMinutes: number } | null;
   stepGoal: number | null;
+  /** Objectifs actifs et consignes, pour les gerer sur la page. */
+  goals: ActivityGoal[];
+  restrictions: ActivityRestriction[];
   todayPercent: number | null;
   bestDay: { steps: number; label: string } | null;
   week: BarDatum[];
@@ -115,6 +118,8 @@ export class ActivityDashboardFacade {
         sedentaryMinutes: todaySummary.sedentaryMinutes,
       },
       stepGoal,
+      goals: data.goals,
+      restrictions: data.restrictions,
       todayPercent: todaySummary && stepGoal ? (todaySummary.steps / stepGoal) * 100 : null,
       bestDay:
         best && best.steps > 0

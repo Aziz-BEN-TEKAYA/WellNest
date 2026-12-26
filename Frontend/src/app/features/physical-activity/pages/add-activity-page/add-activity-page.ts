@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -7,13 +8,13 @@ import { CurrentUserService } from '../../../../core/services/current-user.servi
 import { Icon, Notice, PageHeader } from '../../../../shared/ui';
 import { toIsoDate } from '../../../../shared/utils/dates';
 import { ActivityApiService } from '../../data-access/activity-api.service';
-import { ActivityType, ApiError, Category } from '../../data-access/activity.models';
+import { ActivitySession, ActivityType, ApiError, Category } from '../../data-access/activity.models';
 
 type Effort = 'easy' | 'medium' | 'hard';
 
 const EFFORT_VALUE: Record<Effort, number> = { easy: 3, medium: 5, hard: 8 };
 
-/** Formulaire « Ajouter une activite » : categorie (liste deroulante) puis type d'activite. */
+/** Formulaire « Ajouter une activite » (ou « Modifier » avec ?modifier=<id>) : categorie puis type d'activite. */
 @Component({
   selector: 'wn-add-activity-page',
   imports: [ReactiveFormsModule, RouterLink, PageHeader, Notice, Icon],
@@ -34,6 +35,10 @@ export class AddActivityPage {
   protected readonly loadError = signal(false);
   protected readonly submitError = signal<string | null>(null);
   protected readonly saving = signal(false);
+  /** Seance modifiee (?modifier=<id>), sinon null : creation. */
+  protected readonly editing = signal<ActivitySession | null>(null);
+  /** Type a reselectionner quand la liste des activites de la categorie arrive. */
+  private pendingTypeId = 0;
   protected readonly efforts: { value: Effort; label: string }[] = [
     { value: 'easy', label: 'Facile' },
     { value: 'medium', label: 'Moyen' },
@@ -64,8 +69,47 @@ export class AddActivityPage {
       this.form.controls.activityTypeId.setValue(0);
       this.types.set([]);
       if (id > 0) {
-        this.api.activityTypesOfCategory(id).subscribe({ next: (t) => this.types.set(t), error: () => this.loadError.set(true) });
+        this.api.activityTypesOfCategory(id).subscribe({
+          next: (t) => {
+            this.types.set(t);
+            if (this.pendingTypeId && t.some((x) => x.id === this.pendingTypeId)) {
+              this.form.controls.activityTypeId.setValue(this.pendingTypeId);
+            }
+            this.pendingTypeId = 0;
+          },
+          error: () => this.loadError.set(true),
+        });
       }
+    });
+
+    const id = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('modifier'));
+    if (id > 0) this.loadSession(id);
+  }
+
+  /** Pre-remplit le formulaire avec la seance a modifier. */
+  private loadSession(id: number): void {
+    this.api.session(id).subscribe({
+      next: (s) => {
+        this.editing.set(s);
+        const effort: Effort = s.perceivedEffort >= 7 ? 'hard' : s.perceivedEffort >= 4 ? 'medium' : 'easy';
+        this.form.patchValue({
+          date: s.startTime.slice(0, 10),
+          time: s.startTime.slice(11, 16),
+          durationMinutes: s.durationMinutes,
+          effort,
+          distanceKm: s.distanceMeters ? s.distanceMeters / 1000 : null,
+          notes: s.notes ?? '',
+        });
+        const select = (cats: Category[]) => {
+          const category = cats.find((c) => c.name === s.categoryName);
+          if (!category) return;
+          this.pendingTypeId = s.activityTypeId;
+          this.form.controls.categoryId.setValue(category.id);
+        };
+        if (this.categories().length) select(this.categories());
+        else this.api.categories().subscribe({ next: (c) => { this.categories.set(c); select(c); } });
+      },
+      error: () => this.submitError.set("Cette activité est introuvable : elle a peut-être été supprimée."),
     });
   }
 
@@ -87,20 +131,21 @@ export class AddActivityPage {
     this.saving.set(true);
     this.submitError.set(null);
 
-    this.api
-      .createSession({
-        userId: this.user.userId(),
+    const request = {
+        userId: this.editing()?.userId ?? this.user.userId(),
         activityTypeId: value.activityTypeId,
         startTime: `${value.date}T${value.time}:00`,
         durationMinutes: value.durationMinutes,
         perceivedEffort: EFFORT_VALUE[value.effort],
         distanceMeters: value.distanceKm != null ? Math.round(value.distanceKm * 1000) : null,
         notes: value.notes.trim() || null,
-        source: 'MANUAL',
-      })
+        source: this.editing()?.source ?? ('MANUAL' as const),
+      };
+    const editing = this.editing();
+    (editing ? this.api.updateSession(editing.id, request) : this.api.createSession(request))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.router.navigate(['/activite'], { queryParams: { ajout: typeName } }),
+        next: () => this.router.navigate(['/activite'], { queryParams: editing ? { modifie: typeName } : { ajout: typeName } }),
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
           this.submitError.set(toMessage(err));

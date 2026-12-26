@@ -4,7 +4,9 @@ import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import {
   ActivityGoal,
+  ActivityGoalRequest,
   ActivityRestriction,
+  ActivityRestrictionRequest,
   ActivitySession,
   ActivitySessionRequest,
   ActivityType,
@@ -46,6 +48,18 @@ export class ActivityApiService {
     return this.http.post<ActivitySession>(`${this.baseUrl}/sessions`, request);
   }
 
+  session(id: number): Observable<ActivitySession> {
+    return this.http.get<ActivitySession>(`${this.baseUrl}/sessions/${id}`);
+  }
+
+  updateSession(id: number, request: ActivitySessionRequest): Observable<ActivitySession> {
+    return this.http.put<ActivitySession>(`${this.baseUrl}/sessions/${id}`, request);
+  }
+
+  deleteSession(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/sessions/${id}`);
+  }
+
   dailySummaries(userId: string, from?: string, to?: string): Observable<DailySummary[]> {
     return this.http.get<DailySummary[]>(`${this.baseUrl}/daily`, { params: this.userParams(userId, from, to) });
   }
@@ -60,6 +74,25 @@ export class ActivityApiService {
 
   activeGoals(userId: string): Observable<ActivityGoal[]> {
     return this.http.get<ActivityGoal[]>(`${this.baseUrl}/goals`, { params: { userId, activeOnly: true } });
+  }
+
+  /** Cree l'objectif, ou le modifie s'il existe deja. */
+  saveGoal(request: ActivityGoalRequest, id?: number): Observable<ActivityGoal> {
+    return id
+      ? this.http.put<ActivityGoal>(`${this.baseUrl}/goals/${id}`, request)
+      : this.http.post<ActivityGoal>(`${this.baseUrl}/goals`, request);
+  }
+
+  deleteGoal(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/goals/${id}`);
+  }
+
+  createRestriction(request: ActivityRestrictionRequest): Observable<ActivityRestriction> {
+    return this.http.post<ActivityRestriction>(`${this.baseUrl}/restrictions`, request);
+  }
+
+  deleteRestriction(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/restrictions/${id}`);
   }
 
   restrictions(userId: string): Observable<ActivityRestriction[]> {

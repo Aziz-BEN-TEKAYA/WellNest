@@ -8,6 +8,12 @@
   </wn-notice>
 }
 
+@if (modifie()) {
+  <wn-notice variant="success" title="Activité modifiée">
+    <p>« {{ modifie() }} » a bien été mise à jour.</p>
+  </wn-notice>
+}
+
 @if (savedDay(); as day) {
   <wn-notice variant="success" title="Pas enregistrés">
     <p>{{ day }} : votre journée a bien été enregistrée.</p>
@@ -93,6 +99,8 @@
       <wn-notice variant="warning" [title]="d.alert.title"><p>{{ d.alert.text }}</p></wn-notice>
     }
 
+    <wn-goals-and-limits [goals]="d.goals" [restrictions]="d.restrictions" (changed)="refresh()" />
+
     <!-- Idees d'activites -->
     <section class="wn-section">
       <h2 class="title-tight">Idées d'activités pour vous</h2>
@@ -121,11 +129,14 @@
     <!-- Historique -->
     <section class="wn-card wn-section">
       <h2>Mes dernières activités</h2>
+      @if (sessionMessage()) {
+        <p class="wn-small session-message" role="status">{{ sessionMessage() }}</p>
+      }
       @if (d.recent.length) {
         <table class="wn-table">
           <caption class="wn-visually-hidden">Vos trois dernières activités</caption>
           <thead>
-            <tr><th scope="col">Activité</th><th scope="col">Jour</th><th scope="col">Durée</th><th scope="col">Effort</th></tr>
+            <tr><th scope="col">Activité</th><th scope="col">Jour</th><th scope="col">Durée</th><th scope="col">Effort</th><th scope="col" class="wn-write"><span class="wn-visually-hidden">Actions</span></th></tr>
           </thead>
           <tbody>
             @for (activity of d.recent; track activity.id) {
@@ -134,6 +145,11 @@
                 <td class="wn-muted">{{ activity.day }}</td>
                 <td class="wn-num">{{ formatMinutes(activity.durationMinutes) }}</td>
                 <td>{{ activity.effortLabel }}</td>
+                <td class="wn-write row-actions">
+                  <a class="wn-btn wn-btn--outline wn-btn--small" routerLink="ajouter" [queryParams]="{ modifier: activity.id }"
+                     [attr.aria-label]="'Modifier ' + activity.name">Modifier</a>
+                  <button type="button" class="remove" (click)="deleteSession(activity)" [attr.aria-label]="'Supprimer ' + activity.name"><wn-icon name="trash" /></button>
+                </td>
               </tr>
             }
           </tbody>

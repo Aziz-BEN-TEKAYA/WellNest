@@ -24,3 +24,8 @@
   h3 { margin: 0; }
   .wn-btn { margin-top: auto; }
 }
+
+.session-message { margin: 0 0 .8rem; padding: .6rem .9rem; border-radius: var(--wn-radius); background: var(--wn-surface-alt); }
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; }
+.remove { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.remove:hover { background: var(--wn-surface-alt); }
