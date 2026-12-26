@@ -1,84 +1,216 @@
 <wn-page-header title="Mes proches" subtitle="Votre famille, vos amis et les personnes qui vous aident.">
-  <button action type="button" class="wn-btn" (click)="notConnected('Ajouter un proche')">
-    <wn-icon name="plus" /> Ajouter un proche
-  </button>
+  @if (isSenior) {
+    <button action type="button" class="wn-btn" [attr.aria-expanded]="openForm() === 'contact'" (click)="toggle('contact')">
+      <wn-icon name="plus" /> Ajouter un proche
+    </button>
+  }
 </wn-page-header>
 
-@if (pendingMessage()) {
-  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
-}
+@if (!isSenior) {
+  <wn-notice variant="info" icon="info">
+    <p>Cette page appartient au senior : c'est lui qui choisit ses proches et ce qu'ils peuvent voir.
+       Vous retrouvez ses données partagées dans les autres rubriques.</p>
+  </wn-notice>
+} @else {
+  @if (message()) {
+    <wn-notice variant="info" icon="info"><p role="status">{{ message() }}</p></wn-notice>
+  }
 
-@if (data(); as d) {
-  <section class="wn-grid wn-grid--3" aria-label="Mes contacts">
-    @for (c of d.contacts; track c.name) {
-      <article class="wn-card contact">
-        <div class="who">
-          <span class="avatar" [attr.data-color]="c.color" aria-hidden="true">{{ c.name.charAt(0) }}</span>
-          <div>
-            <h3>{{ c.name }}</h3>
-            <p class="wn-small wn-muted">{{ c.relation }}</p>
-          </div>
-        </div>
-        <a class="wn-btn wn-btn--block" [href]="'tel:' + c.phone"><wn-icon name="phone" /> Appeler<span class="wn-visually-hidden"> {{ c.name }}</span></a>
-        <button type="button" class="wn-btn wn-btn--outline wn-btn--block" (click)="notConnected('Envoyer un message à ' + c.name)">
-          <wn-icon name="mail" /> Envoyer un message
-        </button>
-      </article>
+  @if (openForm() === 'contact') {
+    <form #contactForm class="wn-card wn-section" (submit)="$event.preventDefault(); saveContact(contactForm)">
+      <h2>Ajouter un proche</h2>
+      <div class="caregiver-form">
+        <label>Prénom <input name="firstName" autocomplete="off" /></label>
+        <label>Nom <input name="lastName" autocomplete="off" /></label>
+        <label>Lien avec vous (facultatif) <input name="relation" placeholder="Votre fille, votre voisin…" /></label>
+        <label>Catégorie
+          <select name="type">
+            @for (t of contactTypes; track t.type) {
+              <option [value]="t.type">{{ t.label }}</option>
+            }
+          </select>
+        </label>
+        <label>Téléphone <input name="phone" type="tel" inputmode="tel" autocomplete="off" /></label>
+        <label>E-mail <input name="email" type="email" autocomplete="off" /></label>
+      </div>
+      <label class="check"><input name="caregiver" type="checkbox" /> Cette personne m'aide au quotidien (aidant)</label>
+      @if (formError()) {
+        <p class="form-error" role="alert">{{ formError() }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="wn-btn" [disabled]="busy()">Enregistrer</button>
+        <button type="button" class="wn-btn wn-btn--outline" (click)="toggle('contact')">Annuler</button>
+      </div>
+    </form>
+  }
+
+  @if (data(); as d) {
+    @if (d.contacts.length === 0) {
+      <section class="wn-card wn-section">
+        <h2>Vous n'avez pas encore de proches enregistrés</h2>
+        <p class="wn-muted">Ajoutez votre famille, vos amis ou les personnes qui vous aident.</p>
+      </section>
     }
-  </section>
 
-  @if (d.invitation; as inv) {
-    <section class="wn-card wn-section">
-      <h2>Une invitation pour vous</h2>
-      <h3>{{ inv.title }}</h3>
-      <p class="wn-small wn-muted">{{ inv.details }}</p>
-      @switch (invitationAnswer()) {
-        @case ('yes') { <p class="answer" role="status"><wn-icon name="check" /> Vous participez. Bonne séance !</p> }
-        @case ('no') { <p class="answer" role="status">Vous avez décliné l'invitation.</p> }
-        @default {
-          <div class="two-buttons">
-            <button type="button" class="wn-btn" (click)="invitationAnswer.set('yes')">Je participe</button>
-            <button type="button" class="wn-btn wn-btn--outline" (click)="invitationAnswer.set('no')">Non merci</button>
+    <section class="wn-grid wn-grid--3" aria-label="Mes contacts">
+      @for (c of d.contacts; track c.id) {
+        <article class="wn-card contact">
+          <div class="who">
+            <span class="avatar" [attr.data-color]="c.color" aria-hidden="true">{{ c.name.charAt(0) }}</span>
+            <div>
+              <h3>{{ c.name }}</h3>
+              <p class="wn-small wn-muted">{{ c.relation }}@if (c.caregiver) { · aidant }</p>
+            </div>
           </div>
+          @if (c.phone) {
+            <a class="wn-btn wn-btn--block" [href]="'tel:' + c.phone"><wn-icon name="phone" /> Appeler<span class="wn-visually-hidden"> {{ c.name }}</span></a>
+          }
+          @if (c.email) {
+            <a class="wn-btn wn-btn--outline wn-btn--block" [href]="'mailto:' + c.email">
+              <wn-icon name="mail" /> Envoyer un message<span class="wn-visually-hidden"> à {{ c.name }}</span>
+            </a>
+          }
+          <button type="button" class="link-button" [disabled]="busy()" (click)="removeContact(c.id, c.name)">
+            Retirer de mes proches<span class="wn-visually-hidden"> : {{ c.name }}</span>
+          </button>
+        </article>
+      }
+    </section>
+
+    @if (d.invitation; as inv) {
+      <section class="wn-card wn-section">
+        <h2>Une invitation pour vous</h2>
+        <h3>{{ inv.title }}</h3>
+        <p class="wn-small wn-muted">{{ inv.details }}</p>
+        @if (inv.message) {
+          <p class="quote">« {{ inv.message }} »</p>
         }
+        <div class="two-buttons">
+          <button type="button" class="wn-btn" [disabled]="busy()" (click)="answer(inv.id, true)">Je participe</button>
+          <button type="button" class="wn-btn wn-btn--outline" [disabled]="busy()" (click)="answer(inv.id, false)">Non merci</button>
+        </div>
+      </section>
+    }
+
+    <section class="wn-card wn-section">
+      <div class="section-head">
+        <h2>Mes prochaines visites</h2>
+        @if (d.contacts.length) {
+          <button type="button" class="wn-btn wn-btn--outline" [attr.aria-expanded]="openForm() === 'visit'" (click)="toggle('visit')">
+            <wn-icon name="plus" /> Ajouter une visite
+          </button>
+        }
+      </div>
+
+      @if (openForm() === 'visit') {
+        <form #visitForm class="inline-form" (submit)="$event.preventDefault(); saveVisit(visitForm)">
+          <div class="caregiver-form">
+            <label>Qui vient
+              <select name="contact">
+                @for (c of d.contacts; track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </label>
+            <label>Date <input name="date" type="date" /></label>
+            <label>Heure <input name="time" type="time" value="15:00" /></label>
+            <label>Titre (facultatif) <input name="title" placeholder="Goûter à la maison" /></label>
+          </div>
+          @if (formError()) {
+            <p class="form-error" role="alert">{{ formError() }}</p>
+          }
+          <div class="actions">
+            <button type="submit" class="wn-btn" [disabled]="busy()">Enregistrer la visite</button>
+            <button type="button" class="wn-btn wn-btn--outline" (click)="toggle('visit')">Annuler</button>
+          </div>
+        </form>
+      }
+
+      @if (d.visits.length) {
+        <ul class="wn-rows">
+          @for (v of d.visits; track v.id; let first = $first) {
+            <li>
+              <wn-date-badge [day]="v.day" [month]="v.month" [highlight]="first" />
+              <div class="grow"><h3>{{ v.title }}</h3><p class="wn-small wn-muted">{{ v.details }}</p></div>
+              <button type="button" class="wn-btn wn-btn--outline" [disabled]="busy()" (click)="cancelVisit(v.id)">
+                Annuler<span class="wn-visually-hidden"> : {{ v.title }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="wn-muted">Aucune visite prévue pour le moment.</p>
+      }
+    </section>
+
+    @if (d.exchanges.length) {
+      <section class="wn-card wn-section">
+        <h2>Nos derniers échanges</h2>
+        <ul class="wn-rows">
+          @for (x of d.exchanges; track $index) {
+            <li>
+              <div class="grow">
+                <h3>{{ x.contactName }}</h3>
+                <p class="wn-small wn-muted">{{ x.what }} · {{ x.when }}</p>
+              </div>
+              @if (x.automatic) { <span class="tag">Alerte</span> }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="wn-card wn-section" aria-labelledby="share-title">
+      <h2 id="share-title" class="tight">Ce que mes proches peuvent voir</h2>
+      <p class="wn-small wn-muted">Rien n'est partagé sans votre accord. Vous pouvez changer d'avis à tout moment.</p>
+      <div class="table-wrap">
+        <table class="wn-table">
+          <thead>
+            <tr>
+              <th scope="col">Personne</th>
+              @for (c of categories; track c.category) { <th scope="col">{{ c.label }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.permissions; track p.contactId) {
+              <tr>
+                <th scope="row">{{ p.person }}</th>
+                @if (!p.hasAccount) {
+                  <td [attr.colspan]="categories.length" class="wn-muted wn-small">Pas de compte WellNest : rien n'est partagé</td>
+                } @else {
+                  @for (c of categories; track c.category) {
+                    <td>
+                      @if (editPermissions()) {
+                        <label class="switch">
+                          <input type="checkbox" [checked]="p.granted[c.category]" [disabled]="busy()"
+                                 (change)="setPermission(p, c.category, $any($event.target).checked)" />
+                          <span class="wn-visually-hidden">{{ p.person }} peut voir : {{ c.label }}</span>
+                        </label>
+                      } @else if (p.granted[c.category]) {
+                        <strong class="yes"><wn-icon name="check" /> Oui</strong>
+                      } @else {
+                        <span class="wn-muted">Non</span>
+                      }
+                    </td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="wn-btn wn-btn--outline" [attr.aria-pressed]="editPermissions()" (click)="editPermissions.set(!editPermissions())">
+        {{ editPermissions() ? "J'ai terminé" : 'Modifier les autorisations' }}
+      </button>
+
+      @if (editPermissions() && d.history.length) {
+        <h3 class="history-title">Dernières modifications</h3>
+        <ul class="history">
+          @for (h of d.history; track $index) {
+            <li><strong>{{ h.person }}</strong> {{ h.text }} <span class="wn-muted wn-small">· {{ h.when }}</span></li>
+          }
+        </ul>
       }
     </section>
   }
-
-  <section class="wn-card wn-section">
-    <h2>Mes prochaines visites</h2>
-    <ul class="wn-rows">
-      @for (v of d.visits; track v.title; let first = $first) {
-        <li>
-          <wn-date-badge [day]="v.day" [month]="v.month" [highlight]="first" />
-          <div><h3>{{ v.title }}</h3><p class="wn-small wn-muted">{{ v.details }}</p></div>
-        </li>
-      }
-    </ul>
-  </section>
-
-  <section class="wn-card wn-section">
-    <h2 class="tight">Ce que mes proches peuvent voir</h2>
-    <p class="wn-small wn-muted">Rien n'est partagé sans votre accord. Vous pouvez changer d'avis à tout moment.</p>
-    <div class="table-wrap">
-      <table class="wn-table">
-        <thead>
-          <tr><th scope="col">Personne</th><th scope="col">Rapport du jour</th><th scope="col">Activité</th><th scope="col">Santé</th></tr>
-        </thead>
-        <tbody>
-          @for (p of d.permissions; track p.person) {
-            <tr>
-              <th scope="row">{{ p.person }}</th>
-              @for (allowed of [p.dailyReport, p.activity, p.health]; track $index) {
-                <td>
-                  @if (allowed) { <strong class="yes"><wn-icon name="check" /> Oui</strong> } @else { <span class="wn-muted">Non</span> }
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    <button type="button" class="wn-btn wn-btn--outline" (click)="notConnected('Modifier les autorisations')">Modifier les autorisations</button>
-  </section>
 }

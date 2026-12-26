@@ -28,6 +28,17 @@
   &[data-color='lavender'] { background: var(--wn-tile-sleep); color: var(--wn-ink-sleep); }
 }
 
+.link-button {
+  align-self: center;
+  padding: .3rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--wn-muted, inherit);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .two-buttons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -35,16 +46,70 @@
   margin-top: .8rem;
 }
 
-.answer {
+.quote { font-style: italic; margin: .6rem 0 0; }
+
+.section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .4rem;
-  margin-top: .8rem;
-  font-weight: 800;
-  color: var(--wn-primary-strong);
+  justify-content: space-between;
+  gap: .6rem;
+  margin-bottom: .6rem;
+
+  h2 { margin: 0; }
 }
 
+form.wn-card { display: block; }
+.inline-form { margin: 0 0 1rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--wn-border); }
+
+.caregiver-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  label { display: grid; gap: .35rem; font-weight: 800; }
+  input, select {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 3rem;
+    padding: .6rem .9rem;
+    font: inherit;
+    border: 2px solid var(--wn-border-strong);
+    border-radius: var(--wn-radius);
+    background: transparent;
+    color: inherit;
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: 1rem;
+  font-weight: 800;
+}
+
+.check input, .switch input { width: 1.5rem; height: 1.5rem; accent-color: var(--wn-primary); }
+.switch { display: inline-flex; padding: .3rem; cursor: pointer; }
+
+.form-error { color: var(--wn-warning-text); background: var(--wn-warning-bg); padding: .6rem .9rem; border-radius: var(--wn-radius); }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.grow { flex: 1; }
 .wn-rows h3, .wn-rows p { margin: 0; }
+
+.tag {
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  font-weight: 800;
+  background: var(--wn-warning-bg);
+  color: var(--wn-warning-text);
+}
+
 .tight { margin-bottom: .3rem; }
 .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
 .yes { display: inline-flex; align-items: center; gap: .3rem; color: var(--wn-primary-strong); }
+
+.history-title { margin: 1.2rem 0 .4rem; }
+.history { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
