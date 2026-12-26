@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { DateBadge, Icon, Notice, PageHeader, StatCard, StatusChip } from '../../../shared/ui';
 import { normalizeText, recognizeAllergen } from '../../../shared/utils/allergens';
+import { describeCondition, recognizeConditions } from '../../../shared/utils/conditions';
 import {
   AccessEntry,
   HealthProfile,
@@ -141,14 +142,38 @@ export class HealthProfilePage {
     this.run(this.data.addTreatment(p.profileId, name, this.field(form, 'dosage').value.trim(), start, end), 'Traitement ajouté.', form);
   }
 
+  /** Texte tape dans « Antécédent », pour expliquer ce qui en sera tire pour les repas et l'activite. */
+  protected readonly historyText = signal('');
+  protected readonly historyHint = computed(() => {
+    const text = this.historyText().trim();
+    if (text.length < 3) return null;
+    const rules = recognizeConditions(text);
+    if (!rules.length) return { suggest: null, lines: ['Noté dans votre dossier. Il ne change pas les conseils de repas ni d’activité.'] };
+    // Un seul mot mal ecrit (« diabéte », « tention ») : proposer le nom correct.
+    const single = rules.length === 1 && !text.includes(' ') && text.toLowerCase() !== rules[0].name.toLowerCase();
+    return { suggest: single ? rules[0].name : null, lines: rules.map(describeCondition) };
+  });
+
+  protected useHistoryName(input: HTMLInputElement, name: string): void {
+    input.value = name;
+    this.historyText.set(name);
+    input.focus();
+  }
+
   protected saveHistory(form: HTMLFormElement): void {
     const text = this.field(form, 'text').value.trim().replace(/\s*\n\s*/g, ' ');
     if (!text) {
-      this.formError.set('Décrivez l\'antécédent, par exemple « Opération du genou en 2019 ».');
+      this.formError.set('Décrivez l\'antécédent, par exemple « Diabète type 2 » ou « Opération du genou en 2019 ».');
       return;
     }
     const p = this.profile();
     if (!p) return;
+    const same = p.record.history.find((h) => normalizeText(h) === normalizeText(text));
+    if (same) {
+      this.formError.set(`Cet antécédent est déjà dans votre dossier (« ${same} »).`);
+      return;
+    }
+    this.historyText.set('');
     this.run(this.data.saveHistory(p, [...p.record.history, text]), 'Antécédent ajouté.', form);
   }
 

@@ -36,6 +36,7 @@ describe('ActivityDashboardFacade', () => {
       suitableActivityTypes: vi.fn(() => of([type(1, 'Aquagym', 5, 'MODERATE'), type(2, 'Marche lente', 1, 'LOW'), type(3, 'Course', 1, 'HIGH'), type(4, 'Tai-chi', 2, 'LOW')])),
       restrictions: vi.fn(() => of([{ id: 1, userId: '1', maxIntensity: 'LOW', origin: 'PROFESSIONAL', notes: "pas d'effort intense", excludedCategories: [{ id: 5, name: 'Aquatique' }] }])),
       sessions: vi.fn(() => of([])),
+      healthHistory: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -69,6 +70,24 @@ describe('ActivityDashboardFacade', () => {
 
     expect(d.ideas.map((i) => i.name)).toEqual(['Marche lente', 'Tai-chi']);
     expect(d.ideasSubtitle).toContain("pas d'effort intense");
+  });
+
+  it('tient compte des antecedents du dossier sante pour l effort et les conseils', async () => {
+    api['restrictions'] = vi.fn(() => of([]));
+    api['healthHistory'] = vi.fn(() => of(['Arthrose du genou', 'Diabète type 2']));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    expect(d.ideas.map((i) => i.name)).toEqual(['Marche lente', 'Tai-chi', 'Aquagym']);
+    expect(d.ideasSubtitle).toBe('Choisies selon vos antécédents.');
+    expect(d.healthAdvice.map((a) => a.condition)).toEqual(['Arthrose', 'Diabète']);
+  });
+
+  it('ignore un dossier sante indisponible', async () => {
+    api['healthHistory'] = vi.fn(() => throwError(() => new Error('503')));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    expect(d.failedParts).toEqual([]);
+    expect(d.healthAdvice).toEqual([]);
   });
 
   it('traduit une alerte de baisse de pas en message bienveillant', async () => {

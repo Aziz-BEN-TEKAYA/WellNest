@@ -105,6 +105,13 @@
     <section class="wn-section">
       <h2 class="title-tight">Idées d'activités pour vous</h2>
       <p class="wn-small wn-muted">{{ d.ideasSubtitle }}</p>
+      @if (d.healthAdvice.length) {
+        <ul class="health-advice" aria-label="Précautions selon vos antécédents">
+          @for (a of d.healthAdvice; track a.condition) {
+            <li class="wn-small"><wn-icon name="info" /> <span><strong>{{ a.condition }} :</strong> {{ a.advice }}</span></li>
+          }
+        </ul>
+      }
       @if (d.ideas.length) {
         <div class="wn-grid wn-grid--3">
           @for (idea of d.ideas; track idea.id) {

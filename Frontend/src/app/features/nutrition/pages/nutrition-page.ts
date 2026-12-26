@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signa
 import { Observable } from 'rxjs';
 import { Icon, Notice, PageHeader, ProgressBar } from '../../../shared/ui';
 import { allergensIn } from '../../../shared/utils/allergens';
+import { conditionRulesIn } from '../../../shared/utils/conditions';
 import {
   FOOD_CATALOG,
   PORTION_FACTOR,
@@ -123,6 +124,18 @@ export class NutritionPage {
     (this.day()?.suggestions.repas ?? []).filter((i) => !allergensIn(i.nom, this.allergies()).length),
   );
   protected readonly hiddenIdeas = computed(() => (this.day()?.suggestions.repas.length ?? 0) - this.safeIdeas().length);
+
+  // ---------- Antecedents du dossier sante (MS3) : plats a limiter, sans bloquer l'enregistrement ----------
+  /** « sucré », « salé »… pour un plat concerne par un antecedent (diabete, tension…). */
+  protected limitsOf(nom: string): string[] {
+    return conditionRulesIn(nom, this.day()?.antecedents ?? []).map((r) => r.meals!.why);
+  }
+  /** Plats choisis a limiter : « Miel (diabète : sucré) ». */
+  protected readonly pickedLimits = computed(() =>
+    this.picked()
+      .map((f) => ({ nom: f.nom, why: conditionRulesIn(f.nom, this.day()?.antecedents ?? []).map((r) => `${r.name.toLowerCase()} : ${r.meals!.why}`) }))
+      .filter((w) => w.why.length),
+  );
 
   constructor() {
     this.reload();

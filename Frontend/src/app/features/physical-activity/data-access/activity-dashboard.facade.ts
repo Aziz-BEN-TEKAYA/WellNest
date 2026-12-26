@@ -4,6 +4,7 @@ import { CurrentUserService } from '../../../core/services/current-user.service'
 import { BarDatum } from '../../../shared/ui';
 import { formatFrNumber } from '../../../shared/pipes/fr-number.pipe';
 import { addDays, parseIsoDate, relativeDay, shortWeekday, toIsoDate } from '../../../shared/utils/dates';
+import { conditionMaxIntensity, conditionsOf } from '../../../shared/utils/conditions';
 import { ActivityApiService } from './activity-api.service';
 import {
   ActivityGoal,
@@ -43,6 +44,8 @@ export interface ActivityDashboard {
   alert: { title: string; text: string } | null;
   ideas: ActivityIdea[];
   ideasSubtitle: string;
+  /** Precautions tirees des antecedents du dossier sante : « Arthrose » -> « Préférez les activités sans choc… ». */
+  healthAdvice: { condition: string; advice: string }[];
   recent: RecentActivity[];
   /** Parties qui n'ont pas pu etre chargees (service injoignable, erreur...) */
   failedParts: string[];
@@ -83,6 +86,8 @@ export class ActivityDashboardFacade {
       types: safe(this.api.suitableActivityTypes(), [] as ActivityType[], "les idées d'activités"),
       restrictions: safe(this.api.restrictions(userId), [] as ActivityRestriction[], 'les consignes'),
       sessions: safe(this.api.sessions(userId), [] as ActivitySession[], 'les dernières activités'),
+      // Dossier sante indisponible : les idees restent celles des consignes, sans message d'erreur.
+      history: this.api.healthHistory(userId).pipe(catchError(() => of([] as string[]))),
     }).pipe(map((data) => this.toDashboard(data, today, failed)));
   }
 
@@ -94,6 +99,7 @@ export class ActivityDashboardFacade {
       types: ActivityType[];
       restrictions: ActivityRestriction[];
       sessions: ActivitySession[];
+      history: string[];
     },
     today: Date,
     failedParts: string[],
@@ -130,7 +136,7 @@ export class ActivityDashboardFacade {
           : null,
       week,
       alert: this.toAlert(data.alerts[0]),
-      ...this.toIdeas(data.types, data.restrictions),
+      ...this.toIdeas(data.types, data.restrictions, data.history),
       recent: [...data.sessions]
         .sort((a, b) => b.startTime.localeCompare(a.startTime))
         .slice(0, 3)
@@ -168,9 +174,15 @@ export class ActivityDashboardFacade {
     }
   }
 
-  private toIdeas(types: ActivityType[], restrictions: ActivityRestriction[]): Pick<ActivityDashboard, 'ideas' | 'ideasSubtitle'> {
+  private toIdeas(
+    types: ActivityType[],
+    restrictions: ActivityRestriction[],
+    history: string[] = [],
+  ): Pick<ActivityDashboard, 'ideas' | 'ideasSubtitle' | 'healthAdvice'> {
     const excluded = new Set(restrictions.flatMap((r) => r.excludedCategories.map((c) => c.id)));
-    const maxLevels = restrictions.map((r) => r.maxIntensity).filter((m): m is IntensityLevel => !!m);
+    // Antecedents du dossier sante (cardiaque, arthrose…) : ils limitent l'effort comme une consigne.
+    const fromHistory = conditionMaxIntensity(history);
+    const maxLevels = [...restrictions.map((r) => r.maxIntensity), fromHistory].filter((m): m is IntensityLevel => !!m);
     const maxIndex = maxLevels.length ? Math.min(...maxLevels.map((m) => INTENSITY_ORDER.indexOf(m))) : 2;
 
     const ideas = types
@@ -185,10 +197,14 @@ export class ActivityDashboardFacade {
       }));
 
     const notes = restrictions.map((r) => r.notes).filter(Boolean);
-    const ideasSubtitle = restrictions.length
-      ? `Choisies selon vos consignes${notes.length ? ' : ' + notes.join(' ; ') : ''}.`
+    const basis = [restrictions.length ? 'vos consignes' : '', fromHistory ? 'vos antécédents' : ''].filter(Boolean).join(' et ');
+    const ideasSubtitle = basis
+      ? `Choisies selon ${basis}${notes.length ? ' : ' + notes.join(' ; ') : ''}.`
       : 'Activités adaptées aux seniors, à faire à votre rythme.';
-    return { ideas, ideasSubtitle };
+    const healthAdvice = conditionsOf(history)
+      .filter((r) => r.activity)
+      .map((r) => ({ condition: r.name, advice: r.activity!.advice }));
+    return { ideas, ideasSubtitle, healthAdvice };
   }
 }
 

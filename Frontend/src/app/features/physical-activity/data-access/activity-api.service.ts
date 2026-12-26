@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import {
   ActivityGoal,
@@ -24,7 +24,15 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ActivityApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${inject(APP_CONFIG).apiBaseUrl}/api/v1/activity`;
+  private readonly apiBaseUrl = inject(APP_CONFIG).apiBaseUrl;
+  private readonly baseUrl = `${this.apiBaseUrl}/api/v1/activity`;
+
+  /** Antecedents du dossier sante (Health Profile), un par ligne, pour adapter les idees d'activites. */
+  healthHistory(userId: string): Observable<string[]> {
+    return this.http
+      .get<{ antecedents: string | null }>(`${this.apiBaseUrl}/api/health/profiles/user/${userId}`)
+      .pipe(map((p) => (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean)));
+  }
 
   categories(): Observable<Category[]> {
     return this.http.get<Category[]>(`${this.baseUrl}/categories`);

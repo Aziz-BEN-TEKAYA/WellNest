@@ -29,3 +29,4 @@
 .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; }
 .remove { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .remove:hover { background: var(--wn-surface-alt); }
+.health-advice { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .4rem; li { display: flex; gap: .5rem; align-items: flex-start; } }

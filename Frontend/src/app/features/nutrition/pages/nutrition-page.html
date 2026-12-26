@@ -84,7 +84,7 @@
       @if (query().trim().length >= 2) {
         <div class="choices results" role="group" aria-label="Résultats de la recherche">
           @for (f of results(); track f.nom) {
-            <button type="button" class="choice choice--food" [class.choice--warn]="allergensOf(f.nom).length" (click)="add(f)"><wn-icon name="plus" /> {{ f.nom }}@if (allergensOf(f.nom).length) { <small>· {{ allergensOf(f.nom).join(', ') }}</small>}</button>
+            <button type="button" class="choice choice--food" [class.choice--warn]="allergensOf(f.nom).length" (click)="add(f)"><wn-icon name="plus" /> {{ f.nom }}@if (allergensOf(f.nom).length) { <small>· {{ allergensOf(f.nom).join(', ') }}</small>} @else if (limitsOf(f.nom).length) { <small>· à limiter ({{ limitsOf(f.nom).join(', ') }})</small>}</button>
           }
           @if (freeText(); as text) {
             <button type="button" class="choice" (click)="addFreeText()"><wn-icon name="plus" /> Ajouter « {{ text }} »</button>
@@ -96,7 +96,7 @@
         <p class="group-title">Vos plats habituels</p>
         <div class="choices">
           @for (f of usual(); track f.nom) {
-            <button type="button" class="choice choice--food" [class.choice--warn]="allergensOf(f.nom).length" (click)="add(f)"><wn-icon name="star" /> {{ f.nom }}@if (allergensOf(f.nom).length) { <small>· {{ allergensOf(f.nom).join(', ') }}</small>}</button>
+            <button type="button" class="choice choice--food" [class.choice--warn]="allergensOf(f.nom).length" (click)="add(f)"><wn-icon name="star" /> {{ f.nom }}@if (allergensOf(f.nom).length) { <small>· {{ allergensOf(f.nom).join(', ') }}</small>} @else if (limitsOf(f.nom).length) { <small>· à limiter ({{ limitsOf(f.nom).join(', ') }})</small>}</button>
           }
         </div>
       }
@@ -104,7 +104,7 @@
       <p class="group-title">Plats courants {{ momentPhrase[moment()] }}</p>
       <div class="choices">
         @for (f of shownFoods(); track f.nom) {
-          <button type="button" class="choice choice--food" [class.choice--warn]="allergensOf(f.nom).length" (click)="add(f)"><wn-icon name="plus" /> {{ f.nom }}@if (allergensOf(f.nom).length) { <small>· {{ allergensOf(f.nom).join(', ') }}</small>}</button>
+          <button type="button" class="choice choice--food" [class.choice--warn]="allergensOf(f.nom).length" (click)="add(f)"><wn-icon name="plus" /> {{ f.nom }}@if (allergensOf(f.nom).length) { <small>· {{ allergensOf(f.nom).join(', ') }}</small>} @else if (limitsOf(f.nom).length) { <small>· à limiter ({{ limitsOf(f.nom).join(', ') }})</small>}</button>
         }
         @if (hiddenFoods() > 0) {
           <button type="button" class="choice choice--more" (click)="showAllFoods.set(true)">Voir {{ hiddenFoods() }} autres plats</button>
@@ -147,6 +147,15 @@
           @if (confirmAllergy()) { Touchez encore le bouton pour enregistrer quand même. }
       </p>
     }
+    @if (pickedLimits().length) {
+      <p class="wn-small" role="status">
+        <strong>À limiter selon vos antécédents :</strong>
+        @for (w of pickedLimits(); track w.nom; let last = $last) {
+          {{ w.nom }} ({{ w.why.join(', ') }}){{ last ? '.' : ', ' }}
+        }
+        Vous pouvez l’enregistrer, c’est un simple rappel.
+      </p>
+    }
     @if (formError()) {
       <p class="form-error" role="alert">{{ formError() }}</p>
     }
@@ -171,7 +180,7 @@
       <ul class="ideas">
         @for (idee of safeIdeas(); track idee.nom) {
           <li class="idea">
-            <span>{{ labels[idee.type] }} : {{ idee.nom }}</span>
+            <span>{{ labels[idee.type] }} : {{ idee.nom }}@if (limitsOf(idee.nom).length) { <small class="wn-muted"> · à limiter ({{ limitsOf(idee.nom).join(', ') }})</small>}</span>
             <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="ateIdea(idee)"
                     [attr.aria-label]="'J’ai mangé ça : ' + idee.nom"><wn-icon name="check" /> J’ai mangé ça</button>
           </li>

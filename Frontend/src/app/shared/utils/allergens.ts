@@ -94,11 +94,11 @@ export function normalizeText(text: string): string {
 }
 
 /** Le texte contient le mot ou l'expression au debut d'un mot (« pain » dans « pain complet », pas dans « epinards »). */
-function hasWordStart(text: string, term: string): boolean {
+export function hasWordStart(text: string, term: string): boolean {
   return ` ${text}`.includes(` ${term}`);
 }
 
-function distance(a: string, b: string): number {
+export function distance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     let prev = row[0];

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, of } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 
@@ -35,6 +35,8 @@ export interface NutritionDay {
   goals: Goal[];
   preferences: { id: string; libelle: string; important: boolean }[];
   suggestions: { allergiesVerifiees: boolean; allergies: string[]; repas: { nom: string; type: MealType }[] };
+  /** Antecedents du dossier sante (MS3), un par ligne ; vide si le dossier est indisponible. */
+  antecedents: string[];
 }
 
 /** Donnees « Repas et eau » servies par MS1 (/api/nutrition). */
@@ -42,7 +44,8 @@ export interface NutritionDay {
 export class NutritionDataService {
   private readonly http = inject(HttpClient);
   private readonly user = inject(CurrentUserService);
-  private readonly baseUrl = `${inject(APP_CONFIG).apiBaseUrl}/api/nutrition`;
+  private readonly apiBaseUrl = inject(APP_CONFIG).apiBaseUrl;
+  private readonly baseUrl = `${this.apiBaseUrl}/api/nutrition`;
 
   load(): Observable<NutritionDay> {
     const userId = this.user.userId();
@@ -54,6 +57,10 @@ export class NutritionDataService {
       goals: this.http.get<NutritionDay['goals']>(`${this.baseUrl}/goals`, { params: { userId } }),
       preferences: this.http.get<NutritionDay['preferences']>(`${this.baseUrl}/preferences`, { params: { userId } }),
       suggestions: this.http.get<NutritionDay['suggestions']>(`${this.baseUrl}/meal-suggestions`, { params: { userId } }),
+      antecedents: this.http.get<{ antecedents: string | null }>(`${this.apiBaseUrl}/api/health/profiles/user/${userId}`).pipe(
+        map((p) => (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean)),
+        catchError(() => of<string[]>([])),
+      ),
     });
   }
 
