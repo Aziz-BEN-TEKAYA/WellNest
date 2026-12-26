@@ -90,6 +90,39 @@ describe('DailyReportPage', () => {
     expect(lu).toContain(REPORT.limitsNote);
   });
 
+  it("montre ce que l'IA a calcule : courbe, journee inhabituelle et comparaison au profil", async () => {
+    http.expectOne(URL).flush(REPORT);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const y = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+    http.expectOne('/api/v1/ai/users/u1/history').flush([
+      {
+        metric: 'daily_steps', label: 'nombre de pas', domain: 'ACTIVITY', better: 'up',
+        points: [{ date: '2026-12-01', value: 5000, display: '5 000 pas' }, { date: y, value: 3000, display: '3 000 pas' }],
+        baseline: 5000, baselineDisplay: '5 000 pas',
+        forecast: [{ date: y, value: 3000, display: '3 000 pas' }, { date: '2027-01-01', value: 2500, display: '2 500 pas' }],
+        trend: 'DOWN',
+      },
+    ]);
+    http.expectOne((r) => r.url === '/api/v1/ai/users/u1/anomalies').flush([
+      { date: y, score: -0.2, isAnomaly: true, signals: ['daily_steps'], explanation: 'Vous avez beaucoup moins marché.' },
+    ]);
+    http.expectOne('/api/v1/ai/users/u1/cluster').flush({
+      clusterId: 1, label: 'Profil : nombre de pas en dessous de la moyenne du groupe', peerCount: 5,
+      peers: [{ metric: 'daily_steps', label: 'nombre de pas', mine: 3000, group: 6000, mineDisplay: '3 000 pas', groupDisplay: '6 000 pas' }],
+    });
+    await fixture.whenStable();
+    expect(text()).toContain('Vos habitudes : 5 000 pas');
+    expect(text()).toContain('Dans 7 jours : ≈ 2 500 pas');
+    expect(text()).toContain('tendance à la baisse');
+    expect(text()).toContain('1 journée ne ressemblait pas');
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.cell--unusual')?.click();
+    await fixture.whenStable();
+    expect(text()).toContain('Vous avez beaucoup moins marché.');
+    expect(text()).toContain('Comparé à 5 personnes');
+    expect(text()).toContain('Groupe : 6 000 pas');
+  });
+
   it('Imprimer ouvre l impression du navigateur', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     http.expectOne(URL).flush(REPORT);

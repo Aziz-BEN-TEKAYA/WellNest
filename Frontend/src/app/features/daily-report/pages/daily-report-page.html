@@ -64,6 +64,100 @@
     </section>
   }
 
+  @if (insights(); as ins) {
+    @if (curve(); as c) {
+      <section class="wn-card insight" aria-labelledby="curves-title">
+        <h2 id="curves-title"><wn-icon name="star" /> Vos habitudes en courbes</h2>
+        <p class="wn-muted wn-small">Les 4 dernières semaines, comparées à vos habitudes, et ce que l'IA prévoit pour les 7 prochains jours.</p>
+        <div class="chips no-print" role="group" aria-label="Choisir une habitude">
+          @for (k of ins.curves; track k.metric) {
+            <button type="button" class="chip" [attr.aria-pressed]="k.metric === c.metric" (click)="selectedMetric.set(k.metric)">
+              {{ capitalizeLabel(k.label) }}
+            </button>
+          }
+        </div>
+        <wn-habit-chart [curve]="c" [unusualDates]="unusualDates()" />
+        <ul class="legend" aria-label="Légende">
+          <li><span class="key key--line"></span> Ces 4 semaines</li>
+          <li><span class="key key--baseline"></span> Vos habitudes</li>
+          @if (c.forecast.length) { <li><span class="key key--forecast"></span> Prévision à 7 jours</li> }
+          @if (unusualCount()) { <li><span class="key key--unusual"></span> Journée inhabituelle</li> }
+        </ul>
+        @if (c.trend === 'UP' || c.trend === 'DOWN') {
+          <p class="trend">
+            <wn-icon name="info" />
+            {{ capitalizeLabel(c.label) }} : tendance {{ c.trend === 'UP' ? 'à la hausse' : 'à la baisse' }} depuis 4 semaines.
+          </p>
+        }
+      </section>
+    }
+
+    <section class="wn-card insight" aria-labelledby="days-title">
+      <h2 id="days-title"><wn-icon name="calendar" /> Vos journées inhabituelles</h2>
+      <p class="wn-muted wn-small">
+        @if (unusualCount() === 0) {
+          Aucune journée ne s'est écartée de vos habitudes ces 4 dernières semaines.
+        } @else {
+          {{ unusualCount() }} {{ unusualCount() > 1 ? 'journées ne ressemblaient' : 'journée ne ressemblait' }} pas à vos habitudes ces 4 dernières semaines.
+          Touchez-en une pour savoir pourquoi.
+        }
+      </p>
+      <ol class="month" aria-label="Les 28 derniers jours">
+        @for (d of days(); track d.date) {
+          <li>
+            @if (d.unusual) {
+              <button type="button" class="cell cell--unusual" [attr.aria-pressed]="selectedDay() === d.date"
+                      [attr.aria-label]="d.weekday + ' : journée inhabituelle'" (click)="toggleDay(d.date)">
+                <span>{{ d.day }}</span><wn-icon name="info" />
+              </button>
+            } @else {
+              <span class="cell" [attr.aria-label]="d.weekday + ' : journée habituelle'">{{ d.day }}</span>
+            }
+          </li>
+        }
+      </ol>
+      @if (dayDetail(); as dd) {
+        <div class="day-detail" role="status">
+          <strong>{{ capitalizeLabel(dd.weekday) }}</strong>
+          <p>{{ dd.unusual?.explanation }}</p>
+        </div>
+      }
+    </section>
+
+    @if (ins.profile; as p) {
+      <section class="wn-card insight" aria-labelledby="profile-title">
+        <h2 id="profile-title"><wn-icon name="users" /> Votre profil</h2>
+        @if (p.clusterId === null) {
+          <p class="wn-muted">{{ p.label }}</p>
+        } @else {
+          <p class="profile-label">{{ p.label }}</p>
+          @if (peers().length) {
+            <p class="wn-muted wn-small">
+              Comparé à {{ p.peerCount }} personnes au rythme de vie proche du vôtre (moyenne du groupe, aucune donnée personnelle).
+            </p>
+            <ul class="legend" aria-label="Légende">
+              <li><span class="key key--me"></span> Vous</li>
+              <li><span class="key key--group"></span> Personnes au rythme proche</li>
+            </ul>
+            <ul class="peers">
+              @for (r of peers(); track r.metric) {
+                <li>
+                  <h3>{{ capitalizeLabel(r.label) }}</h3>
+                  <div class="pair">
+                    <span class="bar bar--me" [style.width.%]="r.minePct * 0.6"></span><span class="val">Vous : {{ r.mineDisplay }}</span>
+                  </div>
+                  <div class="pair">
+                    <span class="bar bar--group" [style.width.%]="r.groupPct * 0.6"></span><span class="val">Groupe : {{ r.groupDisplay }}</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+    }
+  }
+
   <p class="footer wn-small wn-muted">
     @if (r.simulated) {
       <wn-simulated-badge />

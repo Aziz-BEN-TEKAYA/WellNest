@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from app import collector as module
 from app import config, demo, events, main, security
 from app.models import AiRecord
+from app.pipeline import analyse
 
 API = "/api/v1/ai"
 
@@ -98,6 +99,26 @@ def test_les_vraies_donnees_remplacent_la_demo(client, services, database):
         assert session.scalar(select(func.count(AiRecord.id))) == 40
 
 
+def test_courbes_et_comparaison_au_profil(client, database):
+    with database() as session:
+        demo.seed(session)
+        session.commit()
+        analyse(session)
+    curves = {c["metric"]: c for c in client.get(f"{API}/users/{demo.FATIMA}/history").json()}
+    steps = curves["daily_steps"]
+    assert len(steps["points"]) == 28 and steps["points"][-1]["date"] == str(config.today() - timedelta(days=1))
+    assert steps["baseline"] > 0 and steps["baselineDisplay"].endswith("pas")
+    if steps["forecast"]:
+        assert steps["forecast"][1]["date"] == str(config.today() + timedelta(days=6))
+    assert len(client.get(f"{API}/users/{demo.FATIMA}/history?days=7").json()[0]["points"]) == 7
+    assert client.get(f"{API}/users/inconnu/history").json() == []
+
+    profile = client.get(f"{API}/users/{demo.FATIMA}/cluster").json()
+    assert profile["clusterId"] is not None and profile["peerCount"] >= 2
+    metrics = {p["metric"] for p in profile["peers"]}
+    assert "daily_steps" in metrics and "WEIGHT" not in metrics  # la sante n'est pas comparee
+
+
 def test_codes_d_erreur(client):
     assert client.get(f"{API}/sync/99").status_code == 404
     assert client.get(f"{API}/users/inconnu/daily-report").status_code == 404
@@ -111,7 +132,7 @@ def test_codes_d_erreur(client):
 
 def test_documentation_et_sante_aux_memes_adresses_que_spring(client):
     paths = client.get("/v3/api-docs").json()["paths"]
-    assert sum(len(methods) for methods in paths.values()) == 10
+    assert sum(len(methods) for methods in paths.values()) == 11
     assert client.get("/actuator/health").json() == {"status": "UP"}
 
 

@@ -16,11 +16,13 @@ MIN_RECENT_DAYS = 3
 IGNORED_QUALITY = {"MISSING", "INVALID", "SUSPECT", "ERROR"}
 
 
-def load_daily(session: Session, today: date) -> dict[str, pd.DataFrame]:
+def load_daily(session: Session, today: date, user_id: str | None = None) -> dict[str, pd.DataFrame]:
     """{userId: tableau jours x metriques}. Un jour sans donnee reste vide (NaN), jamais 0."""
-    rows = session.execute(
-        select(AiRecord.user_id, AiRecord.timestamp, AiRecord.metric, AiRecord.value, AiRecord.quality)
-        .where(AiRecord.metric.in_(METRICS))).all()
+    query = (select(AiRecord.user_id, AiRecord.timestamp, AiRecord.metric, AiRecord.value, AiRecord.quality)
+             .where(AiRecord.metric.in_(METRICS)))
+    if user_id is not None:
+        query = query.where(AiRecord.user_id == user_id)
+    rows = session.execute(query).all()
     if not rows:
         return {}
     frame = pd.DataFrame(rows, columns=["user", "timestamp", "metric", "value", "quality"])

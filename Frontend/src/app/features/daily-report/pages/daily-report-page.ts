@@ -4,7 +4,8 @@ import { CurrentUserService } from '../../../core/services/current-user.service'
 import { SpeechService } from '../../../core/services/speech.service';
 import { Icon, Notice, PageHeader, SimulatedBadge } from '../../../shared/ui';
 import { fullDate } from '../../../shared/utils/dates';
-import { DailyReport, DailyReportDataService } from '../data-access/daily-report.data';
+import { DailyReport, DailyReportDataService, Insights, calendar } from '../data-access/daily-report.data';
+import { HabitChart } from '../ui/habit-chart';
 
 type State =
   | { status: 'loading' }
@@ -12,10 +13,14 @@ type State =
   | { status: 'empty' }
   | { status: 'ready'; report: DailyReport };
 
-/** Maquette 14 : « Mon rapport du jour » (genere par l'AI Engine). */
+/**
+ * Maquette 14 : « Mon rapport du jour » (genere par l'AI Engine), avec ce que l'IA a calcule :
+ * courbes et prevision (regression lineaire), journees inhabituelles (Isolation Forest),
+ * profil et comparaison a des personnes au rythme proche (K-Means).
+ */
 @Component({
   selector: 'wn-daily-report-page',
-  imports: [PageHeader, SimulatedBadge, Notice, Icon],
+  imports: [PageHeader, SimulatedBadge, Notice, Icon, HabitChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './daily-report-page.html',
   styleUrl: './daily-report-page.scss',
@@ -30,6 +35,26 @@ export class DailyReportPage implements OnDestroy {
     const state = this.state();
     return state.status === 'ready' ? state.report : null;
   });
+  protected readonly insights = signal<Insights | null>(null);
+  protected readonly selectedMetric = signal<string | null>(null);
+  protected readonly selectedDay = signal<string | null>(null);
+
+  protected readonly curve = computed(() => {
+    const curves = this.insights()?.curves ?? [];
+    return curves.find((c) => c.metric === this.selectedMetric()) ?? curves[0] ?? null;
+  });
+  protected readonly unusualDates = computed(() => (this.insights()?.unusualDays ?? []).map((u) => u.date));
+  protected readonly days = computed(() => calendar(this.insights()?.unusualDays ?? [], new Date()));
+  protected readonly unusualCount = computed(() => this.days().filter((d) => d.unusual).length);
+  protected readonly dayDetail = computed(() => this.days().find((d) => d.date === this.selectedDay()) ?? null);
+  /** Echelle commune a chaque paire « vous / votre groupe » : la plus grande des deux valeurs fait toute la ligne. */
+  protected readonly peers = computed(() =>
+    (this.insights()?.profile?.peers ?? []).map((p) => {
+      const max = Math.max(p.mine, p.group, 1e-6);
+      return { ...p, minePct: (p.mine / max) * 100, groupPct: (p.group / max) * 100 };
+    }),
+  );
+
   protected readonly date = capitalize(fullDate(new Date()));
   protected readonly intro = `Bonjour ${inject(CurrentUserService).firstName()}. Voici, en quelques mots, comment se sont passés vos derniers jours par rapport à vos habitudes.`;
 
@@ -57,6 +82,14 @@ export class DailyReportPage implements OnDestroy {
     window.print();
   }
 
+  protected capitalizeLabel(text: string): string {
+    return capitalize(text);
+  }
+
+  protected toggleDay(date: string): void {
+    this.selectedDay.set(this.selectedDay() === date ? null : date);
+  }
+
   ngOnDestroy(): void {
     this.speech.stop();
   }
@@ -70,6 +103,10 @@ export class DailyReportPage implements OnDestroy {
         next: (report) => this.state.set(report ? { status: 'ready', report } : { status: 'empty' }),
         error: () => this.state.set({ status: 'error' }),
       });
+    this.data
+      .insights()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((i) => this.insights.set(i));
   }
 }
 

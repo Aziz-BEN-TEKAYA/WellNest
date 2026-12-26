@@ -1,6 +1,7 @@
-"""Les 10 endpoints REST de l'AI Engine (base /api/v1/ai)."""
-from datetime import date, datetime
+﻿"""Les 11 endpoints REST de l'AI Engine (base /api/v1/ai)."""
+from datetime import date, datetime, timedelta
 
+import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -8,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config
+from .analysis import series
 from .catalog import METRICS
 from .collector import collector
 from .db import get_session
@@ -53,10 +55,41 @@ class AnomalyDto(Dto):
     explanation: str
 
 
+class PeerDto(Dto):
+    """Une habitude du senior comparee a celle des personnes du meme profil (K-Means)."""
+    metric: str
+    label: str
+    mine: float
+    group: float
+    mine_display: str
+    group_display: str
+
+
 class ClusterDto(Dto):
     cluster_id: int | None
     label: str
     computed_at: datetime | None
+    peer_count: int = 0
+    peers: list[PeerDto] = []
+
+
+class PointDto(Dto):
+    date: date
+    value: float | None
+    display: str | None
+
+
+class HistoryDto(Dto):
+    """Courbe d'une metrique : les jours connus, la reference (habitudes) et la prevision a 7 jours."""
+    metric: str
+    label: str
+    domain: Domain
+    better: str | None
+    points: list[PointDto]
+    baseline: float | None
+    baseline_display: str | None
+    forecast: list[PointDto]
+    trend: TrendDirection | None
 
 
 class TrendDto(Dto):
@@ -146,8 +179,73 @@ def anomalies(user_id: str = Depends(require_access), from_: date | None = Query
 @router.get("/users/{user_id}/cluster", response_model=ClusterDto, tags=["2. Analyse des habitudes"],
             summary="Profil de comportement (K-Means)")
 def cluster(user_id: str = Depends(require_access), session: Session = Depends(get_session)):
-    return session.get(ClusterAssignment, user_id) or ClusterDto(
-        cluster_id=None, label="Pas encore assez de données pour établir un profil", computed_at=None)
+    """Avec la comparaison aux autres seniors du meme profil : moyenne de leurs habitudes, jamais leurs donnees."""
+    mine = session.get(ClusterAssignment, user_id)
+    if mine is None:
+        return ClusterDto(cluster_id=None, label="Pas encore assez de données pour établir un profil",
+                          computed_at=None)
+    others = session.scalars(select(ClusterAssignment.user_id).where(
+        ClusterAssignment.cluster_id == mine.cluster_id, ClusterAssignment.user_id != user_id)).all()
+    return ClusterDto(cluster_id=mine.cluster_id, label=mine.label, computed_at=mine.computed_at,
+                      peer_count=len(others), peers=_peers(session, user_id, others))
+
+
+MIN_PEERS = 2  # en dessous, la moyenne du groupe trahirait les habitudes d'une seule personne
+
+
+def _peers(session: Session, user_id: str, others: list[str]) -> list[PeerDto]:
+    if len(others) < MIN_PEERS:
+        return []
+    rows = session.scalars(select(UserBaseline).where(UserBaseline.user_id.in_([user_id, *others]))).all()
+    own = {r.metric: r.mean for r in rows if r.user_id == user_id}
+    result = []
+    for key, value in own.items():
+        metric = METRICS[key]
+        group = [r.mean for r in rows if r.metric == key and r.user_id != user_id]
+        if metric.better is None or len(group) < MIN_PEERS:
+            continue  # la sante (poids, tension) n'est pas un comportement a comparer
+        average = sum(group) / len(group)
+        result.append(PeerDto(metric=key, label=metric.label, mine=round(value, 2), group=round(average, 2),
+                              mine_display=metric.format(value), group_display=metric.format(average)))
+    return result
+
+
+@router.get("/users/{user_id}/history", response_model=list[HistoryDto], tags=["2. Analyse des habitudes"],
+            summary="Courbes des derniers jours, avec la référence et la prévision à 7 jours")
+def history(user_id: str = Depends(require_access), days: int = Query(28, ge=7, le=90),
+            session: Session = Depends(get_session)):
+    tables = series.load_daily(session, config.today(), user_id)
+    table = tables.get(user_id)
+    if table is None:
+        return []
+    baselines = {r.metric: r.mean for r in session.scalars(
+        select(UserBaseline).where(UserBaseline.user_id == user_id))}
+    forecasts = {r.metric: r for r in session.scalars(
+        select(TrendForecast).where(TrendForecast.user_id == user_id))}
+    window = table.tail(days)
+    last_day = window.index[-1].date()
+    result = []
+    for key in window.columns:
+        metric, column = METRICS[key], window[key]
+        if column.notna().sum() < 2:
+            continue
+        points = [PointDto(date=day.date(), value=None if pd.isna(v) else round(float(v), 2),
+                           display=None if pd.isna(v) else metric.format(float(v))) for day, v in column.items()]
+        trend_row = forecasts.get(key)
+        forecast = []
+        if trend_row is not None:
+            forecast = [PointDto(date=last_day, value=round(trend_row.current_value, 2),
+                                 display=metric.format(trend_row.current_value)),
+                        PointDto(date=last_day + timedelta(days=trend_row.horizon_days),
+                                 value=round(trend_row.predicted_value, 2),
+                                 display=metric.format(trend_row.predicted_value))]
+        base = baselines.get(key)
+        result.append(HistoryDto(
+            metric=key, label=metric.label, domain=metric.domain, better=metric.better, points=points,
+            baseline=None if base is None else round(base, 2),
+            baseline_display=None if base is None else metric.format(base),
+            forecast=forecast, trend=None if trend_row is None else trend_row.trend))
+    return result
 
 
 # ---------- 3. Tendances et conseils ----------
