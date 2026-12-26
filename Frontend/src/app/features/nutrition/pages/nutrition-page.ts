@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Icon, Notice, PageHeader, ProgressBar } from '../../../shared/ui';
+import { allergensIn } from '../../../shared/utils/allergens';
 import {
   FOOD_CATALOG,
   PORTION_FACTOR,
@@ -100,6 +101,29 @@ export class NutritionPage {
   protected readonly preview = computed(() => mealName(this.picked()));
   protected readonly hasEstimatedFood = computed(() => this.picked().some((f) => f.estimated));
 
+  // ---------- Allergies du dossier sante (MS3, renvoyees par MS1 avec les idees de repas) ----------
+  /** Allergies declarees ; vide si le profil sante n'a pas pu etre verifie. */
+  protected readonly allergies = computed(() => {
+    const s = this.day()?.suggestions;
+    return s?.allergiesVerifiees ? s.allergies : [];
+  });
+  protected allergensOf(nom: string): string[] {
+    return allergensIn(nom, this.allergies());
+  }
+  /** Plats choisis qui contiennent une allergie declaree : « Yaourt nature (Lactose) ». */
+  protected readonly pickedWarnings = computed(() =>
+    this.picked()
+      .map((f) => ({ nom: f.nom, allergens: allergensIn(f.nom, this.allergies()) }))
+      .filter((w) => w.allergens.length),
+  );
+  /** Premier clic sur « Ajouter » avec un plat a risque : on demande confirmation. */
+  protected readonly confirmAllergy = signal(false);
+  /** Idees de repas sans les allergies reconnues (MS1 ne repere que le nom exact). */
+  protected readonly safeIdeas = computed(() =>
+    (this.day()?.suggestions.repas ?? []).filter((i) => !allergensIn(i.nom, this.allergies()).length),
+  );
+  protected readonly hiddenIdeas = computed(() => (this.day()?.suggestions.repas.length ?? 0) - this.safeIdeas().length);
+
   constructor() {
     this.reload();
   }
@@ -116,6 +140,7 @@ export class NutritionPage {
   protected add(food: { nom: string }): void {
     if (this.pickedKeys().has(normalize(food.nom))) return;
     this.picked.update((list) => [...list, pick(food.nom, this.moment())]);
+    this.confirmAllergy.set(false);
     this.clearSearch();
     this.formError.set(null);
   }
@@ -136,6 +161,7 @@ export class NutritionPage {
 
   protected unpick(food: PickedFood): void {
     this.picked.update((list) => list.filter((f) => f !== food));
+    this.confirmAllergy.set(false);
   }
 
   protected saveMeal(): void {
@@ -147,6 +173,10 @@ export class NutritionPage {
     const exact = Number(this.exactCalories().replace(',', '.'));
     if (this.showDetails() && this.exactCalories().trim() && !(exact > 0)) {
       this.formError.set('Les calories exactes doivent être un nombre supérieur à zéro, ou laissez le champ vide.');
+      return;
+    }
+    if (this.pickedWarnings().length && !this.confirmAllergy()) {
+      this.confirmAllergy.set(true);
       return;
     }
     this.formError.set(null);
@@ -197,6 +227,7 @@ export class NutritionPage {
     this.exactCalories.set('');
     this.showDetails.set(false);
     this.showAllFoods.set(false);
+    this.confirmAllergy.set(false);
     this.formError.set(null);
     this.moment.set(momentAt(new Date()));
   }

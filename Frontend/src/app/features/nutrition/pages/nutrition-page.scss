@@ -114,7 +114,6 @@ form.wn-card { display: block; }
   &[aria-pressed='true'] { background: var(--wn-primary); border-color: var(--wn-primary); color: var(--wn-on-primary); }
 }
 .choice:focus-visible, .unpick:focus-visible, .search:focus-within { outline: 3px solid var(--wn-focus); }
-.choice--free { border-style: dashed; }
 .choice--more { background: var(--wn-primary-soft); }
 .group-title { font-size: .9rem; font-weight: 800; color: var(--wn-text-muted); }
 .picked, .picked li { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .3rem .3rem .9rem; border-radius: 999px; background: var(--wn-primary-soft); font-weight: 700; }
@@ -128,3 +127,4 @@ form.wn-card { display: block; }
 .details-toggle { justify-self: start; display: inline-flex; align-items: center; gap: .3rem; border: 0; background: none; color: var(--wn-primary-strong); }
 .ideas { list-style: none; margin: 0; padding: 0; }
 .idea { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.choice--warn, .warn { background: var(--wn-warning-bg); }

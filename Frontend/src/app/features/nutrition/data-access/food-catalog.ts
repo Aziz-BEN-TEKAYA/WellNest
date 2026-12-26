@@ -1,3 +1,4 @@
+import { normalizeText } from '../../../shared/utils/allergens';
 import type { MealType } from './nutrition.data';
 
 /** Plat ou aliment courant : calories pour une portion normale (estimation, pas une mesure). */
@@ -146,16 +147,7 @@ export const FOOD_CATALOG: Food[] = [
 ];
 
 /** Minuscules sans accents ni ponctuation : « Œuf dur » et « oeuf dur » se retrouvent. */
-export function normalize(text: string): string {
-  return text
-    .toLocaleLowerCase('fr')
-    .replace(/œ/g, 'oe')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9 ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export const normalize = normalizeText;
 
 const BY_NAME = new Map(FOOD_CATALOG.map((f) => [normalize(f.nom), f]));
 
