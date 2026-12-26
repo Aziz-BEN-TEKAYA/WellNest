@@ -27,6 +27,9 @@ import tn.esprit.ms6.service.ProductService;
 import java.math.BigDecimal;
 import java.util.List;
 
+import tn.esprit.ms6.dto.CompatibleProductsResponse;
+import tn.esprit.ms6.service.CompatibleProductService;
+
 @RestController
 @RequestMapping("/api/v1/store/products")
 @RequiredArgsConstructor
@@ -34,6 +37,7 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final CompatibleProductService compatibleProductService;
 
     @PostMapping
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
@@ -53,6 +57,12 @@ public class ProductController {
             @RequestParam(required = false) ProductSort sort) {
         return productService.findAll(categoryId, minPrice, maxPrice, available,
                 usageDuration, obstacle, need, keyword, sort);
+    }
+
+    /** S3 : catalogue compatible avec le poids du senior (donnée de MS3). */
+    @GetMapping("/compatible")
+    public CompatibleProductsResponse findCompatible(@RequestParam String userId) {
+        return compatibleProductService.findCompatible(userId);
     }
 
     @GetMapping("/{id}")

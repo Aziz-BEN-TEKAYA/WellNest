@@ -28,6 +28,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
+import tn.esprit.ms6.event.OrderPlacedEvent;
+
 @Service
 @RequiredArgsConstructor
 public class OrderService {
@@ -50,6 +53,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CartService cartService;
     private final OrderMapper orderMapper;
+    private final ApplicationEventPublisher events;
 
     /** Une « photo » d'une ligne : des valeurs simples, qui restent valables même si la session est vidée. */
     private record Line(Long productId, String productName, BigDecimal unitPrice, int quantity) {
@@ -218,6 +222,21 @@ public class OrderService {
         order.setStatus(OrderStatus.PAID);
         order.setTrackingNumber(generateTrackingNumber());
         order.setEstimatedDeliveryDate(LocalDateTime.now().plusDays(ESTIMATED_DAYS));
+
+        // A4 : annoncer la commande confirmée (envoyée sur Kafka seulement après le commit)
+        List<OrderPlacedEvent.Item> items = order.getItems().stream()
+                .map(i -> new OrderPlacedEvent.Item(
+                        i.getProduct().getId(),
+                        i.getProduct().getName(),
+                        i.getQuantity(),
+                        i.getProduct().isInstallationRequired()))
+                .toList();
+        // Pas de bénéficiaire précisé : la commande est pour l'acheteur lui-même
+        String beneficiary = order.getBeneficiaryUserId() != null
+                ? order.getBeneficiaryUserId() : order.getBuyerUserId();
+        events.publishEvent(OrderPlacedEvent.of(
+                order.getId(), order.getBuyerUserId(), beneficiary,
+                order.getTotalAmount(), items));
     }
 
     /** Appelée par PaymentService quand le paiement échoue : statut final et stock rendu. */
