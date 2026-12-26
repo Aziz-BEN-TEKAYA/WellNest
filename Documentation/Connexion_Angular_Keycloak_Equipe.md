@@ -142,7 +142,7 @@ Mots de passe : dans `infra/keycloak/realm-wellnest.json` (champ `credentials` d
 ### Mohamed Aziz — MS4 Sleep & Wellness (`/api/v1/sleep-wellness`)
 - MS4 lit l'en-tête `X-User-Id`. Frontend (`features/sleep-wellness/`) : appels relatifs `/api/v1/sleep-wellness/...` en envoyant `X-User-Id: this.user.userId()`.
   - Sécurité désactivée (par défaut) : la Gateway transmet votre en-tête tel quel.
-  - Sécurité activée : la Gateway **supprime** l'en-tête venant du navigateur et le **remplace** par le `sub` du token (même valeur pour un utilisateur honnête, impossible à falsifier). Rien à changer dans MS4.
+  - Sécurité activée : pour un senior, la Gateway **remplace** l'en-tête par le `sub` du token (impossible à falsifier) ; pour un aidant, un spécialiste ou un admin, elle garde le senior demandé. MS4 revérifie de son côté (`config/UserAccessInterceptor.java`) : 401 sans token, 403 si un senior demande les données d'un autre ✅ fait.
 - Backend : `Keycloak_Guide_equipe.md` §5.
 
 ### Hiba — MS5 Caregiver & Social (`/api/ms5`, `/api/contacts`, `/api/visits`…)

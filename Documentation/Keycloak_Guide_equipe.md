@@ -8,7 +8,7 @@
 | Fatma | MS1 Nutrition | §5 (sécuriser MS1) |
 | Aziz B. T. | MS2 Physical Activity | ✅ fait (exemple complet à copier) |
 | Jihen | MS3 Health Profile | §5 |
-| Mohamed Aziz | MS4 Sleep & Wellness | §5 + lire `X-User-Id` envoyé par la Gateway (§4) |
+| Mohamed Aziz | MS4 Sleep & Wellness | ✅ fait (JWT + contrôle de `X-User-Id`, `config/UserAccessInterceptor.java`) |
 | Hiba | MS5 Caregiver & Social | §6 (une ligne à changer) |
 | Molka | MS6 Equipment Store | §5 |
 
@@ -200,7 +200,7 @@ public class SecurityConfig {
 ### d) Savoir qui appelle
 
 - Dans un contrôleur : `@AuthenticationPrincipal Jwt jwt` puis `jwt.getSubject()` = le `userId`.
-- Ou l'en-tête `X-User-Id` posé par la Gateway (MS4 l'utilise déjà : il n'a rien à changer, la valeur est maintenant fiable).
+- Ou l'en-tête `X-User-Id` posé par la Gateway : le `sub` pour un senior, le senior demandé pour un aidant, un spécialiste ou un admin. MS4 l'utilise et le revérifie avec le token.
 - Règle conseillée : un `RETIREE` n'accède qu'à **ses** données (`userId == sub`), sinon **403**. Exemple dans MS2 : `security/CurrentUser.java` + `security/UserOwnershipGuard.java`.
 
 ### e) Appels Feign vers un autre microservice

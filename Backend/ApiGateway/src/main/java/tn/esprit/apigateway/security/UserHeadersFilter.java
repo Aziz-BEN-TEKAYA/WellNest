@@ -10,17 +10,20 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Identite de l'utilisateur transmise aux microservices, a partir du JWT verifie par la Gateway :
- *   X-User-Id    = sub du token (identifiant Keycloak, meme valeur que le userId des microservices)
+ *   X-User-Id    = sub du token (identifiant Keycloak, meme valeur que le userId des microservices) ;
+ *                  pour un aidant, un specialiste ou un admin, le senior qu'il demande (X-User-Id envoye
+ *                  par le frontend) est conserve : il consulte les donnees de ce senior (MS4 reverifie)
  *   X-User-Roles = roles du realm (RETIREE, CAREGIVER, SPECIALIST, ADMIN), separes par des virgules
  *
  * Securite : quand la securite est active, les en-tetes X-User-* envoyes par le client sont SUPPRIMES
- * avant d'etre remplaces : personne ne peut se faire passer pour un autre senior en ecrivant l'en-tete.
+ * avant d'etre remplaces : un senior ne peut pas se faire passer pour un autre en ecrivant l'en-tete.
  * Le JWT (Authorization: Bearer ...) est aussi transmis tel quel aux microservices.
  */
 @Component
@@ -29,6 +32,8 @@ public class UserHeadersFilter implements GlobalFilter, Ordered {
     public static final String USER_ID = "X-User-Id";
     public static final String USER_ROLES = "X-User-Roles";
     private static final List<String> WELLNEST_ROLES = List.of("RETIREE", "CAREGIVER", "SPECIALIST", "ADMIN");
+    /** Roles qui agissent pour un senior : leur X-User-Id demande est conserve. */
+    private static final List<String> SUPPORT_ROLES = List.of("CAREGIVER", "SPECIALIST", "ADMIN");
 
     private final boolean enabled;
 
@@ -45,7 +50,10 @@ public class UserHeadersFilter implements GlobalFilter, Ordered {
                 .map(context -> context.getAuthentication())
                 .filter(JwtAuthenticationToken.class::isInstance)
                 .cast(JwtAuthenticationToken.class)
-                .map(auth -> withUser(exchange, auth.getToken().getSubject(), roles(auth.getToken().getClaimAsMap("realm_access"))))
+                .map(auth -> {
+                    String roles = roles(auth.getToken().getClaimAsMap("realm_access"));
+                    return withUser(exchange, targetUser(exchange, auth.getToken().getSubject(), roles), roles);
+                })
                 .defaultIfEmpty(withUser(exchange, null, null))
                 .flatMap(chain::filter);
     }
@@ -59,6 +67,13 @@ public class UserHeadersFilter implements GlobalFilter, Ordered {
                 headers.set(USER_ROLES, roles);
             }
         })).build();
+    }
+
+    /** Le sub du token, sauf pour un aidant, specialiste ou admin qui demande un senior precis. */
+    static String targetUser(ServerWebExchange exchange, String subject, String roles) {
+        String requested = exchange.getRequest().getHeaders().getFirst(USER_ID);
+        boolean support = Arrays.stream(roles.split(",")).anyMatch(SUPPORT_ROLES::contains);
+        return support && requested != null && !requested.isBlank() ? requested : subject;
     }
 
     private static String roles(Map<String, Object> realmAccess) {

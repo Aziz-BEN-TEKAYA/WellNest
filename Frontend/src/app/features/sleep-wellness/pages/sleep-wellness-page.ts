@@ -237,7 +237,7 @@ export class SleepWellnessPage {
   }
 
   private explain(e: HttpErrorResponse): string {
-    if (e.status === 403) return e.error?.message ?? 'Vous ne pouvez pas modifier ces informations.';
+    if (e.status === 403) return e.error?.detail ?? e.error?.message ?? 'Vous ne pouvez pas modifier ces informations.';
     const fields = e.error?.errors as Record<string, string> | undefined;
     return (fields && Object.values(fields)[0]) || e.error?.detail || 'Le service Sommeil et humeur ne répond pas. Réessayez plus tard.';
   }
