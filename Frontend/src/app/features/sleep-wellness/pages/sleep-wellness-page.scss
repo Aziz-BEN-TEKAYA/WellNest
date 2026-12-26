@@ -34,3 +34,20 @@
   h3 { margin: 0; }
   .wn-btn { margin-top: auto; }
 }
+
+.mood:disabled, .wn-choice:disabled { cursor: wait; }
+.night-form {
+  display: grid; gap: 1rem; margin-bottom: 1rem;
+  h3 { margin: 0; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { margin-bottom: .5rem; font-weight: 800; }
+}
+.times {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem;
+  label { display: grid; gap: .35rem; font-weight: 800; }
+  input { min-height: 3rem; padding: .5rem .8rem; font: inherit; color: inherit; background: transparent; border: 2px solid var(--wn-border-strong); border-radius: var(--wn-radius); }
+}
+.form-error { margin: 0; color: var(--wn-warning-text); background: var(--wn-warning-bg); padding: .6rem .9rem; border-radius: var(--wn-radius); }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.empty { margin: 0; }
+.done { display: flex; align-items: center; gap: .3rem; margin: 0; color: var(--wn-primary-strong); font-weight: 700; }
