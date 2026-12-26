@@ -93,7 +93,7 @@
           }
           <div class="actions">
             <a class="wn-btn wn-btn--outline wn-btn--small" [routerLink]="['produit', product.id]">Voir le détail</a>
-            <button class="wn-btn wn-btn--small" type="button" [disabled]="product.stock < 1" (click)="addToCart(product)">
+            <button class="wn-write wn-btn wn-btn--small" type="button" [disabled]="product.stock < 1" (click)="addToCart(product)">
               <wn-icon name="plus" /> Ajouter
             </button>
           </div>

@@ -28,15 +28,15 @@
         <p class="stock ok"><wn-icon name="check" [size]="18" /> En stock ({{ p.stock }} disponible(s))</p>
         <div class="buy">
           <div class="qty" role="group" aria-label="Quantité">
-            <button class="wn-btn wn-btn--outline" type="button" (click)="changeQuantity(-1)" aria-label="Retirer un">
+            <button class="wn-write wn-btn wn-btn--outline" type="button" (click)="changeQuantity(-1)" aria-label="Retirer un">
               <wn-icon name="minus" />
             </button>
             <span class="wn-num" aria-live="polite">{{ quantity() }}</span>
-            <button class="wn-btn wn-btn--outline" type="button" (click)="changeQuantity(1)" aria-label="Ajouter un">
+            <button class="wn-write wn-btn wn-btn--outline" type="button" (click)="changeQuantity(1)" aria-label="Ajouter un">
               <wn-icon name="plus" />
             </button>
           </div>
-          <button class="wn-btn" type="button" [disabled]="adding()" (click)="addToCart()">
+          <button class="wn-write wn-btn" type="button" [disabled]="adding()" (click)="addToCart()">
             <wn-icon name="cart" /> Ajouter au panier
           </button>
         </div>

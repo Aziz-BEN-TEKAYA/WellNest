@@ -17,7 +17,7 @@ import { Icon } from '../../shared/ui';
     </a>
     <nav aria-label="Menu principal">
       <ul>
-        @for (feature of features; track feature.path) {
+        @for (feature of features(); track feature.path) {
           <li>
             <a
               [routerLink]="'/' + feature.path"
@@ -37,6 +37,9 @@ import { Icon } from '../../shared/ui';
           <p class="who"><wn-icon name="users" /> <span><strong>{{ auth.fullName() }}</strong><small>{{ roleLabel() }}</small></span></p>
           @if (auth.followedUserId()) {
             <p class="follows" role="status">Vous consultez les données du senior que vous accompagnez.</p>
+          }
+          @if (auth.viewedSenior(); as s) {
+            <p class="follows" role="status">Lecture seule : {{ s.name }}.</p>
           }
           @if (auth.accountUrl(); as accountUrl) {
             <a class="wn-btn wn-btn--outline" [href]="accountUrl">Mon compte</a>
@@ -80,9 +83,16 @@ import { Icon } from '../../shared/ui';
   `,
 })
 export class Sidebar {
-  protected readonly features = FEATURES;
-  protected readonly preferences = inject(PreferencesService);
   protected readonly auth = inject(AuthService);
+  /**
+   * Liens du menu : ceux reserves a un role n'apparaissent que pour lui. L'administrateur qui ne consulte
+   * aucun senior ne voit que l'Administration (les autres pages n'auraient rien a montrer).
+   */
+  protected readonly features = computed(() => {
+    const visible = FEATURES.filter((f) => !f.roles || this.auth.hasRole(...f.roles));
+    return this.auth.hasRole('ADMIN') && !this.auth.readOnly() ? visible.filter((f) => f.roles) : visible;
+  });
+  protected readonly preferences = inject(PreferencesService);
   private static readonly ROLE_LABELS: Record<string, string> = {
     RETIREE: 'Senior', CAREGIVER: 'Aidant', SPECIALIST: 'Professionnel', ADMIN: 'Administrateur',
   };

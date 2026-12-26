@@ -19,7 +19,7 @@
       }
     </div>
     <div class="water-actions">
-      <button type="button" class="wn-btn" (click)="drink()"><wn-icon name="droplet" /> J’ai bu un verre d’eau</button>
+      <button type="button" class="wn-write wn-btn" (click)="drink()"><wn-icon name="droplet" /> J’ai bu un verre d’eau</button>
     </div>
   </section>
 
@@ -36,8 +36,8 @@
             }
           </p>
           <div class="actions">
-            <button type="button" class="wn-btn wn-btn--outline" (click)="edit(meal, mealForm)">Modifier</button>
-            <button type="button" class="wn-btn wn-btn--outline" (click)="remove('meals', meal.id)" [disabled]="busy()">Supprimer</button>
+            <button type="button" class="wn-write wn-btn wn-btn--outline" (click)="edit(meal, mealForm)">Modifier</button>
+            <button type="button" class="wn-write wn-btn wn-btn--outline" (click)="remove('meals', meal.id)" [disabled]="busy()">Supprimer</button>
           </div>
         </article>
       } @empty {
@@ -46,7 +46,7 @@
     </div>
   </section>
 
-  <form #mealForm class="wn-card" (submit)="$event.preventDefault(); saveMeal(mealForm)">
+  <form #mealForm class="wn-write wn-card" (submit)="$event.preventDefault(); saveMeal(mealForm)">
     <h2>{{ editing() ? 'Modifier le repas' : 'Ajouter un repas' }}</h2>
     <div class="meal-form">
       <label>Nom du repas <input name="nom" /></label>
@@ -102,23 +102,23 @@
       } @else {
         <p class="wn-muted">Aucun objectif actif.</p>
       }
-      <div class="meal-form">
+      <div class="wn-write meal-form">
         <label>Calories par jour <input #goalCal type="number" min="1" [value]="goal()?.objectifCalories ?? 1800" /></label>
         <label>Eau par jour (ml) <input #goalWater type="number" min="1" [value]="goal()?.objectifEau ?? 2000" /></label>
       </div>
-      <button type="button" class="wn-btn" (click)="saveGoal(goalCal.value, goalWater.value)" [disabled]="busy()">Enregistrer mes objectifs</button>
+      <button type="button" class="wn-write wn-btn" (click)="saveGoal(goalCal.value, goalWater.value)" [disabled]="busy()">Enregistrer mes objectifs</button>
     </section>
     <section class="wn-card">
       <h2>Mes préférences</h2>
       <div class="chips">
         @for (pref of d.preferences; track $index) {
           <span class="chip" [class.important]="pref.important">{{ pref.libelle }}
-            <button type="button" class="chip-remove" [attr.aria-label]="'Supprimer ' + pref.libelle" (click)="remove('preferences', pref.id)">×</button></span>
+            <button type="button" class="wn-write chip-remove" [attr.aria-label]="'Supprimer ' + pref.libelle" (click)="remove('preferences', pref.id)">×</button></span>
         } @empty {
           <p class="wn-muted">Aucune préférence enregistrée.</p>
         }
       </div>
-      <form #prefForm class="meal-form" (submit)="$event.preventDefault(); addPreference(prefForm)">
+      <form #prefForm class="wn-write meal-form" (submit)="$event.preventDefault(); addPreference(prefForm)">
         <label>Préférence <input name="libelle" /></label>
         <label>Type
           <select name="kind"><option value="AIME">J'aime</option><option value="EVITE">J'évite</option><option value="RESTRICTION">Restriction</option></select>

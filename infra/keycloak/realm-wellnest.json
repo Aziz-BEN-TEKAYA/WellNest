@@ -73,6 +73,7 @@
     },
     {
       "clientId": "wellnest-frontend",
+      "defaultClientScopes": ["web-origins", "acr", "kc-admin-api", "profile", "roles", "basic", "email"],
       "name": "Application Angular WellNest",
       "description": "Client public du frontend : Authorization Code + PKCE (pas de secret dans le navigateur)",
       "enabled": true,
@@ -163,7 +164,8 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "Admin123!", "temporary": false }],
-      "realmRoles": ["offline_access", "uma_authorization", "ADMIN"]
+      "realmRoles": ["offline_access", "uma_authorization", "ADMIN"],
+      "clientRoles": { "realm-management": ["view-realm", "view-users", "query-users"] }
     },
     {
       "username": "service-account-gateway",

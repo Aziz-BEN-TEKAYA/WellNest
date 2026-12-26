@@ -38,16 +38,16 @@
               <p class="wn-muted wn-small wn-num">{{ formatPrice(item.unitPrice) }} l'unité</p>
             </div>
             <div class="qty" role="group" [attr.aria-label]="'Quantité de ' + item.productName">
-              <button class="wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="changeQuantity(item, -1)" aria-label="Retirer un">
+              <button class="wn-write wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="changeQuantity(item, -1)" aria-label="Retirer un">
                 <wn-icon name="minus" />
               </button>
               <span class="wn-num">{{ item.quantity }}</span>
-              <button class="wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="changeQuantity(item, 1)" aria-label="Ajouter un">
+              <button class="wn-write wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="changeQuantity(item, 1)" aria-label="Ajouter un">
                 <wn-icon name="plus" />
               </button>
             </div>
             <p class="line wn-num">{{ formatPrice(item.lineTotal) }}</p>
-            <button class="wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="remove(item)">
+            <button class="wn-write wn-btn wn-btn--outline wn-btn--small" type="button" [disabled]="busy()" (click)="remove(item)">
               <wn-icon name="trash" /> Retirer
             </button>
           </li>
@@ -56,7 +56,7 @@
       <p class="total">Total : <span class="wn-num">{{ formatPrice(cartStore.total()) }}</span></p>
     </section>
 
-    <form class="wn-card" [formGroup]="form" (ngSubmit)="order()" aria-label="Commander">
+    <form class="wn-write wn-card" [formGroup]="form" (ngSubmit)="order()" aria-label="Commander">
       <h2>Commander</h2>
       <div class="wn-field">
         <label for="address">Adresse de livraison</label>

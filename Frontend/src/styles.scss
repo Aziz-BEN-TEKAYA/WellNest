@@ -213,3 +213,6 @@ a { color: var(--wn-primary); }
   .wn-card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
   section, li { break-inside: avoid; }
 }
+
+/* Administrateur qui consulte un senior : les commandes qui modifient les donnees sont masquees. */
+.wn-readonly .wn-write { display: none !important; }

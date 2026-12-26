@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { IconName } from '../../shared/ui/icon';
+import { WellNestRole } from '../auth/auth.service';
 
 /**
  * REGISTRE DES FONCTIONNALITES — le seul fichier partage entre toutes les equipes.
@@ -17,6 +18,8 @@ export interface FeatureEntry {
   /** Microservice et responsable (documentation) */
   owner: string;
   loadRoutes: () => Promise<Routes>;
+  /** Reserve a ces roles (lien du menu masque et route protegee). Absent : pour tout le monde. */
+  roles?: WellNestRole[];
 }
 
 export const FEATURES: FeatureEntry[] = [
@@ -78,5 +81,13 @@ export const FEATURES: FeatureEntry[] = [
     icon: 'file',
     owner: 'MS7 WellNest AI Engine — collectif',
     loadRoutes: () => import('../../features/daily-report/daily-report.routes').then((m) => m.DAILY_REPORT_ROUTES),
+  },
+  {
+    path: 'administration',
+    label: 'Administration',
+    icon: 'shield',
+    owner: 'Commun — administrateur de la plateforme',
+    roles: ['ADMIN'],
+    loadRoutes: () => import('../../features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
 ];

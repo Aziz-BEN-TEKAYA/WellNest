@@ -7,6 +7,24 @@ export type WellNestRole = 'RETIREE' | 'CAREGIVER' | 'SPECIALIST' | 'ADMIN';
 
 const WELLNEST_ROLES: readonly WellNestRole[] = ['RETIREE', 'CAREGIVER', 'SPECIALIST', 'ADMIN'];
 
+/** Senior consulte par l'administrateur. */
+export interface ViewedSenior {
+  id: string;
+  name: string;
+}
+
+const VIEWED_KEY = 'wellnest.viewedSenior';
+
+function readViewedSenior(): ViewedSenior | null {
+  try {
+    const raw = sessionStorage.getItem(VIEWED_KEY);
+    const value = raw ? (JSON.parse(raw) as ViewedSenior) : null;
+    return value?.id ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Etat de la connexion : connecte via Keycloak, ou mode demonstration (Keycloak coupe ou injoignable). */
 export type AuthMode = 'keycloak' | 'demo';
 
@@ -54,8 +72,16 @@ export class AuthService {
     const supports = p.roles.includes('CAREGIVER') || p.roles.includes('SPECIALIST');
     return supports && !p.roles.includes('RETIREE') ? p.followedUserId : null;
   });
-  /** Senior dont l'application affiche les donnees : le senior suivi, ou la personne connectee. */
-  readonly dataUserId = computed(() => this.followedUserId() ?? this.userId());
+  /**
+   * Senior choisi par l'administrateur dans la page Administration (garde pour l'onglet, sessionStorage).
+   * Ignore pour tout autre role.
+   */
+  private readonly _viewedSenior = signal<ViewedSenior | null>(readViewedSenior());
+  readonly viewedSenior = computed(() => (this.hasRole('ADMIN') ? this._viewedSenior() : null));
+  /** Vrai quand l'administrateur consulte un senior : l'application est alors en lecture seule. */
+  readonly readOnly = computed(() => this.viewedSenior() !== null);
+  /** Senior dont l'application affiche les donnees : le senior suivi ou consulte, ou la personne connectee. */
+  readonly dataUserId = computed(() => this.followedUserId() ?? this.viewedSenior()?.id ?? this.userId());
   readonly firstName = computed(() => this._profile().firstName);
   readonly fullName = computed(() => this._profile().fullName);
   readonly roles = computed(() => this._profile().roles);
@@ -105,12 +131,24 @@ export class AuthService {
     return roles.some((role) => this.roles().includes(role));
   }
 
+  /** Administration : consulter un senior (lecture seule), ou null pour revenir a la liste. */
+  viewSenior(senior: ViewedSenior | null): void {
+    this._viewedSenior.set(senior);
+    try {
+      if (senior) sessionStorage.setItem(VIEWED_KEY, JSON.stringify(senior));
+      else sessionStorage.removeItem(VIEWED_KEY);
+    } catch {
+      /* stockage indisponible : le choix vaut pour la page ouverte */
+    }
+  }
+
   login(): Promise<void> {
     return this.keycloak ? this.keycloak.login() : Promise.resolve();
   }
 
   /** Deconnexion Keycloak (session SSO comprise), puis retour sur la page de connexion. */
   logout(): Promise<void> {
+    this.viewSenior(null);
     return this.keycloak ? this.keycloak.logout({ redirectUri: window.location.origin }) : Promise.resolve();
   }
 

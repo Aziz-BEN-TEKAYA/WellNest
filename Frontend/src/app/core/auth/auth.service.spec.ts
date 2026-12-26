@@ -16,6 +16,7 @@ describe('AuthService : senior suivi', () => {
   }
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [{ provide: APP_CONFIG, useValue: DEFAULT_APP_CONFIG }] });
     auth = TestBed.inject(AuthService);
     user = TestBed.inject(CurrentUserService);
@@ -47,6 +48,25 @@ describe('AuthService : senior suivi', () => {
   it('un aidant sans senior rattache voit ses propres donnees', () => {
     loggedAs(['CAREGIVER'], null);
     expect(user.userId()).toBe('moi');
+  });
+
+  it("l'administrateur consulte un senior en lecture seule, puis revient a la liste", () => {
+    loggedAs(['ADMIN'], null);
+    expect(user.readOnly()).toBe(false);
+    auth.viewSenior({ id: 'senior-1', name: 'Fatima Senior' });
+    expect(user.userId()).toBe('senior-1');
+    expect(user.readOnly()).toBe(true);
+    expect(user.viewsFollowedSenior()).toBe(true);
+    auth.viewSenior(null);
+    expect(user.userId()).toBe('moi');
+    expect(user.readOnly()).toBe(false);
+  });
+
+  it("seul l'administrateur peut choisir un senior a consulter", () => {
+    loggedAs(['CAREGIVER'], null);
+    auth.viewSenior({ id: 'senior-1', name: 'Fatima Senior' });
+    expect(user.userId()).toBe('moi');
+    expect(user.readOnly()).toBe(false);
   });
 
   it('mode demonstration : l utilisateur de demonstration', () => {

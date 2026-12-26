@@ -1,5 +1,5 @@
 <wn-page-header title="Mon activité" subtitle="Bougez à votre rythme : chaque pas compte.">
-  <a action class="wn-btn" routerLink="ajouter"><wn-icon name="plus" /> Ajouter une activité</a>
+  <a action class="wn-write wn-btn" routerLink="ajouter"><wn-icon name="plus" /> Ajouter une activité</a>
 </wn-page-header>
 
 @if (ajout()) {
@@ -49,14 +49,14 @@
               @if (d.today.distanceKm) { {{ d.today.distanceKm | frNumber }} km, }
               @if (d.today.activeMinutes) { {{ d.today.activeMinutes }} min actives }
             </p>
-            <a class="wn-btn wn-btn--outline wn-btn--small" routerLink="mes-pas">Corriger mes pas</a>
+            <a class="wn-write wn-btn wn-btn--outline wn-btn--small" routerLink="mes-pas">Corriger mes pas</a>
           </div>
         } @else {
           <div>
             <p class="wn-small wn-muted label">Aujourd'hui</p>
             <p class="big">Pas encore de pas</p>
             <p class="wn-small wn-muted">Regardez votre téléphone ou votre podomètre.</p>
-            <a class="wn-btn wn-btn--outline wn-btn--small" routerLink="mes-pas">Noter mes pas</a>
+            <a class="wn-write wn-btn wn-btn--outline wn-btn--small" routerLink="mes-pas">Noter mes pas</a>
           </div>
         }
       </div>

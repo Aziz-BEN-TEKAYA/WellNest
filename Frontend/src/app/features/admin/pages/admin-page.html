@@ -1,0 +1,56 @@
+<wn-page-header title="Administration" subtitle="Les seniors inscrits sur WellNest. Consultez leurs pages en lecture seule." />
+
+<wn-notice variant="info" icon="shield">
+  <p>En consultation, vous voyez ce que voit le senior, sans rien pouvoir modifier ni commander.
+     Les comptes, les rôles et le lien entre un aidant et son senior se gèrent dans la console Keycloak.</p>
+</wn-notice>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="wn-muted" role="status">Chargement de la liste des seniors…</p>
+  }
+  @case ('error') {
+    <wn-notice variant="warning" icon="info">
+      @if ($any(state()).forbidden) {
+        <p>Votre compte n'a pas le droit de lire la liste des comptes (rôles view-realm, view-users et query-users de Keycloak).</p>
+      } @else {
+        <p>La liste des seniors n'a pas pu être chargée : Keycloak ne répond pas.</p>
+      }
+    </wn-notice>
+    <button type="button" class="wn-btn" (click)="reload()">Réessayer</button>
+  }
+  @case ('ready') {
+    <section class="wn-card" aria-labelledby="seniors-title">
+      <div class="head">
+        <h2 id="seniors-title"><wn-icon name="users" /> Seniors inscrits <span class="count">{{ total() }}</span></h2>
+        @if (total() > 5) {
+          <label class="search">
+            <span class="wn-visually-hidden">Rechercher un senior</span>
+            <wn-icon name="search" />
+            <input type="search" placeholder="Rechercher un senior" [value]="query()" (input)="query.set($any($event.target).value)" />
+          </label>
+        }
+      </div>
+      <ul class="wn-rows">
+        @for (s of seniors(); track s.id) {
+          <li>
+            <span class="avatar" aria-hidden="true">{{ s.name.charAt(0) }}</span>
+            <div class="grow">
+              <h3>{{ s.name }}</h3>
+              <p class="wn-small wn-muted">
+                {{ s.email ?? s.username }}
+                @if (s.since) { · inscrit le {{ s.since }} }
+                @if (!s.enabled) { · <strong>compte désactivé</strong> }
+              </p>
+            </div>
+            <button type="button" class="wn-btn wn-btn--small" (click)="consult(s)" [attr.aria-label]="'Consulter les pages de ' + s.name">
+              Consulter <wn-icon name="chevron-right" />
+            </button>
+          </li>
+        } @empty {
+          <li class="wn-muted">{{ total() ? 'Aucun senior ne correspond à la recherche.' : 'Aucun senior inscrit pour le moment.' }}</li>
+        }
+      </ul>
+    </section>
+  }
+}

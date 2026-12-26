@@ -1,5 +1,5 @@
 <wn-page-header title="Ma santé" subtitle="Vos mesures, vos rendez-vous et votre dossier.">
-  <button action type="button" class="wn-btn" (click)="toggle('measure')" [attr.aria-expanded]="openForm() === 'measure'">
+  <button action type="button" class="wn-write wn-btn" (click)="toggle('measure')" [attr.aria-expanded]="openForm() === 'measure'">
     <wn-icon name="plus" /> Ajouter une mesure
   </button>
 </wn-page-header>
@@ -64,7 +64,7 @@
   <section class="wn-card wn-section">
     <div class="wn-section-head">
       <h2>Mes rendez-vous</h2>
-      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="toggle('appointment')"
+      <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('appointment')"
               [attr.aria-expanded]="openForm() === 'appointment'">
         <wn-icon name="plus" /> Ajouter un rendez-vous
       </button>
@@ -97,7 +97,7 @@
             <p class="wn-small wn-muted">{{ rdv.details }}</p>
           </div>
           <span class="wn-small wn-muted">{{ rdv.reminder }}</span>
-          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="removeAppointment(rdv.id)"
+          <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="removeAppointment(rdv.id)"
                   [disabled]="busy()" [attr.aria-label]="'Supprimer le rendez-vous ' + rdv.title">Supprimer</button>
         </li>
       } @empty {

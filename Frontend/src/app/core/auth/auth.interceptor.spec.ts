@@ -8,10 +8,10 @@ import { AuthService } from './auth.service';
 describe('authInterceptor', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
-  let auth: { token: ReturnType<typeof vi.fn>; isLoggedIn: () => boolean; login: ReturnType<typeof vi.fn> };
+  let auth: { token: ReturnType<typeof vi.fn>; isLoggedIn: () => boolean; readOnly: () => boolean; login: ReturnType<typeof vi.fn> };
 
-  function setup(loggedIn: boolean, token: string | null): void {
-    auth = { token: vi.fn().mockResolvedValue(token), isLoggedIn: () => loggedIn, login: vi.fn().mockResolvedValue(undefined) };
+  function setup(loggedIn: boolean, token: string | null, readOnly = false): void {
+    auth = { token: vi.fn().mockResolvedValue(token), isLoggedIn: () => loggedIn, readOnly: () => readOnly, login: vi.fn().mockResolvedValue(undefined) };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -33,6 +33,20 @@ describe('authInterceptor', () => {
     const req = backend.expectOne('/api/health/profiles/user/u1/allergies');
     expect(req.request.headers.get('Authorization')).toBe('Bearer abc');
     req.flush({});
+  });
+
+  it("lecture seule (admin qui consulte un senior) : les lectures passent, aucune modification n'est envoyee", async () => {
+    setup(true, 'abc', true);
+    let error: { status?: number; error?: { message?: string } } | undefined;
+    http.post('/api/nutrition/meals', {}).subscribe({ error: (e) => (error = e) });
+    http.delete('/api/health/appointments/3').subscribe({ error: () => undefined });
+    backend.expectNone('/api/nutrition/meals');
+    backend.expectNone('/api/health/appointments/3');
+    expect(error?.status).toBe(403);
+    expect(error?.error?.message).toContain('Lecture seule');
+    http.get('/api/nutrition/meals').subscribe();
+    await Promise.resolve();
+    backend.expectOne('/api/nutrition/meals').flush([]);
   });
 
   it('n ajoute jamais le jeton vers un autre site', () => {

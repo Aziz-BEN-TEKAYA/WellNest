@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
 import { Sidebar } from './sidebar';
 import { Icon } from '../../shared/ui';
 
@@ -21,7 +22,14 @@ import { Icon } from '../../shared/ui';
       <wn-sidebar (navigate)="menuOpen.set(false)" />
     </aside>
     <main id="contenu" tabindex="-1">
-      <div class="page"><router-outlet /></div>
+      @if (auth.viewedSenior(); as s) {
+        <div class="readonly-bar" role="status">
+          <wn-icon name="shield" />
+          <p><strong>Lecture seule.</strong> Vous consultez les données de {{ s.name }}.</p>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="backToList()">Changer de senior</button>
+        </div>
+      }
+      <div class="page" [class.wn-readonly]="auth.readOnly()"><router-outlet /></div>
     </main>
   `,
   styles: `
@@ -30,6 +38,12 @@ import { Icon } from '../../shared/ui';
     main { min-width: 0; outline: none; }
     .page { max-width: 62rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem; }
     .mobile-bar { display: none; }
+    .readonly-bar {
+      position: sticky; top: 0; z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem;
+      padding: .7rem clamp(1rem, 4vw, 2.5rem); background: var(--wn-warning-bg); color: var(--wn-warning-text);
+      border-bottom: 1px solid var(--wn-border);
+    }
+    .readonly-bar p { margin: 0; flex: 1; min-width: 12rem; }
     .skip-link { position: absolute; left: -999px; top: .5rem; z-index: 10; background: var(--wn-primary); color: var(--wn-on-primary); padding: .6rem 1rem; border-radius: .5rem; }
     .skip-link:focus { left: .5rem; }
     @media (max-width: 860px) {
@@ -38,9 +52,17 @@ import { Icon } from '../../shared/ui';
       .mobile-brand { display: flex; align-items: center; gap: .4rem; font-weight: 800; }
       .sidebar { display: none; position: fixed; inset: 3.8rem 0 0 0; height: auto; z-index: 4; }
       .sidebar.open { display: block; }
+      .readonly-bar { top: 3.8rem; }
     }
   `,
 })
 export class Shell {
   protected readonly menuOpen = signal(false);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected backToList(): void {
+    this.auth.viewSenior(null);
+    void this.router.navigateByUrl('/administration');
+  }
 }

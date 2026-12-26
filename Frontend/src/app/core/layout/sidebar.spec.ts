@@ -11,7 +11,9 @@ describe('Sidebar', () => {
     await fixture.whenStable();
 
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>);
-    expect(links.map((a) => a.textContent?.trim())).toEqual(FEATURES.map((f) => f.label));
+    // Mode demonstration = un senior : l'Administration (reservee a ADMIN) n'apparait pas.
+    expect(links.map((a) => a.textContent?.trim())).toEqual(FEATURES.filter((f) => !f.roles).map((f) => f.label));
+    expect(links.map((a) => a.textContent?.trim())).not.toContain('Administration');
     expect(links[2].getAttribute('href')).toBe('/activite');
   });
 });
