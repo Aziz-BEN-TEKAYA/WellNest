@@ -48,3 +48,26 @@ form.wn-card { display: block; }
 
 .form-error { color: var(--wn-warning-text); background: var(--wn-warning-bg); padding: .6rem .9rem; border-radius: var(--wn-radius); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ---------- Mon dossier ---------- */
+.record-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; h3 { margin: 0; } }
+.record-list {
+  list-style: none; margin: 0; padding: 0;
+  li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0; border-top: 1px solid var(--wn-border); font-size: .9rem; }
+  li:first-child { border-top: none; }
+}
+.remove {
+  display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem;
+  border: 0; border-radius: .6rem; background: transparent; color: var(--wn-text-muted); cursor: pointer;
+  &:hover { background: var(--wn-surface-alt); color: var(--wn-text); }
+  &:focus-visible { outline: 3px solid var(--wn-focus); }
+}
+.record-form {
+  display: grid; gap: .7rem; margin-bottom: .8rem; padding-bottom: .8rem; border-bottom: 1.5px solid var(--wn-border);
+  label { display: grid; gap: .3rem; font-weight: 800; font-size: .9rem; }
+  input {
+    width: 100%; box-sizing: border-box; min-height: 2.8rem; padding: .5rem .8rem; font: inherit;
+    border: 2px solid var(--wn-border-strong); border-radius: var(--wn-radius); background: transparent; color: inherit;
+  }
+  .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
+}

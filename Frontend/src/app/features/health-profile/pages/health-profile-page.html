@@ -109,17 +109,102 @@
   <section class="wn-section">
     <h2>Mon dossier</h2>
     <div class="wn-grid wn-grid--3">
-      <article class="wn-card">
-        <h3>Mes traitements</h3>
-        @for (t of p.record.treatments; track t) { <p class="wn-small">{{ t }}</p> } @empty { <p class="wn-small wn-muted">Aucun traitement.</p> }
+      <article class="wn-card record" aria-labelledby="treatments-title">
+        <div class="record-head">
+          <h3 id="treatments-title">Mes traitements</h3>
+          <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('treatment')"
+                  [attr.aria-expanded]="openForm() === 'treatment'" aria-label="Ajouter un traitement">
+            <wn-icon name="plus" /> Ajouter
+          </button>
+        </div>
+        @if (openForm() === 'treatment') {
+          <form #treatmentForm class="wn-write record-form" (submit)="$event.preventDefault(); saveTreatment(treatmentForm)">
+            <label>Médicament ou traitement <input name="name" autocomplete="off" placeholder="Vitamine D" /></label>
+            <label>Comment le prendre (facultatif) <input name="dosage" autocomplete="off" placeholder="1 comprimé le matin" /></label>
+            <div class="dates">
+              <label>Depuis le <input name="start" type="date" /></label>
+              <label>Jusqu'au <input name="end" type="date" /></label>
+            </div>
+            @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="toggle('treatment')">Annuler</button>
+            </div>
+          </form>
+        }
+        <ul class="record-list">
+          @for (t of p.record.treatments; track t.id) {
+            <li>
+              <span>{{ t.label }}</span>
+              <button type="button" class="wn-write remove" [disabled]="busy()" (click)="removeTreatment(t.id, t.label)"
+                      [attr.aria-label]="'Retirer le traitement ' + t.label"><wn-icon name="trash" /></button>
+            </li>
+          } @empty {
+            <li class="wn-muted">Aucun traitement.</li>
+          }
+        </ul>
       </article>
-      <article class="wn-card">
-        <h3>Mes allergies</h3>
-        @for (a of p.record.allergies; track a) { <p class="wn-small">{{ a }}</p> } @empty { <p class="wn-small wn-muted">Aucune allergie connue.</p> }
+
+      <article class="wn-card record" aria-labelledby="allergies-title">
+        <div class="record-head">
+          <h3 id="allergies-title">Mes allergies</h3>
+          <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('allergy')"
+                  [attr.aria-expanded]="openForm() === 'allergy'" aria-label="Ajouter une allergie">
+            <wn-icon name="plus" /> Ajouter
+          </button>
+        </div>
+        @if (openForm() === 'allergy') {
+          <form #allergyForm class="wn-write record-form" (submit)="$event.preventDefault(); saveAllergy(allergyForm)">
+            <label>Allergie <input name="name" autocomplete="off" placeholder="Arachide, pénicilline, lactose…" /></label>
+            @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="toggle('allergy')">Annuler</button>
+            </div>
+          </form>
+        }
+        <ul class="record-list">
+          @for (a of p.record.allergies; track a.id) {
+            <li>
+              <span>{{ a.label }}</span>
+              <button type="button" class="wn-write remove" [disabled]="busy()" (click)="removeAllergy(a.id, a.label)"
+                      [attr.aria-label]="'Retirer l allergie ' + a.label"><wn-icon name="trash" /></button>
+            </li>
+          } @empty {
+            <li class="wn-muted">Aucune allergie connue.</li>
+          }
+        </ul>
       </article>
-      <article class="wn-card">
-        <h3>Mes antécédents</h3>
-        @for (h of p.record.history; track h) { <p class="wn-small">{{ h }}</p> } @empty { <p class="wn-small wn-muted">Aucun antécédent.</p> }
+
+      <article class="wn-card record" aria-labelledby="history-title">
+        <div class="record-head">
+          <h3 id="history-title">Mes antécédents</h3>
+          <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('history')"
+                  [attr.aria-expanded]="openForm() === 'history'" aria-label="Ajouter un antécédent">
+            <wn-icon name="plus" /> Ajouter
+          </button>
+        </div>
+        @if (openForm() === 'history') {
+          <form #historyForm class="wn-write record-form" (submit)="$event.preventDefault(); saveHistory(historyForm)">
+            <label>Antécédent <input name="text" autocomplete="off" placeholder="Opération du genou en 2019" /></label>
+            @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="toggle('history')">Annuler</button>
+            </div>
+          </form>
+        }
+        <ul class="record-list">
+          @for (h of p.record.history; track $index) {
+            <li>
+              <span>{{ h }}</span>
+              <button type="button" class="wn-write remove" [disabled]="busy()" (click)="removeHistory($index)"
+                      [attr.aria-label]="'Retirer l antécédent ' + h"><wn-icon name="trash" /></button>
+            </li>
+          } @empty {
+            <li class="wn-muted">Aucun antécédent.</li>
+          }
+        </ul>
       </article>
     </div>
     <p class="wn-small wn-muted footnote">Vos allergies sont aussi utilisées pour vérifier vos repas et les produits de la boutique.</p>

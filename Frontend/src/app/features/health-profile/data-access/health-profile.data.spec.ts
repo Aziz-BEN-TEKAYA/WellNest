@@ -1,4 +1,9 @@
-import { toHealthProfile } from './health-profile.data';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { APP_CONFIG, DEFAULT_APP_CONFIG } from '../../../core/config/app-config';
+import { CurrentUserService } from '../../../core/services/current-user.service';
+import { HealthProfileDataService, toHealthProfile } from './health-profile.data';
 
 const NOW = new Date(2026, 11, 24, 10, 0);
 
@@ -59,11 +64,66 @@ describe('toHealthProfile (réponse MS3 → page Ma santé)', () => {
   it('remplit le dossier et gère un profil vide', () => {
     const p = toHealthProfile(profile(), NOW);
     expect(p.record.history).toEqual(['Tension élevée depuis 2015', 'Opération du genou en 2019']);
-    expect(p.record.treatments).toEqual(['Vitamine D, 1 fois par semaine']);
+    expect(p.record.treatments).toEqual([{ id: 1, label: 'Vitamine D, 1 fois par semaine' }]);
+    expect(p.record.allergies).toEqual([{ id: 1, label: 'Arachide' }]);
 
     const empty = toHealthProfile(profile({ antecedents: null, measurements: [], appointments: [] }), NOW);
     expect(empty.measures.every((m) => m.value === '—')).toBe(true);
     expect(empty.alert).toBeNull();
     expect(empty.record.history).toEqual([]);
+  });
+});
+
+describe('HealthProfileDataService : Mon dossier', () => {
+  let http: HttpTestingController;
+  let data: HealthProfileDataService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: DEFAULT_APP_CONFIG },
+        { provide: CurrentUserService, useValue: { userId: () => 'fatima', viewsFollowedSenior: () => false } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    data = TestBed.inject(HealthProfileDataService);
+  });
+
+  afterEach(() => http.verify());
+
+  it('ajoute et retire une allergie et un traitement (MS3)', () => {
+    data.addAllergy(7, 'Pénicilline').subscribe();
+    const a = http.expectOne((r) => r.url === '/api/health/allergies');
+    expect(a.request.method).toBe('POST');
+    expect(a.request.params.get('profileId')).toBe('7');
+    expect(a.request.body).toEqual({ name: 'Pénicilline' });
+    a.flush({});
+
+    data.addTreatment(7, 'Vitamine D', '', '2026-12-01', null).subscribe();
+    const t = http.expectOne((r) => r.url === '/api/health/treatments');
+    expect(t.request.body).toEqual({ name: 'Vitamine D', dosage: null, startDate: '2026-12-01', endDate: null });
+    t.flush({});
+
+    data.deleteAllergy(3).subscribe();
+    const del = http.expectOne('/api/health/allergies/3');
+    expect(del.request.method).toBe('DELETE');
+    del.flush(null);
+  });
+
+  it('enregistre les antécédents comme un texte du profil, un par ligne', () => {
+    const p = toHealthProfile(profile(), NOW);
+    data.saveHistory(p, [...p.record.history, 'Cataracte opérée en 2022']).subscribe();
+    const req = http.expectOne('/api/health/profiles/7');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({
+      userId: 'fatima',
+      antecedents: 'Tension élevée depuis 2015\nOpération du genou en 2019\nCataracte opérée en 2022',
+    });
+    req.flush({});
+
+    data.saveHistory(p, []).subscribe();
+    expect(http.expectOne('/api/health/profiles/7').request.body.antecedents).toBeNull();
   });
 });

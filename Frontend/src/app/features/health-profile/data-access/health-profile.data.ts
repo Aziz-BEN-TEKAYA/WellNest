@@ -36,13 +36,20 @@ export interface AccessEntry {
   granted: boolean;
 }
 
+/** Element du dossier (traitement ou allergie) avec son identifiant MS3. */
+export interface RecordItem {
+  id: number;
+  label: string;
+}
+
 export interface HealthProfile {
   profileId: number;
+  userId: string;
   measures: Measure[];
   alert: { title: string; text: string } | null;
   bloodPressureWeek: DayReading[];
   appointments: Appointment[];
-  record: { treatments: string[]; allergies: string[]; history: string[] };
+  record: { treatments: RecordItem[]; allergies: RecordItem[]; history: string[] };
 }
 
 export type MeasurementType = 'BLOOD_PRESSURE' | 'WEIGHT' | 'GLYCEMIA';
@@ -123,6 +130,32 @@ export class HealthProfileDataService {
     return this.http.delete(`${this.baseUrl}/appointments/${id}`);
   }
 
+  addAllergy(profileId: number, name: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/allergies`, { name }, { params: { profileId } });
+  }
+
+  deleteAllergy(id: number): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/allergies/${id}`);
+  }
+
+  /** Dates au format AAAA-MM-JJ (LocalDate cote Java), ou null. */
+  addTreatment(profileId: number, name: string, dosage: string, startDate: string | null, endDate: string | null): Observable<unknown> {
+    return this.http.post(
+      `${this.baseUrl}/treatments`,
+      { name, dosage: dosage || null, startDate, endDate },
+      { params: { profileId } },
+    );
+  }
+
+  deleteTreatment(id: number): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/treatments/${id}`);
+  }
+
+  /** Les antecedents sont un texte du profil, un antecedent par ligne (PUT du profil complet). */
+  saveHistory(p: HealthProfile, history: string[]): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/profiles/${p.profileId}`, { userId: p.userId, antecedents: history.join('\n') || null });
+  }
+
   /** « Qui a consulte mon dossier » : reserve au senior lui-meme (vide pour un aidant). */
   accessLog(): Observable<AccessEntry[]> {
     if (this.user.viewsFollowedSenior()) {
@@ -198,13 +231,14 @@ export function toHealthProfile(p: ApiProfile, now: Date): HealthProfile {
 
   return {
     profileId: p.id,
+    userId: p.userId,
     measures,
     alert,
     bloodPressureWeek,
     appointments,
     record: {
-      treatments: p.treatments.map((t) => (t.dosage ? `${t.name}, ${t.dosage}` : t.name)),
-      allergies: p.allergies.map((a) => a.name),
+      treatments: p.treatments.map((t) => ({ id: t.id, label: t.dosage ? `${t.name}, ${t.dosage}` : t.name })),
+      allergies: p.allergies.map((a) => ({ id: a.id, label: a.name })),
       history: (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
     },
   };

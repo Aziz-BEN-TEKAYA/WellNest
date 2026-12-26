@@ -11,6 +11,8 @@ import {
   MeasurementType,
 } from '../data-access/health-profile.data';
 
+type FormName = 'measure' | 'appointment' | 'allergy' | 'treatment' | 'history';
+
 /** Maquettes 02 et 03 : « Ma sante » (mesures, tension sur 7 jours, rendez-vous, dossier), servie par MS3. */
 @Component({
   selector: 'wn-health-profile-page',
@@ -27,7 +29,7 @@ export class HealthProfilePage {
   protected readonly accessLog = signal<AccessEntry[]>([]);
   protected readonly message = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
-  protected readonly openForm = signal<'measure' | 'appointment' | null>(null);
+  protected readonly openForm = signal<FormName | null>(null);
   protected readonly busy = signal(false);
 
   protected readonly types = Object.keys(MEASURE_LABELS) as MeasurementType[];
@@ -37,7 +39,7 @@ export class HealthProfilePage {
     this.reload();
   }
 
-  protected toggle(form: 'measure' | 'appointment'): void {
+  protected toggle(form: FormName): void {
     this.formError.set(null);
     this.openForm.set(this.openForm() === form ? null : form);
   }
@@ -76,6 +78,72 @@ export class HealthProfilePage {
     });
   }
 
+  // ---------- Mon dossier : allergies, traitements, antecedents ----------
+
+  protected saveAllergy(form: HTMLFormElement): void {
+    const name = this.field(form, 'name').value.trim();
+    if (!name) {
+      this.formError.set("Indiquez l'allergie, par exemple « Arachide » ou « Pénicilline ».");
+      return;
+    }
+    const p = this.profile();
+    if (!p) return;
+    if (p.record.allergies.some((a) => a.label.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr'))) {
+      this.formError.set('Cette allergie est déjà dans votre dossier.');
+      return;
+    }
+    this.run(this.data.addAllergy(p.profileId, name), 'Allergie ajoutée.', form);
+  }
+
+  protected saveTreatment(form: HTMLFormElement): void {
+    const name = this.field(form, 'name').value.trim();
+    const start = this.field(form, 'start').value || null;
+    const end = this.field(form, 'end').value || null;
+    if (!name) {
+      this.formError.set('Indiquez le nom du médicament ou du traitement.');
+      return;
+    }
+    if (start && end && end < start) {
+      this.formError.set('La date de fin doit être après la date de début.');
+      return;
+    }
+    const p = this.profile();
+    if (!p) return;
+    this.run(this.data.addTreatment(p.profileId, name, this.field(form, 'dosage').value.trim(), start, end), 'Traitement ajouté.', form);
+  }
+
+  protected saveHistory(form: HTMLFormElement): void {
+    const text = this.field(form, 'text').value.trim().replace(/\s*\n\s*/g, ' ');
+    if (!text) {
+      this.formError.set('Décrivez l\'antécédent, par exemple « Opération du genou en 2019 ».');
+      return;
+    }
+    const p = this.profile();
+    if (!p) return;
+    this.run(this.data.saveHistory(p, [...p.record.history, text]), 'Antécédent ajouté.', form);
+  }
+
+  protected removeAllergy(id: number, label: string): void {
+    if (!confirm(`Retirer l'allergie « ${label} » de votre dossier ?`)) return;
+    this.remove(this.data.deleteAllergy(id), 'Allergie retirée.');
+  }
+
+  protected removeTreatment(id: number, label: string): void {
+    if (!confirm(`Retirer le traitement « ${label} » de votre dossier ?`)) return;
+    this.remove(this.data.deleteTreatment(id), 'Traitement retiré.');
+  }
+
+  protected removeHistory(index: number): void {
+    const p = this.profile();
+    if (!p || !confirm(`Retirer l'antécédent « ${p.record.history[index]} » ?`)) return;
+    this.remove(this.data.saveHistory(p, p.record.history.filter((_, i) => i !== index)), 'Antécédent retiré.');
+  }
+
+  private remove(action: Observable<unknown>, ok: string): void {
+    this.busy.set(true);
+    action.subscribe({ next: () => this.done(ok), error: (e) => this.fail(e) });
+  }
+
   private run(action: Observable<unknown>, ok: string, form: HTMLFormElement): void {
     this.formError.set(null);
     this.busy.set(true);
@@ -85,7 +153,10 @@ export class HealthProfilePage {
         this.openForm.set(null);
         this.done(ok);
       },
-      error: (e) => this.fail(e),
+      error: (e) => {
+        this.fail(e);
+        this.formError.set(this.message());
+      },
     });
   }
 
@@ -106,10 +177,13 @@ export class HealthProfilePage {
 
   private fail(e: HttpErrorResponse): void {
     this.busy.set(false);
+    const serverMessage = (e.error as { message?: string } | null)?.message;
     this.message.set(
       e.status === 403
-        ? "Vous n'avez pas accès à ce dossier de santé."
-        : 'Le service Ma santé ne répond pas. Réessayez plus tard.',
+        ? (serverMessage ?? "Vous n'avez pas accès à ce dossier de santé.")
+        : e.status === 400
+          ? 'Certaines informations ne sont pas valides. Vérifiez le formulaire.'
+          : 'Le service Ma santé ne répond pas. Réessayez plus tard.',
     );
   }
 }
