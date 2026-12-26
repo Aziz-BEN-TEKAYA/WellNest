@@ -46,29 +46,109 @@
     </div>
   </section>
 
-  <form #mealForm class="wn-write wn-card" (submit)="$event.preventDefault(); saveMeal(mealForm)">
-    <h2>{{ editing() ? 'Modifier le repas' : 'Ajouter un repas' }}</h2>
-    <div class="meal-form">
-      <label>Nom du repas <input name="nom" /></label>
-      <label>Moment
-        <select name="type">
-          @for (t of types; track t) {
-            <option [value]="t">{{ labels[t] }}</option>
+  <form #mealForm class="wn-write wn-card meal-builder" aria-labelledby="meal-form-title"
+        (submit)="$event.preventDefault(); saveMeal()">
+    <h2 id="meal-form-title">{{ editing() ? 'Modifier le repas' : 'Ajouter un repas' }}</h2>
+
+    <fieldset class="step">
+      <legend>C'était quel repas ?</legend>
+      <div class="choices">
+        @for (t of types; track t) {
+          <button type="button" class="choice" [attr.aria-pressed]="moment() === t" (click)="chooseMoment(t)">{{ labels[t] }}</button>
+        }
+      </div>
+    </fieldset>
+
+    <div class="step">
+      <h3>Qu'avez-vous mangé ?</h3>
+      @if (picked().length) {
+        <ul class="picked" aria-label="Plats choisis">
+          @for (f of picked(); track f.nom) {
+            <li>
+              <span>{{ f.nom }} <small>≈ {{ kcalFor(f) }} kcal</small></span>
+              <button type="button" class="unpick" (click)="unpick(f)" [attr.aria-label]="'Retirer ' + f.nom"><wn-icon name="minus" /></button>
+            </li>
           }
-        </select>
-      </label>
-      <label>Aliments (séparés par des virgules) <input name="aliments" /></label>
-      <label>Calories <input name="calories" type="number" min="0" step="any" /></label>
+        </ul>
+      } @else {
+        <p class="wn-small wn-muted">Touchez un ou plusieurs plats, ou cherchez-le.</p>
+      }
+
+      <div class="search">
+        <label for="food-search" class="wn-visually-hidden">Chercher un plat</label>
+        <wn-icon name="search" />
+        <input #search id="food-search" type="search" autocomplete="off" placeholder="Chercher un plat…" aria-describedby="food-search-hint"
+               [value]="query()" (input)="query.set($any($event.target).value)" (keydown.enter)="onSearchEnter($event)" />
+      </div>
+      <p id="food-search-hint" class="wn-small wn-muted hint">{{ catalogSize }} plats au choix : couscous, soupe, pomme…</p>
+      @if (query().trim().length >= 2) {
+        <div class="choices results" role="group" aria-label="Résultats de la recherche">
+          @for (f of results(); track f.nom) {
+            <button type="button" class="choice choice--food" (click)="add(f)"><wn-icon name="plus" /> {{ f.nom }}</button>
+          }
+          @if (freeText(); as text) {
+            <button type="button" class="choice choice--free" (click)="addFreeText()"><wn-icon name="plus" /> Ajouter « {{ text }} »</button>
+          }
+        </div>
+      }
+
+      @if (usual().length) {
+        <p class="group-title">Vos plats habituels</p>
+        <div class="choices">
+          @for (f of usual(); track f.nom) {
+            <button type="button" class="choice choice--food" (click)="add(f)"><wn-icon name="star" /> {{ f.nom }}</button>
+          }
+        </div>
+      }
+
+      <p class="group-title">Plats courants {{ momentPhrase[moment()] }}</p>
+      <div class="choices">
+        @for (f of shownFoods(); track f.nom) {
+          <button type="button" class="choice choice--food" (click)="add(f)"><wn-icon name="plus" /> {{ f.nom }}</button>
+        }
+        @if (hiddenFoods() > 0) {
+          <button type="button" class="choice choice--more" (click)="showAllFoods.set(true)">Voir {{ hiddenFoods() }} autres plats</button>
+        }
+      </div>
     </div>
+
+    <fieldset class="step">
+      <legend>La portion</legend>
+      <div class="choices">
+        @for (p of portions; track p.value) {
+          <button type="button" class="choice" [attr.aria-pressed]="portion() === p.value" (click)="portion.set(p.value)">{{ p.label }}</button>
+        }
+      </div>
+    </fieldset>
+
+    @if (picked().length) {
+      <p class="summary" aria-live="polite">
+        « {{ preview() }} », environ <strong>{{ estimate() }} kcal</strong> (estimation{{ hasEstimatedFood() ? ', certains plats sont estimés par défaut' : '' }}).
+      </p>
+    }
+
+    <button type="button" class="details-toggle" [attr.aria-expanded]="showDetails()" (click)="showDetails.set(!showDetails())">
+      <wn-icon [name]="showDetails() ? 'chevron-left' : 'chevron-right'" /> Plus de détails (calories exactes)
+    </button>
+    @if (showDetails()) {
+      <div class="meal-form">
+        <label>Calories exactes du repas (facultatif)
+          <input type="number" min="1" step="1" inputmode="numeric" [value]="exactCalories()" (input)="exactCalories.set($any($event.target).value)" />
+        </label>
+      </div>
+    }
+
     @if (formError()) {
       <p class="form-error" role="alert">{{ formError() }}</p>
     }
-    <button type="submit" class="wn-btn" [disabled]="busy()">
-      <wn-icon name="plus" /> {{ editing() ? 'Enregistrer' : 'Ajouter un repas' }}
-    </button>
-    @if (editing()) {
-      <button type="button" class="wn-btn wn-btn--outline" (click)="cancelEdit(mealForm)">Annuler</button>
-    }
+    <div class="actions">
+      <button type="submit" class="wn-btn" [disabled]="busy()">
+        <wn-icon [name]="editing() ? 'check' : 'plus'" /> {{ editing() ? 'Enregistrer' : 'Ajouter ce repas' }}
+      </button>
+      @if (editing() || picked().length) {
+        <button type="button" class="wn-btn wn-btn--outline" (click)="resetMeal()">Annuler</button>
+      }
+    </div>
   </form>
 
   <section class="wn-card">
@@ -79,9 +159,13 @@
       @if (!d.suggestions.allergies.length) {
         <p class="wn-small wn-muted">Aucune allergie connue : vérifiez toujours les ingrédients.</p>
       }
-      <ul>
+      <ul class="ideas">
         @for (idee of d.suggestions.repas; track idee.nom) {
-          <li>{{ labels[idee.type] }} : {{ idee.nom }}</li>
+          <li class="idea">
+            <span>{{ labels[idee.type] }} : {{ idee.nom }}</span>
+            <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="ateIdea(idee)"
+                    [attr.aria-label]="'J’ai mangé ça : ' + idee.nom"><wn-icon name="check" /> J’ai mangé ça</button>
+          </li>
         }
       </ul>
     }

@@ -1,10 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Icon, Notice, PageHeader, ProgressBar } from '../../../shared/ui';
+import {
+  FOOD_CATALOG,
+  PORTION_FACTOR,
+  PickedFood,
+  Portion,
+  findFood,
+  foodsFor,
+  mealName,
+  momentAt,
+  normalize,
+  pick,
+  portionKcal,
+  searchFoods,
+  usualFoods,
+} from '../data-access/food-catalog';
 import { Meal, MealType, NutritionDataService, NutritionDay, PreferenceType } from '../data-access/nutrition.data';
 
 const GLASS_ML = 250;
+/** Nombre de plats du repas montres avant « Voir plus ». */
+const FIRST_FOODS = 12;
 
 /** Maquettes 06 et 07 : « Repas et eau ». */
 @Component({
@@ -35,7 +52,53 @@ export class NutritionPage {
     DINER: 'Dîner',
     COLLATION: 'Collation',
   };
-  protected readonly types = Object.keys(this.labels) as MealType[];
+  protected readonly momentPhrase: Record<MealType, string> = {
+    PETIT_DEJEUNER: 'au petit-déjeuner',
+    DEJEUNER: 'au déjeuner',
+    COLLATION: 'à la collation',
+    DINER: 'au dîner',
+  };
+  protected readonly types: MealType[] = ['PETIT_DEJEUNER', 'DEJEUNER', 'COLLATION', 'DINER'];
+
+  // ---------- Formulaire de repas : choisir plutot qu'ecrire ----------
+  protected readonly portions: { value: Portion; label: string }[] = [
+    { value: 'PETITE', label: 'Petite' },
+    { value: 'NORMALE', label: 'Normale' },
+    { value: 'GRANDE', label: 'Grande' },
+  ];
+  protected readonly moment = signal<MealType>(momentAt(new Date()));
+  protected readonly picked = signal<PickedFood[]>([]);
+  protected readonly query = signal('');
+  protected readonly portion = signal<Portion>('NORMALE');
+  protected readonly showAllFoods = signal(false);
+  protected readonly showDetails = signal(false);
+  protected readonly exactCalories = signal('');
+  protected readonly catalogSize = FOOD_CATALOG.length;
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('search');
+
+  private readonly pickedKeys = computed(() => new Set(this.picked().map((f) => normalize(f.nom))));
+  protected readonly usual = computed(() =>
+    usualFoods(this.day()?.history ?? []).filter((f) => !this.pickedKeys().has(normalize(f.nom))).slice(0, 6),
+  );
+  private readonly momentFoods = computed(() => {
+    const usual = new Set(this.usual().map((f) => normalize(f.nom)));
+    return foodsFor(this.moment()).filter((f) => !this.pickedKeys().has(normalize(f.nom)) && !usual.has(normalize(f.nom)));
+  });
+  protected readonly shownFoods = computed(() =>
+    this.showAllFoods() ? this.momentFoods() : this.momentFoods().slice(0, FIRST_FOODS),
+  );
+  protected readonly hiddenFoods = computed(() => this.momentFoods().length - this.shownFoods().length);
+  protected readonly results = computed(() =>
+    searchFoods(this.query(), this.moment()).filter((f) => !this.pickedKeys().has(normalize(f.nom))),
+  );
+  /** Le texte tape ne correspond exactement a aucun plat : on propose de l'ajouter tel quel. */
+  protected readonly freeText = computed(() => {
+    const q = this.query().trim();
+    return q.length >= 2 && !findFood(q) && !this.pickedKeys().has(normalize(q)) ? q : null;
+  });
+  protected readonly estimate = computed(() => portionKcal(this.picked(), this.portion()).reduce((s, k) => s + k, 0));
+  protected readonly preview = computed(() => mealName(this.picked()));
+  protected readonly hasEstimatedFood = computed(() => this.picked().some((f) => f.estimated));
 
   constructor() {
     this.reload();
@@ -45,34 +108,101 @@ export class NutritionPage {
     this.data.addWater(GLASS_ML).subscribe({ next: () => this.reload(), error: (e) => this.fail(e) });
   }
 
-  protected saveMeal(form: HTMLFormElement): void {
-    const nom = this.field(form, 'nom').value.trim();
-    const aliments = this.field(form, 'aliments').value.split(',').map((x) => x.trim()).filter(Boolean);
-    if (!nom || !aliments.length) {
-      this.formError.set(!nom ? 'Indiquez le nom du repas.' : 'Indiquez au moins un aliment.');
+  protected chooseMoment(m: MealType): void {
+    this.moment.set(m);
+    this.showAllFoods.set(false);
+  }
+
+  protected add(food: { nom: string }): void {
+    if (this.pickedKeys().has(normalize(food.nom))) return;
+    this.picked.update((list) => [...list, pick(food.nom, this.moment())]);
+    this.clearSearch();
+    this.formError.set(null);
+  }
+
+  protected addFreeText(): void {
+    const text = this.freeText();
+    if (text) this.add({ nom: text });
+  }
+
+  /** Entree dans la recherche : le premier resultat, sinon le texte tel quel. */
+  protected onSearchEnter(event: Event): void {
+    event.preventDefault();
+    this.query.set((event.target as HTMLInputElement).value);
+    const first = this.results()[0];
+    if (first) this.add(first);
+    else this.addFreeText();
+  }
+
+  protected unpick(food: PickedFood): void {
+    this.picked.update((list) => list.filter((f) => f !== food));
+  }
+
+  protected saveMeal(): void {
+    const foods = this.picked();
+    if (!foods.length) {
+      this.formError.set('Choisissez au moins un plat, ou écrivez-le dans la recherche.');
+      return;
+    }
+    const exact = Number(this.exactCalories().replace(',', '.'));
+    if (this.showDetails() && this.exactCalories().trim() && !(exact > 0)) {
+      this.formError.set('Les calories exactes doivent être un nombre supérieur à zéro, ou laissez le champ vide.');
       return;
     }
     this.formError.set(null);
-    const type = this.field(form, 'type').value as MealType;
-    const calories = Number(this.field(form, 'calories').value) || 0;
-    this.run(this.data.saveMeal(nom, type, aliments, calories, this.editing() ?? undefined), 'Repas enregistré.', () =>
-      this.cancelEdit(form),
+    const kcal = portionKcal(foods, this.portion());
+    // Calories exactes saisies : reparties entre les plats au prorata de l'estimation.
+    const total = kcal.reduce((s, k) => s + k, 0) || 1;
+    const calories = exact > 0 ? kcal.map((k) => Math.round((exact * k) / total)) : kcal;
+    const aliments = foods.map((f, i) => ({ nom: f.nom, calories: calories[i] }));
+    this.run(
+      this.data.saveMeal(mealName(foods), this.moment(), aliments, this.editing() ?? undefined),
+      this.editing() ? 'Repas modifié.' : 'Repas ajouté.',
+      () => this.resetMeal(),
     );
   }
 
-  protected edit(meal: Meal, form: HTMLFormElement): void {
+  /** « J'ai mange ca » sur une idee de repas : enregistre en un clic, portion normale. */
+  protected ateIdea(idee: { nom: string; type: MealType }): void {
+    const food = pick(idee.nom, idee.type);
+    this.run(this.data.saveMeal(food.nom, idee.type, [{ nom: food.nom, calories: food.kcal }]), 'Repas ajouté.');
+  }
+
+  protected edit(meal: Meal, form: HTMLElement): void {
     this.editing.set(meal);
-    this.field(form, 'nom').value = meal.nom;
-    this.field(form, 'type').value = meal.type;
-    this.field(form, 'aliments').value = meal.aliments.map((x) => x.nom).join(', ');
-    this.field(form, 'calories').value = String(meal.caloriesTotales);
+    this.moment.set(meal.type);
+    // Les calories enregistrees deviennent la base « portion normale » de chaque plat.
+    this.picked.set(
+      meal.aliments.map((a) => (a.calories ? { nom: a.nom, kcal: a.calories, estimated: false } : pick(a.nom, meal.type))),
+    );
+    this.portion.set('NORMALE');
+    this.exactCalories.set('');
+    this.showDetails.set(false);
+    this.formError.set(null);
     form.scrollIntoView({ behavior: 'smooth' });
   }
 
-  protected cancelEdit(form: HTMLFormElement): void {
+  /** Vide la recherche, y compris le champ lui-meme (Entree juste apres la frappe : l'ecran n'est pas encore a jour). */
+  private clearSearch(): void {
+    this.query.set('');
+    const input = this.searchInput()?.nativeElement;
+    if (input) input.value = '';
+  }
+
+  protected resetMeal(): void {
     this.editing.set(null);
+    this.picked.set([]);
+    this.clearSearch();
+    this.portion.set('NORMALE');
+    this.exactCalories.set('');
+    this.showDetails.set(false);
+    this.showAllFoods.set(false);
     this.formError.set(null);
-    form.reset();
+    this.moment.set(momentAt(new Date()));
+  }
+
+  protected kcalFor(food: PickedFood): number {
+    return Math.round((food.kcal * PORTION_FACTOR[this.portion()]) / 10) * 10;
   }
 
   protected remove(kind: 'meals' | 'preferences', id: string): void {
