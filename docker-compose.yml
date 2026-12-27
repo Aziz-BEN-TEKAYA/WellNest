@@ -171,8 +171,8 @@ services:
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_URL=http://eureka-server:8761/eureka/
     healthcheck:
-      # Pas de curl dans l'image : requete HTTP brute sur /actuator/health
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8890 && printf 'GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      # Pas de curl dans l'image : requete HTTP brute sur /actuator/health (/dev/tcp existe seulement dans bash)
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8890 && printf 'GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 5s
       timeout: 5s
       retries: 30
