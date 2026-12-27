@@ -1,27 +1,33 @@
 """
-Donnees de demonstration pour un senior : 3 semaines de pas, d'activites, de nuits, d'humeurs,
-de repas et d'eau, envoyees par la Gateway avec un vrai jeton Keycloak (comme le frontend).
+Donnees de demonstration : un profil different pour chaque retraite(e) du realm de test.
+Pas, seances, nuits, humeurs, repas, eau et dossier de sante, envoyes par la Gateway avec un vrai
+jeton Keycloak (comme le frontend). MS7 relit ensuite ces donnees (collecte lancee a la fin).
 
-  python infra/local/seed-demo.py                 # compte « senior », 21 jours jusqu'a hier
-  python infra/local/seed-demo.py --days 28 --user senior
+  python infra/local/seed-demo.py                  # tous les retraites, 28 jours jusqu'a hier
+  python infra/local/seed-demo.py --user habib.jaziri --days 21
+  python infra/local/seed-demo.py --list           # les profils, sans rien envoyer
 
-Pre-requis : Keycloak (8180), la Gateway (8888) et les microservices MS1, MS2 et MS4 lances.
-Le mot de passe du compte est lu dans infra/keycloak/realm-wellnest.json (compte de test).
+Pre-requis : Keycloak (8180), la Gateway (8888) et les microservices MS1 a MS4 lances (MS7 conseille).
+Les mots de passe sont lus dans infra/keycloak/realm-wellnest.json (comptes de test). Un compte du fichier
+absent de Keycloak (realm deja importe avant son ajout) est cree avec le compte admin de developpement.
 Relancable : les jours deja remplis sont sautes. Aujourd'hui reste vide pour la demonstration en direct.
 """
 import argparse
 import base64
 import json
+import os
 import random
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-KEYCLOAK = "http://localhost:8180/realms/wellnest/protocol/openid-connect/token"
+KEYCLOAK = "http://localhost:8180"
+TOKEN_URL = f"{KEYCLOAK}/realms/wellnest/protocol/openid-connect/token"
 GATEWAY = "http://localhost:8888"
 
 BREAKFASTS = [("Café au lait", 90), ("Pain complet", 160), ("Miel", 65), ("Thé à la menthe", 60),
@@ -31,6 +37,121 @@ LUNCHES = [("Couscous au poulet", 550), ("Poisson grillé, riz et carottes", 450
 DINNERS = [("Chorba frik", 250), ("Soupe de légumes", 150), ("Omelette aux herbes", 200),
            ("Ojja aux légumes", 300), ("Salade tunisienne", 120), ("Pommes de terre vapeur", 150)]
 FRUITS = [("Orange", 60), ("Pomme", 80), ("Banane", 100), ("Clémentines", 70)]
+
+
+@dataclass(frozen=True)
+class Health:
+    antecedents: str
+    allergies: tuple[str, ...] = ()
+    treatments: tuple[tuple[str, str], ...] = ()          # (nom, posologie), en cours
+    tension: float = 12.8                                 # cmHg, mesure chaque semaine
+    weight: float = 70
+    glycemia: float | None = None                         # g/L, seulement si suivie
+    appointment: tuple[int, int, str, str] | None = None  # (dans N jours, heure, medecin, motif)
+
+
+@dataclass(frozen=True)
+class Profile:
+    """Habitudes d'un(e) retraite(e). Les plages sont tirees au hasard, jour par jour."""
+    summary: str
+    steps: tuple[int, int]                 # pas en semaine (min, max)
+    weekend_steps: tuple[int, int]
+    trend: str = "stable"                  # stable | baisse (3 derniers jours) | progres | irregulier
+    sedentary: tuple[int, int] = (380, 520)
+    long_sits: int = 2                     # moments assis d'une heure ou plus, sur les 7 derniers jours
+    sessions: tuple[str, ...] = ()         # types d'activite de MS2, a tour de role
+    session_days: tuple[int, ...] = ()     # 0 = lundi
+    session_minutes: tuple[int, ...] = (20, 30)
+    effort: tuple[int, ...] = (3, 5)
+    goal_steps: int = 5000
+    bedtime: tuple[int, int] = (22, 30)
+    wakeup: tuple[int, int] = (6, 45)
+    sleep_quality: tuple[int, ...] = (3, 4, 4, 5)
+    wakings: tuple[int, ...] = (0, 1, 1, 2)
+    moods: tuple[str, ...] = ("VERY_GOOD", "GOOD", "GOOD", "GOOD", "NEUTRAL")
+    stress: tuple[int, ...] = (1, 1, 1, 3)
+    relax: tuple[tuple[str, int], ...] = (("BREATHING", 5), ("MUSIC", 20))
+    glasses: tuple[int, int] = (5, 8)      # verres d'eau de 25 cl par jour
+    portion: float = 1.0                   # facteur sur les calories des repas
+    skip_dinner: float = 0.0               # probabilite de ne pas diner
+    health: Health | None = None           # None : dossier deja cree ailleurs (compte « senior »)
+
+
+PROFILES: dict[str, Profile] = {
+    # Fatima : le compte de la demonstration. Reguliere, mais une baisse ces 3 derniers jours (alerte de mobilite).
+    "senior": Profile(
+        "Reguliere, baisse des pas ces 3 derniers jours",
+        steps=(4300, 6600), weekend_steps=(3800, 5200), trend="baisse",
+        sessions=("Marche lente", "Etirements", "Gym douce sur chaise", "Exercices d'equilibre"),
+        session_days=(0, 2, 4), session_minutes=(20, 30, 30, 40), effort=(3, 3, 5)),
+    "mongi.trabelsi": Profile(
+        "Ancien sportif tres actif, boit beaucoup, dort bien",
+        steps=(9500, 12500), weekend_steps=(8000, 11000), sedentary=(240, 330), long_sits=0,
+        sessions=("Marche nordique", "Natation lente", "Marche active", "Renforcement avec elastique"),
+        session_days=(0, 1, 3, 4, 5), session_minutes=(40, 45, 60), effort=(5, 7, 7), goal_steps=10000,
+        bedtime=(22, 0), wakeup=(6, 15), sleep_quality=(4, 5, 5), wakings=(0, 0, 1),
+        moods=("VERY_GOOD", "VERY_GOOD", "GOOD"), stress=(1, 1, 2), relax=(("STRETCHING", 15),),
+        glasses=(8, 11), portion=1.25,
+        health=Health("Hypercholestérolémie traitée depuis 2018", treatments=(("Atorvastatine", "10 mg le soir"),),
+                      tension=12.9, weight=78, appointment=(12, 9, "Cardiologue", "Bilan annuel"))),
+    "saida.gharbi": Profile(
+        "Sedentaire, boit peu, nuits agitees, moral en berne",
+        steps=(1200, 2600), weekend_steps=(800, 1800), sedentary=(600, 720), long_sits=6,
+        sessions=("Gym douce sur chaise",), session_days=(2,), session_minutes=(15, 20), effort=(3,),
+        goal_steps=3000, bedtime=(23, 30), wakeup=(7, 30), sleep_quality=(2, 2, 3, 3), wakings=(2, 3, 3, 4),
+        moods=("NEUTRAL", "NEUTRAL", "BAD", "GOOD"), stress=(3, 3, 4, 2), relax=(("MUSIC", 20),),
+        glasses=(2, 4), portion=0.85, skip_dinner=0.3,
+        health=Health("Arthrose des deux genoux\nVeuve depuis 2021, vit seule",
+                      allergies=("Lactose",), treatments=(("Paracétamol", "1 g si douleur, 3 fois par jour au plus"),),
+                      tension=13.6, weight=74, appointment=(5, 15, "Rhumatologue", "Douleurs aux genoux"))),
+    "habib.jaziri": Profile(
+        "En reprise apres une operation de la hanche : pas en nette hausse",
+        steps=(5500, 7000), weekend_steps=(4500, 6000), trend="progres", sedentary=(420, 560), long_sits=3,
+        sessions=("Exercices d'equilibre", "Marche lente", "Renforcement avec elastique"),
+        session_days=(0, 2, 4), session_minutes=(20, 25, 30), effort=(3, 5), goal_steps=6000,
+        moods=("GOOD", "GOOD", "VERY_GOOD", "NEUTRAL"), stress=(1, 2, 2), relax=(("BREATHING", 5),),
+        glasses=(6, 8),
+        health=Health("Prothèse de hanche droite en 2026", allergies=("Pénicilline",),
+                      treatments=(("Kinésithérapie", "2 séances par semaine"),),
+                      tension=12.4, weight=81, appointment=(3, 10, "Kinésithérapeute", "Rééducation de la hanche"))),
+    "naima.chebbi": Profile(
+        "Tres reguliere, excellente hydratation, sereine",
+        steps=(6000, 7200), weekend_steps=(5800, 7000), sedentary=(360, 440), long_sits=1,
+        sessions=("Yoga doux", "Tai-chi", "Marche active"), session_days=(1, 3, 5), session_minutes=(30, 45),
+        effort=(3, 5), goal_steps=6000, bedtime=(22, 15), wakeup=(6, 30), sleep_quality=(4, 4, 5), wakings=(0, 1),
+        moods=("VERY_GOOD", "GOOD", "VERY_GOOD"), stress=(1,), relax=(("MEDITATION", 15), ("BREATHING", 10)),
+        glasses=(9, 11), portion=0.9,
+        health=Health("Aucun antécédent notable", allergies=("Fruits de mer",), tension=11.9, weight=61,
+                      appointment=(20, 11, "Médecin généraliste", "Vaccin contre la grippe"))),
+    "ridha.mansour": Profile(
+        "Diabetique, actif en semaine mais casanier le week-end, dort peu",
+        steps=(6500, 8500), weekend_steps=(1500, 2800), trend="irregulier", sedentary=(420, 600), long_sits=4,
+        sessions=("Marche active", "Jardinage"), session_days=(1, 3), session_minutes=(30, 45), effort=(5,),
+        goal_steps=7000, bedtime=(0, 15), wakeup=(5, 45), sleep_quality=(2, 3, 3, 4), wakings=(1, 2),
+        moods=("GOOD", "NEUTRAL", "GOOD"), stress=(2, 3, 3), relax=(), glasses=(4, 6), portion=1.15,
+        health=Health("Diabète de type 2 depuis 2012\nTension élevée", allergies=("Aspirine",),
+                      treatments=(("Metformine", "850 mg matin et soir"), ("Amlodipine", "5 mg le matin")),
+                      tension=14.2, weight=88, glycemia=1.32,
+                      appointment=(7, 8, "Endocrinologue", "Suivi du diabète"))),
+    "zohra.belhaj": Profile(
+        "Tres agee et fragile : peu de pas, boit peu, longues nuits",
+        steps=(500, 1300), weekend_steps=(400, 1000), sedentary=(700, 800), long_sits=7,
+        sessions=("Exercices d'equilibre",), session_days=(1, 4), session_minutes=(10, 15), effort=(3,),
+        goal_steps=1500, bedtime=(21, 0), wakeup=(7, 15), sleep_quality=(3, 3, 4), wakings=(1, 2, 2, 3),
+        moods=("GOOD", "NEUTRAL", "NEUTRAL"), stress=(1, 2), relax=(("MUSIC", 30),), glasses=(3, 5),
+        portion=0.7, skip_dinner=0.15,
+        health=Health("Ostéoporose\nChute en mars 2026", treatments=(("Calcium et vitamine D", "1 sachet par jour"),),
+                      tension=13.1, weight=52, appointment=(9, 14, "Médecin généraliste", "Bilan de chute"))),
+    "tahar.ayari": Profile(
+        "Jeune retraite actif, boit trop peu d'eau, stresse, couche tard",
+        steps=(7500, 9500), weekend_steps=(9000, 12000), sedentary=(380, 480), long_sits=2,
+        sessions=("Marche active", "Course a pied", "Natation lente"), session_days=(2, 5, 6),
+        session_minutes=(30, 40, 50), effort=(5, 7), goal_steps=8000, bedtime=(23, 45), wakeup=(6, 30),
+        sleep_quality=(3, 3, 4), wakings=(0, 1, 2), moods=("GOOD", "NEUTRAL", "GOOD", "VERY_GOOD"),
+        stress=(3, 3, 4, 2), relax=(("BREATHING", 5),), glasses=(2, 4), portion=1.1,
+        health=Health("Calculs rénaux en 2024", tension=13.4, weight=76,
+                      appointment=(15, 16, "Urologue", "Contrôle après calculs rénaux"))),
+}
 
 
 class Api:
@@ -62,19 +183,58 @@ class Api:
     def get(self, path, params=None, user_header=False):
         return self.call("GET", path, params=params, user_header=user_header)
 
-    def post(self, path, body, user_header=False):
-        return self.call("POST", path, body=body, user_header=user_header)
+    def get_or_none(self, path, params=None):
+        try:
+            return self.get(path, params)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            raise
+
+    def post(self, path, body, user_header=False, params=None):
+        return self.call("POST", path, body=body, params=params, user_header=user_header)
+
+
+# ---------- Comptes ----------
+def realm() -> dict:
+    return json.loads((ROOT / "infra/keycloak/realm-wellnest.json").read_text(encoding="utf-8"))
+
+
+def password_of(user: dict) -> str:
+    return next(c["value"] for c in user["credentials"] if c["type"] == "password")
 
 
 def token_for(username: str) -> str:
-    realm = json.loads((ROOT / "infra/keycloak/realm-wellnest.json").read_text(encoding="utf-8"))
-    gateway = next(c for c in realm["clients"] if c["clientId"] == "gateway")
-    user = next(u for u in realm["users"] if u["username"] == username)
-    password = next(c["value"] for c in user["credentials"] if c["type"] == "password")
+    r = realm()
+    gateway = next(c for c in r["clients"] if c["clientId"] == "gateway")
+    user = next(u for u in r["users"] if u["username"] == username)
     form = {"grant_type": "password", "client_id": "gateway", "client_secret": gateway["secret"],
-            "username": username, "password": password, "scope": "openid"}
-    with urllib.request.urlopen(urllib.request.Request(KEYCLOAK, data=urllib.parse.urlencode(form).encode())) as r:
+            "username": username, "password": password_of(user), "scope": "openid"}
+    with urllib.request.urlopen(urllib.request.Request(TOKEN_URL, data=urllib.parse.urlencode(form).encode())) as r:
         return json.load(r)["access_token"]
+
+
+def ensure_accounts(usernames: list[str]) -> None:
+    """Cree dans Keycloak les comptes du fichier qui n'y sont pas encore (realm importe avant leur ajout)."""
+    # Compte administrateur de DEVELOPPEMENT de Keycloak (memes valeurs que docker-compose.yml et start-keycloak.cmd)
+    form = {"grant_type": "password", "client_id": "admin-cli",
+            "username": os.getenv("KC_ADMIN_USER", "admin"), "password": os.getenv("KC_ADMIN_PASSWORD", "admin")}
+    with urllib.request.urlopen(urllib.request.Request(f"{KEYCLOAK}/realms/master/protocol/openid-connect/token",
+                                                       data=urllib.parse.urlencode(form).encode())) as r:
+        token = json.load(r)["access_token"]
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    users = {u["username"]: u for u in realm()["users"]}
+    for name in usernames:
+        url = f"{KEYCLOAK}/admin/realms/wellnest/users?" + urllib.parse.urlencode({"username": name, "exact": "true"})
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+            if json.load(r):
+                continue
+        u = users[name]
+        body = {k: u[k] for k in ("username", "email", "firstName", "lastName", "enabled", "emailVerified", "attributes")}
+        body["credentials"] = [{"type": "password", "value": password_of(u), "temporary": False}]
+        urllib.request.urlopen(urllib.request.Request(f"{KEYCLOAK}/admin/realms/wellnest/users",
+                                                      data=json.dumps(body).encode(), headers=headers, method="POST"))
+        print(f"Compte cree dans Keycloak : {name}")
 
 
 def subject(token: str) -> str:
@@ -94,51 +254,67 @@ def section(title: str, fn, *args):
         print(f"  ! service indisponible ({e}) : section sautee")
 
 
-def seed_activity(api: Api, days: list[date], rnd: random.Random):
+def pick(rnd: random.Random, bounds: tuple[int, int]) -> int:
+    return rnd.randint(*bounds)
+
+
+# ---------- MS2 : activite ----------
+def daily_steps(p: Profile, days: list[date], rnd: random.Random) -> list[int]:
+    result = []
+    for i, d in enumerate(days):
+        weekend = d.weekday() >= 5
+        steps = pick(rnd, p.weekend_steps if weekend else p.steps)
+        if p.trend == "baisse" and i >= len(days) - 3:
+            steps = round(steps * rnd.uniform(0.5, 0.65))         # l'alerte de mobilite a de quoi reagir
+        elif p.trend == "progres":
+            steps = round(steps * (0.45 + 0.55 * i / max(1, len(days) - 1)))
+        elif p.trend == "irregulier" and not weekend and rnd.random() < 0.2:
+            steps = round(steps * rnd.uniform(0.3, 0.5))          # jours « sans »
+        result.append(steps)
+    return result
+
+
+def seed_activity(api: Api, p: Profile, days: list[date], rnd: random.Random):
     base = "/api/v1/activity"
     known = {s["date"] for s in api.get(f"{base}/daily", {"userId": api.user_id, "from": days[0], "to": days[-1]})}
-    for i, d in enumerate(days):
+    for d, steps in zip(days, daily_steps(p, days, rnd)):
         if d.isoformat() in known:
             continue
-        weekend = d.weekday() >= 5
-        steps = rnd.randint(3800, 5200) if weekend else rnd.randint(4300, 6600)
-        if i >= len(days) - 3:
-            steps = rnd.randint(2600, 3400)                       # baisse recente : l'alerte de mobilite a de quoi reagir
         api.post(f"{base}/daily", {"userId": api.user_id, "date": d.isoformat(), "steps": steps,
                                     "distanceMeters": round(steps * 0.62), "activeMinutes": steps // 110,
-                                    "sedentaryMinutes": rnd.randint(380, 520), "source": "MANUAL"})
+                                    "sedentaryMinutes": pick(rnd, p.sedentary), "source": "MANUAL"})
 
     goals = api.get(f"{base}/goals", {"userId": api.user_id, "activeOnly": "true"})
-    for goal_type, target in (("DAILY_STEPS", 5000), ("SESSIONS_PER_WEEK", 3)):
+    for goal_type, target in (("DAILY_STEPS", p.goal_steps), ("SESSIONS_PER_WEEK", max(1, len(p.session_days)))):
         if not any(g["goalType"] == goal_type for g in goals):
             api.post(f"{base}/goals", {"userId": api.user_id, "goalType": goal_type, "targetValue": target,
                                         "startDate": days[0].isoformat(), "endDate": None, "active": True})
 
-    # Moments assis d'une heure ou plus : apres-midi des derniers jours (rubrique « Mes moments assis trop longs »).
-    if not api.get(f"{base}/sedentary-periods", {"userId": api.user_id, "from": days[0], "to": days[-1]}):
-        for d in days[-7:]:
-            if d.weekday() >= 5 or d in days[-3:]:
-                minutes = rnd.choice([75, 90, 120, 150])
-                start = datetime.combine(d, time(14, 0))
-                api.post(f"{base}/sedentary-periods", {"userId": api.user_id, "startTime": start.isoformat(),
-                                                        "endTime": (start + timedelta(minutes=minutes)).isoformat(),
-                                                        "durationMinutes": minutes})
+    # Moments assis d'une heure ou plus, l'apres-midi (rubrique « Mes moments assis trop longs »).
+    if p.long_sits and not api.get(f"{base}/sedentary-periods", {"userId": api.user_id, "from": days[0], "to": days[-1]}):
+        for d in sorted(rnd.sample(days[-7:], min(p.long_sits, 7))):
+            minutes = rnd.choice([75, 90, 120, 150, 180])
+            start = datetime.combine(d, time(14, 0))
+            api.post(f"{base}/sedentary-periods", {"userId": api.user_id, "startTime": start.isoformat(),
+                                                    "endTime": (start + timedelta(minutes=minutes)).isoformat(),
+                                                    "durationMinutes": minutes})
 
-    sessions = api.get(f"{base}/sessions", {"userId": api.user_id, "from": days[0], "to": days[-1]})
-    if sessions:
+    if not p.sessions or api.get(f"{base}/sessions", {"userId": api.user_id, "from": days[0], "to": days[-1]}):
         return
-    types = {t["name"]: t["id"] for t in api.get(f"{base}/activity-types", {"suitableForSeniors": "true"})}
-    wanted = [n for n in ("Marche lente", "Etirements", "Gym douce sur chaise", "Exercices d'equilibre") if n in types]
-    wanted = wanted or list(types)[:3]
+    types = {t["name"]: t["id"] for t in api.get(f"{base}/activity-types")}
+    wanted = [n for n in p.sessions if n in types]
+    count = 0
     for d in days:
-        if d.weekday() in (0, 2, 4) and wanted:                   # lundi, mercredi, vendredi
-            name = wanted[(d.toordinal() // 2) % len(wanted)]
-            api.post(f"{base}/sessions", {"userId": api.user_id, "activityTypeId": types[name],
-                                           "startTime": at(d, 10, 0), "durationMinutes": rnd.choice([20, 30, 30, 40]),
-                                           "perceivedEffort": rnd.choice([3, 3, 5]), "source": "MANUAL"})
+        if d.weekday() in p.session_days and wanted:
+            api.post(f"{base}/sessions", {"userId": api.user_id, "activityTypeId": types[wanted[count % len(wanted)]],
+                                           "startTime": at(d, rnd.choice([9, 10, 17]), 0),
+                                           "durationMinutes": rnd.choice(p.session_minutes),
+                                           "perceivedEffort": rnd.choice(p.effort), "source": "MANUAL"})
+            count += 1
 
 
-def seed_sleep(api: Api, days: list[date], rnd: random.Random):
+# ---------- MS4 : sommeil et bien-etre ----------
+def seed_sleep(api: Api, p: Profile, days: list[date], rnd: random.Random):
     base = "/api/v1/sleep-wellness"
     page = {"from": days[0], "to": days[-1], "size": 100}
     nights = {n["sleepDate"] for n in api.get(f"{base}/sleep-records", page, True)["content"]}
@@ -146,65 +322,135 @@ def seed_sleep(api: Api, days: list[date], rnd: random.Random):
     stress = {s["recordedAt"][:10] for s in api.get(f"{base}/stress-entries", page, True)["content"]}
     for i, d in enumerate(days):
         if d.isoformat() not in nights:
-            bed = datetime.combine(d - timedelta(days=1), time(22, 30)) + timedelta(minutes=rnd.randint(-20, 40))
-            wake = datetime.combine(d, time(6, 45)) + timedelta(minutes=rnd.randint(-20, 35))
+            bed_day = d if p.bedtime[0] < 12 else d - timedelta(days=1)   # coucher apres minuit : le jour meme
+            bed = datetime.combine(bed_day, time(*p.bedtime)) + timedelta(minutes=rnd.randint(-25, 40))
+            wake = datetime.combine(d, time(*p.wakeup)) + timedelta(minutes=rnd.randint(-20, 35))
             api.post(f"{base}/sleep-records", {"bedtime": bed.isoformat(), "wakeupTime": wake.isoformat(),
-                                               "sleepQuality": rnd.choice([3, 4, 4, 5]),
-                                               "nightWakings": rnd.choice([0, 1, 1, 2]), "notes": None}, True)
+                                               "sleepQuality": rnd.choice(p.sleep_quality),
+                                               "nightWakings": rnd.choice(p.wakings), "notes": None}, True)
         recent = i >= len(days) - 14
         if recent and d.isoformat() not in moods:
-            level = rnd.choice(["VERY_GOOD", "GOOD", "GOOD", "GOOD", "NEUTRAL"])
-            api.post(f"{base}/mood-entries", {"moodLevel": level, "recordedAt": at(d, 9, 15)}, True)
+            api.post(f"{base}/mood-entries", {"moodLevel": rnd.choice(p.moods), "recordedAt": at(d, 9, 15)}, True)
         if recent and d.isoformat() not in stress:
-            api.post(f"{base}/stress-entries", {"stressLevel": rnd.choice([1, 1, 1, 3]), "recordedAt": at(d, 9, 16)}, True)
+            api.post(f"{base}/stress-entries", {"stressLevel": rnd.choice(p.stress), "recordedAt": at(d, 9, 16)}, True)
 
-    relax = api.get(f"{base}/wellness-activities", page, True)["content"]
-    if not relax:
-        for k, (kind, minutes) in enumerate([("BREATHING", 5), ("MUSIC", 20), ("STRETCHING", 10), ("BREATHING", 5)]):
+    if p.relax and not api.get(f"{base}/wellness-activities", page, True)["content"]:
+        for k in range(4):
+            kind, minutes = p.relax[k % len(p.relax)]
             api.post(f"{base}/wellness-activities", {"activityType": kind, "durationMinutes": minutes,
                                                      "activityDate": at(days[-1 - k * 2], 21, 0)}, True)
 
 
-def seed_nutrition(api: Api, days: list[date], rnd: random.Random):
+# ---------- MS1 : repas et eau ----------
+def seed_nutrition(api: Api, p: Profile, days: list[date], rnd: random.Random):
     base = "/api/nutrition"
     meals = {m["date"] for m in api.get(f"{base}/meals", {"userId": api.user_id})}
     water = {w["date"] for w in api.get(f"{base}/water", {"userId": api.user_id})}
-    for d in days[-10:]:                                          # 10 derniers jours : assez pour « Vos plats habituels »
-        if d.isoformat() not in meals:
-            menu = [("PETIT_DEJEUNER", rnd.sample(BREAKFASTS, 2)),
-                    ("DEJEUNER", [rnd.choice(LUNCHES), rnd.choice(FRUITS)]),
-                    ("DINER", [rnd.choice(DINNERS)])]
-            for meal_type, foods in menu:
-                names = [f[0] for f in foods]
-                nom = names[0] if len(names) == 1 else f"{names[0]} et {names[1][0].lower() + names[1][1:]}"
-                api.post(f"{base}/meals", {"utilisateurId": api.user_id, "nom": nom, "type": meal_type,
-                                           "date": d.isoformat(),
-                                           "aliments": [{"nom": n, "quantite": 100, "calories": k} for n, k in foods]})
+    for d in days[-14:]:                                          # 14 derniers jours : assez pour « Vos plats habituels »
+        if d.isoformat() in meals:
+            continue
+        menu = [("PETIT_DEJEUNER", rnd.sample(BREAKFASTS, 2)), ("DEJEUNER", [rnd.choice(LUNCHES), rnd.choice(FRUITS)])]
+        if rnd.random() >= p.skip_dinner:
+            menu.append(("DINER", [rnd.choice(DINNERS)]))
+        for meal_type, foods in menu:
+            names = [f[0] for f in foods]
+            nom = names[0] if len(names) == 1 else f"{names[0]} et {names[1][0].lower() + names[1][1:]}"
+            api.post(f"{base}/meals", {"utilisateurId": api.user_id, "nom": nom, "type": meal_type, "date": d.isoformat(),
+                                       "aliments": [{"nom": n, "quantite": round(100 * p.portion),
+                                                     "calories": round(k * p.portion)} for n, k in foods]})
+    for d in days:                                                # l'eau sur toute la periode : MS7 en tire une habitude
         if d.isoformat() not in water:
-            for _ in range(rnd.randint(5, 8)):
+            for _ in range(pick(rnd, p.glasses)):
                 api.post(f"{base}/water", {"utilisateurId": api.user_id, "quantiteEau": 250, "date": d.isoformat()})
 
 
+# ---------- MS3 : dossier de sante ----------
+def seed_health(api: Api, p: Profile, days: list[date], rnd: random.Random):
+    if p.health is None:
+        return
+    h, base = p.health, "/api/health"
+    profile = api.get_or_none(f"{base}/profiles/user/{api.user_id}")
+    if profile is None:
+        profile = api.post(f"{base}/profiles", {"userId": api.user_id, "antecedents": h.antecedents})
+        if profile is None:
+            return
+    elif profile.get("measurements"):
+        return                                                    # dossier deja rempli : on n'y touche pas
+    params = {"profileId": profile["id"]}
+    for name in h.allergies:
+        api.post(f"{base}/allergies", {"name": name}, params=params)
+    for name, dosage in h.treatments:
+        api.post(f"{base}/treatments", {"name": name, "dosage": dosage,
+                                        "startDate": (days[0] - timedelta(days=200)).isoformat(), "endDate": None},
+                 params=params)
+    for d in days[::7]:
+        api.post(f"{base}/measurements", {"type": "BLOOD_PRESSURE", "value": round(h.tension + rnd.uniform(-0.4, 0.4), 1),
+                                          "unit": "cmHg", "timestamp": at(d, 8, 30), "source": "MANUAL"}, params=params)
+        api.post(f"{base}/measurements", {"type": "WEIGHT", "value": round(h.weight + rnd.uniform(-0.5, 0.5), 1),
+                                          "unit": "kg", "timestamp": at(d, 8, 0), "source": "MANUAL"}, params=params)
+        if h.glycemia:
+            api.post(f"{base}/measurements", {"type": "GLYCEMIA", "value": round(h.glycemia + rnd.uniform(-0.1, 0.1), 2),
+                                              "unit": "g/L", "timestamp": at(d, 7, 45), "source": "MANUAL"}, params=params)
+    if h.appointment:
+        in_days, hour, doctor, reason = h.appointment
+        api.post(f"{base}/appointments", {"dateTime": at(days[-1] + timedelta(days=1 + in_days), hour),
+                                          "doctorName": doctor, "reason": reason}, params=params)
+
+
+# ---------- MS7 ----------
+def start_ai_sync():
+    """Fait relire les donnees par MS7 (collecte et analyse), avec le compte admin du realm."""
+    try:
+        req = urllib.request.Request(f"{GATEWAY}/api/v1/ai/sync", method="POST",
+                                     headers={"Authorization": f"Bearer {token_for('admin.wellnest')}"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            print(f"Collecte MS7 lancee (job {json.load(r).get('id')}) : les analyses seront pretes dans quelques secondes.")
+    except urllib.error.URLError as e:
+        print(f"MS7 injoignable ({e}) : la collecte se fera a la prochaine synchronisation (chaque nuit).")
+
+
+def seed_user(username: str, p: Profile, days: list[date]) -> tuple[int, int]:
+    try:
+        token = token_for(username)
+    except (urllib.error.URLError, StopIteration, KeyError) as e:
+        print(f"! Jeton impossible pour '{username}' ({e}) : compte saute")
+        return 0, 1
+    api = Api(token, subject(token))
+    rnd = random.Random(username)                                 # memes valeurs a chaque lancement
+    print(f"\n{username} ({api.user_id}) : {p.summary}")
+    section("Activite (MS2) : pas, objectifs, seances", seed_activity, api, p, days, rnd)
+    section("Sommeil et humeur (MS4) : nuits, humeurs, stress, detente", seed_sleep, api, p, days, rnd)
+    section("Repas (14 jours) et eau (MS1)", seed_nutrition, api, p, days, rnd)
+    section("Dossier de sante (MS3) : antecedents, traitements, mesures, rendez-vous", seed_health, api, p, days, rnd)
+    print(f"  {api.created} saisies creees, {api.errors} refusees.")
+    return api.created, api.errors
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Donnees de demonstration WellNest pour un senior")
-    parser.add_argument("--user", default="senior", help="compte de test du realm (defaut : senior)")
-    parser.add_argument("--days", type=int, default=21, help="nombre de jours jusqu'a hier (defaut : 21)")
+    parser = argparse.ArgumentParser(description="Donnees de demonstration WellNest : un profil par retraite(e)")
+    parser.add_argument("--user", default="all", help=f"un compte ({', '.join(PROFILES)}) ou all (defaut)")
+    parser.add_argument("--days", type=int, default=28, help="nombre de jours jusqu'a hier (defaut : 28)")
+    parser.add_argument("--list", action="store_true", help="afficher les profils sans rien envoyer")
     args = parser.parse_args()
 
+    if args.list:
+        for name, p in PROFILES.items():
+            print(f"{name:<16} {p.summary}")
+        return
+    names = list(PROFILES) if args.user == "all" else [args.user]
+    if any(n not in PROFILES for n in names):
+        sys.exit(f"Compte inconnu : {args.user}. Comptes : {', '.join(PROFILES)}")
     try:
-        token = token_for(args.user)
+        ensure_accounts(names)
     except (urllib.error.URLError, StopIteration, KeyError) as e:
-        sys.exit(f"Jeton impossible pour '{args.user}' : Keycloak est-il lance sur 8180 ? ({e})")
-    api = Api(token, subject(token))
+        sys.exit(f"Keycloak injoignable sur 8180 ({e})")
+
     yesterday = date.today() - timedelta(days=1)
     days = [yesterday - timedelta(days=n) for n in range(args.days - 1, -1, -1)]
-    rnd = random.Random(args.user)                                # memes valeurs a chaque lancement
-    print(f"Senior '{args.user}' ({api.user_id}) : du {days[0]} au {days[-1]}")
-
-    section("Activite (MS2) : pas, objectifs, seances", seed_activity, api, days, rnd)
-    section("Sommeil et humeur (MS4) : nuits, humeurs, stress, detente", seed_sleep, api, days, rnd)
-    section("Repas et eau (MS1) : 10 derniers jours", seed_nutrition, api, days, rnd)
-    print(f"Termine : {api.created} saisies creees, {api.errors} refusees.")
+    print(f"Du {days[0]} au {days[-1]}, {len(names)} compte(s)")
+    totals = [seed_user(n, PROFILES[n], days) for n in names]
+    print(f"\nTermine : {sum(t[0] for t in totals)} saisies creees, {sum(t[1] for t in totals)} refusees.")
+    start_ai_sync()
 
 
 if __name__ == "__main__":

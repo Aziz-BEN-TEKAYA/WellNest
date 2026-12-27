@@ -127,6 +127,17 @@ PostgreSQL local). Le premier build prend une dizaine de minutes ; ensuite, les 
 `docker compose down` arrete tout en gardant les donnees (volumes) ; `docker compose up -d kafka keycloak`
 ne lance que l'infrastructure, pour travailler depuis IntelliJ.
 
+### Donnees de demonstration
+
+Une fois les services prets (Docker ou IntelliJ), ce script remplit 4 semaines de donnees pour 8 retraite(e)s aux
+profils tres differents (sportif, sedentaire, en reeducation, fragile, diabetique...) : pas, seances, sommeil, humeur,
+repas, eau et dossier de sante. Il cree dans Keycloak les comptes du realm qui manquent, puis lance la collecte de MS7.
+
+```bash
+python infra/local/seed-demo.py --list   # les profils
+python infra/local/seed-demo.py          # tous les comptes (relancable : les jours deja remplis sont sautes)
+```
+
 ## Tests
 
 Les tests utilisent une base **H2 en memoire** (`src/test/resources/application.properties`),

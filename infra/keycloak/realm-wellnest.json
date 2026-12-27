@@ -252,6 +252,54 @@
       ]
     },
     {
+      "id": "3b8e1f4a-7c2d-4e9b-a1f6-5d0c8e2b7a41",
+      "username": "zohra.belhaj",
+      "email": "zohra.belhaj@wellnest.test",
+      "firstName": "Zohra",
+      "lastName": "Belhaj",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "8d2f6a1c-4b7e-4f3a-9c5d-1e8b3a7f2c60",
+      "username": "tahar.ayari",
+      "email": "tahar.ayari@wellnest.test",
+      "firstName": "Tahar",
+      "lastName": "Ayari",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
       "id": "6f1c2a3e-0002-4a1b-9c1d-000000000002",
       "username": "aidant",
       "email": "aidant@wellnest.test",
