@@ -2,7 +2,10 @@ import { HttpClient, HttpParams, } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { Cart, CartItem, Order, Payment, PaymentMethod, Product, ProductFilters, StoreCategory, KitResponse, AutonomyNeed} from './store.models';
+import {
+  AutonomyNeed, Cart, CartItem, CategoryInput, KitResponse, Order, OrderStatus, Payment, PaymentMethod, Product,
+  ProductFilters, ProductInput, StoreCategory,
+} from './store.models';
 
 import { AdminStats } from './admin-stats.models';
 
@@ -84,6 +87,47 @@ export class StoreApiService {
 
   adminStats(): Observable<AdminStats> {
     return this.http.get<AdminStats>(`${this.baseUrl}/admin/stats`);
+  }
+
+  // --- Administration du catalogue (role ADMIN, voir SecurityConfig de MS6) ---
+  createProduct(input: ProductInput): Observable<Product> {
+    return this.http.post<Product>(`${this.baseUrl}/products`, input);
+  }
+
+  updateProduct(id: number, input: ProductInput): Observable<Product> {
+    return this.http.put<Product>(`${this.baseUrl}/products/${id}`, input);
+  }
+
+  /** delta > 0 : reception de marchandise ; delta < 0 : retrait (refuse si le stock ne suffit pas). */
+  adjustStock(id: number, delta: number): Observable<Product> {
+    return this.http.patch<Product>(`${this.baseUrl}/products/${id}/stock`, { delta });
+  }
+
+  deleteProduct(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/products/${id}`);
+  }
+
+  createCategory(input: CategoryInput): Observable<StoreCategory> {
+    return this.http.post<StoreCategory>(`${this.baseUrl}/categories`, input);
+  }
+
+  updateCategory(id: number, input: CategoryInput): Observable<StoreCategory> {
+    return this.http.put<StoreCategory>(`${this.baseUrl}/categories/${id}`, input);
+  }
+
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/categories/${id}`);
+  }
+
+  // --- Livraisons (role ADMIN) ---
+  /** Toutes les commandes (sans filtre acheteur ni beneficiaire). */
+  allOrders(): Observable<Order[]> {
+    return this.http.get<Order[]>(`${this.baseUrl}/orders`);
+  }
+
+  /** Une etape de livraison : PREPARING, puis SHIPPED, puis DELIVERED. */
+  advanceOrder(orderId: number, status: OrderStatus): Observable<Order> {
+    return this.http.patch<Order>(`${this.baseUrl}/orders/${orderId}/status`, { status });
   }
 
 }

@@ -31,5 +31,17 @@ export const STORE_ROUTES: Routes = [
     canActivate: [roleGuard('ADMIN')],
     loadComponent: () => import('./pages/dashboard-page/dashboard-page').then((m) => m.DashboardPage),
   },
+  {
+    path: 'gestion',
+    title: 'Gérer le catalogue — WellNest',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () => import('./pages/catalog-admin-page/catalog-admin-page').then((m) => m.CatalogAdminPage),
+  },
+  {
+    path: 'livraisons',
+    title: 'Livraisons — WellNest',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () => import('./pages/deliveries-page/deliveries-page').then((m) => m.DeliveriesPage),
+  },
 
 ];

@@ -41,6 +41,34 @@ export interface Product {
   needs: AutonomyNeed[];
 }
 
+/** Corps de POST / PUT /products (ProductRequest de MS6). */
+export interface ProductInput {
+  name: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  image: string | null;
+  weightKg: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  depthCm: number | null;
+  foldedWidthCm: number | null;
+  minimumDoorWidthCm: number | null;
+  material: string | null;
+  warrantyMonths: number | null;
+  maxLoadKg: number | null;
+  installationRequired: boolean;
+  usageDuration: UsageDuration | null;
+  categoryId: number;
+  obstacles: Obstacle[];
+  needs: AutonomyNeed[];
+}
+
+export interface CategoryInput {
+  name: string;
+  description: string | null;
+}
+
 /** Filtres du catalogue (tous facultatifs, envoyes en parametres de requete). */
 export interface ProductFilters {
   categoryId?: number | null;

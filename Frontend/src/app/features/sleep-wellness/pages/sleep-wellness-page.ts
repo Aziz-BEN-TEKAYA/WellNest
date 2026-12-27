@@ -5,14 +5,19 @@ import { CurrentUserService } from '../../../core/services/current-user.service'
 import { BarChart, BarDatum, Icon, IconName, Notice, PageHeader, StatCard } from '../../../shared/ui';
 import {
   MoodLevel,
+  REMINDER_KINDS,
   RelaxationType,
+  ReminderType,
   SleepRecord,
   SleepWellness,
   SleepWellnessDataService,
+  WellnessReminder,
   addDays,
   clockValue,
+  dueReminders,
   formatClock,
   formatDuration,
+  formatReminderTime,
   isoDate,
   nightTimes,
 } from '../data-access/sleep-wellness.data';
@@ -147,6 +152,50 @@ export class SleepWellnessPage {
     return counts;
   });
 
+  // ---------- Rappels (MS4 les enregistre ; la page les affiche a l'heure) ----------
+  protected readonly reminderKinds = REMINDER_KINDS;
+  protected readonly reminderTypes = Object.keys(REMINDER_KINDS) as ReminderType[];
+  protected readonly formatReminderTime = formatReminderTime;
+  /** Heure du dernier chargement : sert a savoir quels rappels sont arrives. */
+  private readonly loadedAt = signal(new Date());
+  protected readonly due = computed(() => {
+    const d = this.day();
+    return d && !this.viewer ? dueReminders(d, this.loadedAt()) : [];
+  });
+  protected readonly showReminderForm = signal(false);
+  protected readonly reminderType = signal<ReminderType>('SLEEP_LOG');
+  protected readonly reminderTime = signal(REMINDER_KINDS.SLEEP_LOG.defaultTime);
+  protected readonly reminderError = signal<string | null>(null);
+
+  protected chooseReminderType(type: ReminderType): void {
+    this.reminderType.set(type);
+    this.reminderTime.set(REMINDER_KINDS[type].defaultTime);
+  }
+
+  protected addReminder(): void {
+    if (!this.reminderTime()) {
+      this.reminderError.set('Choisissez l’heure du rappel.');
+      return;
+    }
+    this.reminderError.set(null);
+    const kind = REMINDER_KINDS[this.reminderType()];
+    this.run(
+      this.data.addReminder(this.reminderType(), this.reminderTime()),
+      `Rappel « ${kind.label} » ajouté pour ${formatReminderTime(this.reminderTime() + ':00')}.`,
+      () => this.showReminderForm.set(false),
+      (msg) => this.reminderError.set(msg),
+    );
+  }
+
+  protected toggleReminder(r: WellnessReminder): void {
+    const label = REMINDER_KINDS[r.reminderType].label;
+    this.run(this.data.updateReminder(r, { enabled: !r.enabled }), r.enabled ? `Rappel « ${label} » en pause.` : `Rappel « ${label} » réactivé.`);
+  }
+
+  protected deleteReminder(r: WellnessReminder): void {
+    this.run(this.data.deleteReminder(r.id), `Rappel « ${REMINDER_KINDS[r.reminderType].label} » supprimé.`);
+  }
+
   // ---------- Formulaire « Ma nuit » ----------
   protected readonly showNightForm = signal(false);
   protected readonly bed = signal('22:30');
@@ -225,6 +274,7 @@ export class SleepWellnessPage {
   private reload(): void {
     this.data.load().subscribe({
       next: (d) => {
+        this.loadedAt.set(new Date());
         this.day.set(d);
         this.error.set(null);
       },
@@ -237,6 +287,7 @@ export class SleepWellnessPage {
   }
 
   private explain(e: HttpErrorResponse): string {
+    if (e.status === 409) return e.error?.detail ?? e.error?.message ?? 'Ce rappel existe déjà à cette heure.';
     if (e.status === 403) return e.error?.detail ?? e.error?.message ?? 'Vous ne pouvez pas modifier ces informations.';
     const fields = e.error?.errors as Record<string, string> | undefined;
     return (fields && Object.values(fields)[0]) || e.error?.detail || 'Le service Sommeil et humeur ne répond pas. Réessayez plus tard.';

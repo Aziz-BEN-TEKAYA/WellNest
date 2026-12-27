@@ -6,6 +6,23 @@ import { CurrentUserService } from '../../../core/services/current-user.service'
 
 export type MoodLevel = 'VERY_GOOD' | 'GOOD' | 'NEUTRAL' | 'NOT_GREAT' | 'BAD';
 export type RelaxationType = 'BREATHING' | 'MEDITATION' | 'RELAXATION' | 'STRETCHING' | 'MUSIC';
+export type ReminderType = 'SLEEP_LOG' | 'MOOD_LOG' | 'STRESS_LOG' | 'RELAXATION';
+
+/** Rappel quotidien de saisie (MS4 /wellness-reminders) ; reminderTime au format « 08:00:00 ». */
+export interface WellnessReminder {
+  id: number;
+  reminderType: ReminderType;
+  reminderTime: string;
+  enabled: boolean;
+}
+
+/** Libelle, heure proposee et texte du rappel, pour chaque type. */
+export const REMINDER_KINDS: Record<ReminderType, { label: string; defaultTime: string; prompt: string }> = {
+  SLEEP_LOG: { label: 'Noter ma nuit', defaultTime: '08:00', prompt: 'notez comment vous avez dormi cette nuit.' },
+  MOOD_LOG: { label: 'Noter mon humeur', defaultTime: '10:00', prompt: 'dites-nous comment vous vous sentez aujourd’hui.' },
+  STRESS_LOG: { label: 'Noter mon stress', defaultTime: '18:00', prompt: 'notez votre niveau de stress du jour.' },
+  RELAXATION: { label: 'Moment de détente', defaultTime: '21:00', prompt: 'prenez quelques minutes pour vous détendre.' },
+};
 
 export interface SleepRecord {
   id: number;
@@ -45,6 +62,8 @@ export interface SleepWellness {
   stress: StressEntry | null;
   /** Activites de detente des 7 derniers jours. */
   relaxations: RelaxationEntry[];
+  /** Rappels quotidiens, tries par heure. */
+  reminders: WellnessReminder[];
 }
 
 export interface NightInput {
@@ -77,7 +96,36 @@ export class SleepWellnessDataService {
       mood: list<MoodEntry>('mood-entries', today, 1).pipe(map((l) => l[0] ?? null)),
       stress: list<StressEntry>('stress-entries', today, 1).pipe(map((l) => l[0] ?? null)),
       relaxations: list<RelaxationEntry>('wellness-activities', weekAgo, 50),
+      reminders: this.http
+        .get<WellnessReminder[]>(`${this.baseUrl}/wellness-reminders`, { headers: this.headers() })
+        .pipe(map((l) => [...l].sort((a, b) => a.reminderTime.localeCompare(b.reminderTime)))),
     });
+  }
+
+  /** time : valeur d'un champ heure (« 08:00 »). */
+  addReminder(reminderType: ReminderType, time: string): Observable<WellnessReminder> {
+    return this.http.post<WellnessReminder>(
+      `${this.baseUrl}/wellness-reminders`,
+      { reminderType, reminderTime: `${time}:00`, enabled: true },
+      { headers: this.headers() },
+    );
+  }
+
+  /** Changer l'heure ou mettre en pause / reactiver (MS4 attend le rappel complet). */
+  updateReminder(reminder: WellnessReminder, changes: { time?: string; enabled?: boolean }): Observable<WellnessReminder> {
+    return this.http.put<WellnessReminder>(
+      `${this.baseUrl}/wellness-reminders/${reminder.id}`,
+      {
+        reminderType: reminder.reminderType,
+        reminderTime: changes.time ? `${changes.time}:00` : reminder.reminderTime,
+        enabled: changes.enabled ?? reminder.enabled,
+      },
+      { headers: this.headers() },
+    );
+  }
+
+  deleteReminder(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/wellness-reminders/${id}`, { headers: this.headers() });
   }
 
   /** Une seule humeur par jour : la saisie du jour est modifiee si elle existe. */
@@ -138,6 +186,32 @@ export function addDays(d: Date, days: number): Date {
 export function nightTimes(bed: string, wake: string, wakeDay: Date): { bedtime: string; wakeupTime: string } {
   const bedDay = bed >= wake ? addDays(wakeDay, -1) : wakeDay;
   return { bedtime: `${isoDate(bedDay)}T${bed}:00`, wakeupTime: `${isoDate(wakeDay)}T${wake}:00` };
+}
+
+/**
+ * Rappels actifs dont l'heure est passee aujourd'hui et dont la saisie n'est pas encore faite :
+ * MS4 enregistre les rappels sans les envoyer, c'est la page qui les affiche au bon moment.
+ */
+export function dueReminders(day: SleepWellness, now: Date): WellnessReminder[] {
+  const today = isoDate(now);
+  const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+  const done: Record<ReminderType, boolean> = {
+    SLEEP_LOG: day.nights.some((n) => n.sleepDate === today),
+    MOOD_LOG: day.mood !== null,
+    STRESS_LOG: day.stress !== null,
+    RELAXATION: day.relaxations.some((r) => r.activityDate.startsWith(today)),
+  };
+  const seen = new Set<ReminderType>();
+  return day.reminders.filter((r) => {
+    if (!r.enabled || r.reminderTime > clock || done[r.reminderType] || seen.has(r.reminderType)) return false;
+    seen.add(r.reminderType);
+    return true;
+  });
+}
+
+/** « 08:00:00 » -> « 8 h », « 21:30:00 » -> « 21 h 30 ». */
+export function formatReminderTime(time: string): string {
+  return formatClock(`0000-00-00T${time}`);
 }
 
 /** 430 -> « 7 h 10 », 420 -> « 7 h ». */

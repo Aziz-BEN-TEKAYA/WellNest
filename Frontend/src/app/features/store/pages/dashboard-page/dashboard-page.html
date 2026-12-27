@@ -1,6 +1,8 @@
 <wn-page-header title="Tableau de bord" subtitle="L'essentiel de la boutique en un coup d'œil.">
   <div action class="actions">
     <button type="button" class="wn-btn" [disabled]="loading()" (click)="load()">Actualiser</button>
+    <a class="wn-btn wn-btn--outline" routerLink="/boutique/gestion"><wn-icon name="package" /> Gérer le catalogue</a>
+    <a class="wn-btn wn-btn--outline" routerLink="/boutique/livraisons"><wn-icon name="truck" /> Livraisons</a>
     <a class="wn-btn wn-btn--outline" routerLink="/boutique"><wn-icon name="chevron-left" /> Retour à la boutique</a>
   </div>
 </wn-page-header>

@@ -1,0 +1,16 @@
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.orders { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.order {
+  display: flex; flex-direction: column; gap: .4rem;
+  p { margin: 0; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+  .wn-btn { margin-top: auto; align-self: flex-start; }
+}
+.head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+h2 { margin: 0; font-size: 1.05rem; }
+.items { margin: .2rem 0 .4rem; padding-left: 1.1rem; }
+.status {
+  padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 800;
+  background: var(--wn-primary-soft); color: var(--wn-primary-strong);
+  &[data-status='PAID'] { background: var(--wn-warning-bg); color: var(--wn-warning-text); }
+  &[data-status='CANCELLED'], &[data-status='PAYMENT_FAILED'] { background: var(--wn-border); color: var(--wn-text-muted); }
+}

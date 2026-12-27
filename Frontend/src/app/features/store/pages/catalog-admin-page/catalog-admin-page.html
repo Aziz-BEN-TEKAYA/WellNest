@@ -1,0 +1,232 @@
+<wn-page-header title="Gérer le catalogue" subtitle="Produits, stock et catégories de la boutique.">
+  <div action class="actions">
+    @if (editingId() === null) {
+      <button type="button" class="wn-btn" [disabled]="loading() || !categories().length" (click)="newProduct()">
+        <wn-icon name="plus" /> Nouveau produit
+      </button>
+    }
+    <a class="wn-btn wn-btn--outline" routerLink="/boutique/tableau-de-bord"><wn-icon name="chevron-left" /> Tableau de bord</a>
+  </div>
+</wn-page-header>
+
+@if (message()) {
+  <wn-notice variant="info" icon="info"><p role="status">{{ message() }}</p></wn-notice>
+}
+
+@if (loading() && !products().length) {
+  <p class="wn-muted" role="status">Chargement du catalogue…</p>
+} @else if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu">
+    <p>{{ error() }}</p>
+    <button type="button" class="wn-btn wn-btn--outline" (click)="load()">Réessayer</button>
+  </wn-notice>
+} @else {
+  @if (editingId() !== null) {
+    <form class="wn-card product-form" [attr.aria-label]="editingId() ? 'Modifier le produit' : 'Nouveau produit'"
+          (submit)="$event.preventDefault(); saveProduct()">
+      <h2>{{ editingId() ? 'Modifier « ' + draft().name + ' »' : 'Nouveau produit' }}</h2>
+
+      <div class="grid">
+        <div class="wn-field wide">
+          <label for="p-name">Nom</label>
+          <input id="p-name" required maxlength="150" [value]="draft().name" (input)="setText('name', $any($event.target).value)" />
+        </div>
+        <div class="wn-field">
+          <label for="p-category">Catégorie</label>
+          <select id="p-category" [value]="draft().categoryId" (change)="setNumber('categoryId', $any($event.target).value)">
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id" [selected]="c.id === draft().categoryId">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="wn-field">
+          <label for="p-price">Prix (TND)</label>
+          <input id="p-price" type="number" min="0.001" step="0.001" required [value]="draft().price || ''"
+                 (input)="setNumber('price', $any($event.target).value)" />
+        </div>
+        <div class="wn-field">
+          <label for="p-stock">Stock</label>
+          @if (editingId()) {
+            <input id="p-stock" type="number" [value]="draft().stock" disabled aria-describedby="p-stock-hint" />
+            <span class="hint" id="p-stock-hint">Utilisez « Réception » ou « Retrait » dans la liste.</span>
+          } @else {
+            <input id="p-stock" type="number" min="0" step="1" required [value]="draft().stock"
+                   (input)="setNumber('stock', $any($event.target).value)" />
+          }
+        </div>
+        <div class="wn-field wide">
+          <label for="p-description">Description</label>
+          <textarea id="p-description" rows="3" maxlength="1000" [value]="draft().description ?? ''"
+                    (input)="setText('description', $any($event.target).value)"></textarea>
+        </div>
+        <div class="wn-field wide">
+          <label for="p-image">Image</label>
+          <input id="p-image" maxlength="500" placeholder="assets/products/canne-simple.jpg" [value]="draft().image ?? ''"
+                 (input)="setText('image', $any($event.target).value)" aria-describedby="p-image-hint" />
+          <span class="hint" id="p-image-hint">Chemin d’une image du dossier assets/products, ou adresse web.</span>
+        </div>
+        <div class="wn-field">
+          <label for="p-usage">Durée d’usage</label>
+          <select id="p-usage" (change)="setUsage($any($event.target).value)">
+            @for (u of usages; track u[0]) {
+              <option [value]="u[0]" [selected]="u[0] === (draft().usageDuration ?? 'BOTH')">{{ u[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="wn-field">
+          <label for="p-weight">Poids (kg)</label>
+          <input id="p-weight" type="number" min="0" step="0.01" [value]="draft().weightKg ?? ''"
+                 (input)="setOptional('weightKg', $any($event.target).value)" />
+        </div>
+        <div class="wn-field">
+          <label for="p-load">Charge maximale (kg)</label>
+          <input id="p-load" type="number" min="1" step="1" [value]="draft().maxLoadKg ?? ''"
+                 (input)="setOptional('maxLoadKg', $any($event.target).value)" />
+        </div>
+        <div class="wn-field">
+          <label for="p-door">Passage de porte minimal (cm)</label>
+          <input id="p-door" type="number" min="1" step="0.1" [value]="draft().minimumDoorWidthCm ?? ''"
+                 (input)="setOptional('minimumDoorWidthCm', $any($event.target).value)" />
+        </div>
+        <div class="wn-field">
+          <label for="p-warranty">Garantie (mois)</label>
+          <input id="p-warranty" type="number" min="0" step="1" [value]="draft().warrantyMonths ?? ''"
+                 (input)="setOptional('warrantyMonths', $any($event.target).value)" />
+        </div>
+        <div class="wn-field">
+          <label for="p-material">Matériau</label>
+          <input id="p-material" maxlength="100" [value]="draft().material ?? ''" (input)="setText('material', $any($event.target).value)" />
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Besoins couverts</legend>
+        <div class="wn-choices">
+          @for (n of needs; track n[0]) {
+            <button type="button" class="wn-choice" [attr.aria-pressed]="draft().needs.includes(n[0])" (click)="toggleNeed(n[0])">{{ n[1] }}</button>
+          }
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Obstacles du logement</legend>
+        <div class="wn-choices">
+          @for (o of obstacles; track o[0]) {
+            <button type="button" class="wn-choice" [attr.aria-pressed]="draft().obstacles.includes(o[0])" (click)="toggleObstacle(o[0])">{{ o[1] }}</button>
+          }
+        </div>
+      </fieldset>
+      <label class="check">
+        <input type="checkbox" [checked]="draft().installationRequired" (change)="setInstallation($any($event.target).checked)" />
+        Installation nécessaire (information pour l’acheteur)
+      </label>
+
+      @if (formError()) {
+        <p class="form-error" role="alert">{{ formError() }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+        <button type="button" class="wn-btn wn-btn--outline" (click)="closeForm()">Annuler</button>
+      </div>
+    </form>
+  }
+
+  <section class="wn-card wn-section" aria-labelledby="products-title">
+    <div class="wn-section-head">
+      <h2 id="products-title">Produits ({{ visibleProducts().length }})</h2>
+    </div>
+    <div class="filters">
+      <div class="wn-field">
+        <label for="f-keyword">Rechercher</label>
+        <input id="f-keyword" type="search" [value]="keyword()" (input)="keyword.set($any($event.target).value)" />
+      </div>
+      <div class="wn-field">
+        <label for="f-category">Catégorie</label>
+        <select id="f-category" (change)="categoryFilter.set($any($event.target).value ? +$any($event.target).value : null)">
+          <option value="">Toutes</option>
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="scroll">
+      <table class="wn-table">
+        <thead>
+          <tr><th scope="col">Produit</th><th scope="col">Prix</th><th scope="col">Stock</th><th scope="col">Réception / retrait</th><th scope="col"><span class="wn-visually-hidden">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (p of visibleProducts(); track p.id) {
+            <tr>
+              <th scope="row">
+                {{ p.name }}
+                <span class="wn-small wn-muted cat">{{ p.categoryName }}</span>
+              </th>
+              <td class="wn-num">{{ formatPrice(p.price) }}</td>
+              <td>
+                <span class="stock" [class.low]="p.stock > 0 && p.stock <= 3" [class.out]="p.stock === 0">
+                  {{ p.stock === 0 ? 'Rupture' : p.stock }}
+                </span>
+              </td>
+              <td>
+                <div class="stock-tools">
+                  <input type="number" min="1" step="1" [value]="stockDelta()[p.id] ?? '1'" [attr.aria-label]="'Quantité pour ' + p.name"
+                         (input)="setDelta(p.id, $any($event.target).value)" />
+                  <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" [attr.aria-label]="'Réception : ' + p.name" (click)="adjust(p, 1)">
+                    <wn-icon name="plus" />
+                  </button>
+                  <button type="button" class="wn-btn wn-btn--small wn-btn--outline" [disabled]="busy() || p.stock === 0" [attr.aria-label]="'Retrait : ' + p.name" (click)="adjust(p, -1)">
+                    <wn-icon name="minus" />
+                  </button>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="wn-btn wn-btn--small wn-btn--outline" [disabled]="busy()" (click)="editProduct(p)">Modifier</button>
+                  <button type="button" class="wn-btn wn-btn--small wn-btn--outline" [disabled]="busy()" [attr.aria-label]="'Supprimer ' + p.name" (click)="deleteProduct(p)">
+                    <wn-icon name="trash" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="wn-muted">Aucun produit ne correspond.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wn-card wn-section" aria-labelledby="categories-title">
+    <h2 id="categories-title">Catégories</h2>
+    <ul class="wn-rows">
+      @for (c of categories(); track c.id) {
+        <li>
+          @if (renamingId() === c.id) {
+            <form class="rename" (submit)="$event.preventDefault(); rename(c)">
+              <input [value]="renameValue()" maxlength="100" [attr.aria-label]="'Nouveau nom de ' + c.name" (input)="renameValue.set($any($event.target).value)" />
+              <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()">Enregistrer</button>
+              <button type="button" class="wn-btn wn-btn--small wn-btn--outline" (click)="renamingId.set(null)">Annuler</button>
+            </form>
+          } @else {
+            <div class="grow">
+              <strong>{{ c.name }}</strong>
+              <span class="wn-small wn-muted"> · {{ productsByCategory().get(c.id) ?? 0 }} produit(s)</span>
+            </div>
+            <button type="button" class="wn-btn wn-btn--small wn-btn--outline" [disabled]="busy()" (click)="startRename(c)">Renommer</button>
+            <button type="button" class="wn-btn wn-btn--small wn-btn--outline" [disabled]="busy() || (productsByCategory().get(c.id) ?? 0) > 0"
+                    [attr.aria-label]="'Supprimer la catégorie ' + c.name"
+                    [title]="(productsByCategory().get(c.id) ?? 0) > 0 ? 'Une catégorie qui contient des produits ne peut pas être supprimée' : ''"
+                    (click)="deleteCategory(c)">
+              <wn-icon name="trash" />
+            </button>
+          }
+        </li>
+      }
+    </ul>
+    <form class="rename add" (submit)="$event.preventDefault(); addCategory()">
+      <input [value]="newCategory()" maxlength="100" placeholder="Nouvelle catégorie" aria-label="Nom de la nouvelle catégorie"
+             (input)="newCategory.set($any($event.target).value)" />
+      <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy() || !newCategory().trim()"><wn-icon name="plus" /> Ajouter</button>
+    </form>
+  </section>
+}

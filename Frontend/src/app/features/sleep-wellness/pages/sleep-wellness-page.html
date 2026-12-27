@@ -12,6 +12,12 @@
 }
 
 @if (day(); as d) {
+  @for (r of due(); track r.id) {
+    <wn-notice variant="info" icon="clock" [title]="'Rappel de ' + formatReminderTime(r.reminderTime)">
+      <p>C’est le moment : {{ reminderKinds[r.reminderType].prompt }}</p>
+    </wn-notice>
+  }
+
   <section class="wn-card" aria-labelledby="mood-title">
     <h2 id="mood-title">{{ viewer ? 'Son humeur aujourd’hui' : 'Comment vous sentez-vous aujourd’hui ?' }}</h2>
     @if (viewer) {
@@ -131,6 +137,77 @@
         </article>
       }
     </div>
+  </section>
+
+  <section class="wn-section" aria-labelledby="reminders-title">
+    <div class="wn-section-head">
+      <h2 id="reminders-title">{{ viewer ? 'Ses rappels' : 'Mes rappels' }}</h2>
+      @if (!viewer && !showReminderForm()) {
+        <button type="button" class="wn-btn wn-btn--outline wn-write" (click)="showReminderForm.set(true); reminderError.set(null)">
+          <wn-icon name="plus" /> Ajouter un rappel
+        </button>
+      }
+    </div>
+    @if (!viewer) {
+      <p class="wn-small wn-muted">Chaque jour à l’heure choisie, un message apparaît en haut de cette page tant que ce n’est pas noté.</p>
+    }
+
+    @if (showReminderForm()) {
+      <form class="wn-card night-form wn-write" aria-label="Nouveau rappel" (submit)="$event.preventDefault(); addReminder()">
+        <fieldset>
+          <legend>Me rappeler de…</legend>
+          <div class="wn-choices">
+            @for (type of reminderTypes; track type) {
+              <button type="button" class="wn-choice" [attr.aria-pressed]="reminderType() === type" (click)="chooseReminderType(type)">
+                {{ reminderKinds[type].label }}
+              </button>
+            }
+          </div>
+        </fieldset>
+        <div class="times">
+          <label>À quelle heure ?
+            <input type="time" required [value]="reminderTime()" (input)="reminderTime.set($any($event.target).value)" />
+          </label>
+        </div>
+        @if (reminderError()) {
+          <p class="form-error" role="alert">{{ reminderError() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Ajouter</button>
+          <button type="button" class="wn-btn wn-btn--outline" (click)="showReminderForm.set(false)">Annuler</button>
+        </div>
+      </form>
+    }
+
+    @if (d.reminders.length) {
+      <ul class="wn-card wn-rows reminders">
+        @for (r of d.reminders; track r.id) {
+          <li [class.paused]="!r.enabled">
+            <wn-icon name="clock" />
+            <div class="grow">
+              <strong>{{ reminderKinds[r.reminderType].label }}</strong>
+              <span class="wn-small wn-muted">
+                Chaque jour à {{ formatReminderTime(r.reminderTime) }}{{ r.enabled ? '' : ' · en pause' }}
+              </span>
+            </div>
+            @if (!viewer) {
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small wn-write" [disabled]="busy()"
+                      [attr.aria-label]="(r.enabled ? 'Mettre en pause : ' : 'Réactiver : ') + reminderKinds[r.reminderType].label"
+                      (click)="toggleReminder(r)">
+                {{ r.enabled ? 'Mettre en pause' : 'Réactiver' }}
+              </button>
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small wn-write" [disabled]="busy()"
+                      [attr.aria-label]="'Supprimer le rappel : ' + reminderKinds[r.reminderType].label"
+                      (click)="deleteReminder(r)">
+                <wn-icon name="trash" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (!showReminderForm()) {
+      <p class="wn-card empty">Aucun rappel.{{ viewer ? '' : ' Un rappel le matin aide à ne pas oublier de noter sa nuit.' }}</p>
+    }
   </section>
 } @else if (!error()) {
   <p class="wn-muted" role="status">Chargement…</p>

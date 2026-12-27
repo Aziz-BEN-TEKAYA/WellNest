@@ -1,0 +1,70 @@
+<wn-page-header title="Livraisons" subtitle="Préparez, expédiez puis confirmez la livraison des commandes payées.">
+  <div action class="actions">
+    <button type="button" class="wn-btn" [disabled]="loading()" (click)="load()">Actualiser</button>
+    <a class="wn-btn wn-btn--outline" routerLink="/boutique/tableau-de-bord"><wn-icon name="chevron-left" /> Tableau de bord</a>
+  </div>
+</wn-page-header>
+
+@if (message()) {
+  <wn-notice variant="info" icon="info"><p role="status">{{ message() }}</p></wn-notice>
+}
+
+@if (loading() && !orders().length) {
+  <p class="wn-muted" role="status">Chargement des commandes…</p>
+} @else if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu">
+    <p>{{ error() }}</p>
+    <button type="button" class="wn-btn wn-btn--outline" (click)="load()">Réessayer</button>
+  </wn-notice>
+} @else {
+  <div class="wn-choices" role="group" aria-label="Commandes affichées">
+    @for (f of filters; track f.value) {
+      <button type="button" class="wn-choice" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">
+        {{ f.label }}{{ f.value === 'TODO' ? ' (' + todoCount() + ')' : '' }}
+      </button>
+    }
+  </div>
+
+  <ul class="orders">
+    @for (o of visible(); track o.id) {
+      <li class="wn-card order">
+        <div class="head">
+          <h2>Commande n° {{ o.id }}</h2>
+          <span class="status" [attr.data-status]="o.status">{{ statusLabels[o.status] }}</span>
+        </div>
+        <p class="wn-small wn-muted">
+          Passée le {{ date(o.orderDate) }} · {{ formatPrice(o.totalAmount) }}
+          @if (o.delivery?.trackingNumber) {
+            · suivi {{ o.delivery!.trackingNumber }}
+          }
+        </p>
+        <ul class="items">
+          @for (item of o.items; track item.id) {
+            <li>{{ item.quantity }} × {{ item.productName }}</li>
+          }
+        </ul>
+        @if (o.delivery; as d) {
+          <p class="wn-small"><wn-icon name="truck" /> {{ d.address }}</p>
+          <p class="wn-small wn-muted">
+            @if (d.deliveryDate) {
+              Livrée le {{ date(d.deliveryDate) }}
+            } @else if (d.shippingDate) {
+              Expédiée le {{ date(d.shippingDate) }} · livraison prévue le {{ date(d.estimatedDeliveryDate) }}
+            } @else if (d.preparationDate) {
+              En préparation depuis le {{ date(d.preparationDate) }}
+            } @else if (d.estimatedDeliveryDate) {
+              Livraison prévue le {{ date(d.estimatedDeliveryDate) }}
+            }
+          </p>
+        }
+        @if (nextStep(o.status); as step) {
+          <button type="button" class="wn-btn" [disabled]="busyId() === o.id" (click)="advance(o)">
+            <wn-icon name="check" /> {{ step.label }}
+          </button>
+        }
+      </li>
+    } @empty {
+      <li class="wn-card wn-muted">Aucune commande dans cette liste.</li>
+    }
+  </ul>
+}
