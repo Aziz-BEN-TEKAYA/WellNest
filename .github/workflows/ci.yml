@@ -119,3 +119,43 @@ jobs:
           name: frontend-dist
           path: Frontend/dist/
           retention-days: 7
+
+  sonar:
+    name: Qualite · SonarCloud
+    # Sur master et sur les pull requests ; sans le secret SONAR_TOKEN, le job s'arrete proprement.
+    if: github.ref == 'refs/heads/master' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # historique complet : SonarCloud attribue les nouveaux problemes au bon commit
+
+      - name: Java 17 (Temurin) et cache Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Cache SonarCloud
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: sonar-${{ runner.os }}
+
+      - name: Jeton absent
+        if: env.SONAR_TOKEN == ''
+        run: echo '::notice::Secret SONAR_TOKEN absent, analyse SonarCloud ignoree.' 
+
+      - name: Tests avec couverture (JaCoCo) puis analyse SonarCloud
+        if: env.SONAR_TOKEN != ''
+        # Pom racine : les 8 projets Maven sont analyses ensemble, chacun comme un module du projet WellNest.
+        run: >
+          mvn -B -ntp
+          org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent
+          verify
+          org.jacoco:jacoco-maven-plugin:0.8.13:report
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar

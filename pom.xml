@@ -17,6 +17,17 @@
     <name>WellNest</name>
     <description>Plateforme WellNest - microservices Spring Boot</description>
 
+    <!--
+      Analyse de qualite SonarCloud (job « Qualite · SonarCloud » de .github/workflows/ci.yml).
+      La couverture vient de JaCoCo, appele en ligne de commande par la CI : aucun pom de microservice n'est modifie.
+    -->
+    <properties>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>aziz-ben-tekaya</sonar.organization>
+        <sonar.projectKey>Aziz-BEN-TEKAYA_WellNest</sonar.projectKey>
+        <sonar.projectName>WellNest</sonar.projectName>
+    </properties>
+
     <modules>
         <!-- Infrastructure -->
         <module>Backend/eureka-server</module>
