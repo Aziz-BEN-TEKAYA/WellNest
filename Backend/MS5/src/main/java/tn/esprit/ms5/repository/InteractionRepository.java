@@ -30,10 +30,11 @@ public interface InteractionRepository extends JpaRepository<Interaction, Long> 
     /** T5 : evite de recreer une interaction derivee deja existante (idempotence de la cloture). */
     boolean existsByParticipationId(Long participationId);
 
-    /** T5 : nombre d'interactions du retraite dans [from, to[. */
+    /** Echanges sociaux de la periode : les alertes (source ALERT) ne sont pas comptees. */
     @Query("""
             select count(i) from Interaction i
             where i.ownerId = :ownerId and i.occurredAt >= :from and i.occurredAt < :to
+              and i.source <> tn.esprit.ms5.entity.enums.DataSource.ALERT
             """)
     long countInRange(@Param("ownerId") String ownerId, @Param("from") LocalDateTime from,
                       @Param("to") LocalDateTime to);
