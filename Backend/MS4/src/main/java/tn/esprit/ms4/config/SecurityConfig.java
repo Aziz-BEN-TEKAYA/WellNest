@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import tn.esprit.ms4.controller.ApiConstants;
 
 import java.util.Collection;
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.Map;
  * - Roles du realm (realm_access.roles) -> ROLE_RETIREE, ROLE_CAREGIVER, ROLE_SPECIALIST, ROLE_ADMIN.
  * - L'en-tete X-User-Id designe le senior concerne : un senior ne peut y mettre que son propre
  *   identifiant ("sub" du token) ; aidant, specialiste et admin peuvent agir pour un senior (UserAccessInterceptor).
+ * - Export pour l'AI Engine (/export) : compte technique AI_ENGINE ou ADMIN ; AI_ENGINE n'a acces a rien d'autre.
  *
  * wellnest.security.enabled=false (par defaut, developpement) : tout est ouvert,
  * l'utilisateur est identifie par l'en-tete X-User-Id seul.
@@ -49,6 +51,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers("/actuator/**").hasRole(Roles.ADMIN)
+                        .requestMatchers(ApiConstants.BASE_PATH + "/export/**").hasAnyRole(Roles.AI_ENGINE, Roles.ADMIN)
                         .anyRequest().hasAnyRole(WELLNEST_ROLES.toArray(String[]::new)))
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
@@ -69,7 +72,7 @@ public class SecurityConfig {
         }
         return roles.stream()
                 .map(String::valueOf)
-                .filter(WELLNEST_ROLES::contains)
+                .filter(r -> WELLNEST_ROLES.contains(r) || Roles.AI_ENGINE.equals(r))
                 .<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r))
                 .toList();
     }
