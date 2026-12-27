@@ -10,20 +10,50 @@
         <span class="count wn-num">{{ cartStore.itemCount() }}</span>
       }
     </a>
+    <a class="wn-btn wn-btn--outline" routerLink="kit"><wn-icon name="package" /> Composer mon kit</a>
+    @if (auth.hasRole('ADMIN')) {
+      <a class="wn-btn wn-btn--outline" routerLink="tableau-de-bord"><wn-icon name="package" /> Tableau de bord</a>
+    }
   </div>
 </wn-page-header>
 
-@if (added()) {
-  <wn-notice variant="success" title="Ajouté au panier">
-    <p>« {{ added() }} » est dans votre panier.</p>
-    <a action class="wn-btn wn-btn--small" routerLink="panier"><wn-icon name="cart" /> Voir le panier</a>
-  </wn-notice>
-}
+<section class="hero">
+  <div class="hero-text">
+    <h2>Restez chez vous, en toute sérénité</h2>
+    <p>Des équipements choisis pour vous faciliter le quotidien.</p>
+    <button type="button" class="wn-btn" (click)="liste.scrollIntoView()">Voir les équipements</button>
+  </div>
+  <img src="/assets/banniere.jpg" alt="Une femme âgée souriante, assise chez elle avec un thé" />
+</section>
 
-@if (error()) {
-  <wn-notice variant="warning" title="Un problème est survenu">
-    <p>{{ error() }}</p>
-  </wn-notice>
+<section class="places">
+  <h2>Qu'est-ce qui vous gêne à la maison ?</h2>
+  <div class="place-grid">
+    @for (p of places; track p[0]) {
+      <button type="button" class="wn-choice place" [attr.aria-pressed]="obstacle() === p[0]"
+              (click)="chooseObstacle(p[0]); liste.scrollIntoView()">
+        <span class="place-icon" aria-hidden="true">{{ placeIcons[p[0]] }}</span>
+        {{ p[1] }}
+      </button>
+    }
+  </div>
+</section>
+
+@if (added() || error()) {
+  <div class="messages" role="status">
+    @if (added()) {
+      <wn-notice variant="success" title="Ajouté au panier">
+        <p>« {{ added() }} » est dans votre panier.</p>
+        <a action class="wn-btn wn-btn--small" routerLink="panier"><wn-icon name="cart" /> Voir le panier</a>
+      </wn-notice>
+    }
+    @if (error()) {
+      <wn-notice variant="warning" title="Un problème est survenu">
+        <p>{{ error() }}</p>
+      </wn-notice>
+    }
+    <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="closeMessages()">Fermer</button>
+  </div>
 }
 
 <section class="wn-card filters" aria-label="Filtrer les équipements">
@@ -33,30 +63,42 @@
     <button class="wn-btn" type="submit"><wn-icon name="search" /> Rechercher</button>
   </form>
 
-  <h2 class="filter-title">Catégorie</h2>
-  <div class="wn-choices">
-    <button type="button" class="wn-choice" [attr.aria-pressed]="categoryId() === null" (click)="chooseCategory(null)">Toutes</button>
-    @for (category of categories(); track category.id) {
-      <button type="button" class="wn-choice" [attr.aria-pressed]="categoryId() === category.id" (click)="chooseCategory(category.id)">
-        {{ category.name }}
-      </button>
+  <button type="button" class="wn-btn wn-btn--outline wn-btn--small more"
+          [attr.aria-expanded]="showFilters()" (click)="toggleFilters()">
+    {{ showFilters() ? 'Masquer les filtres' : 'Plus de filtres' }}
+    @if (need() !== null || categoryId() !== null) {
+      (filtre actif)
     }
-  </div>
+  </button>
 
-  <h2 class="filter-title">J'ai besoin d'aide pour…</h2>
-  <div class="wn-choices">
-    @for (n of needs; track n[0]) {
-      <button type="button" class="wn-choice" [attr.aria-pressed]="need() === n[0]" (click)="chooseNeed(n[0])">{{ n[1] }}</button>
-    }
-  </div>
+  @if (showFilters()) {
+    <h2 class="filter-title">J'ai besoin d'aide pour…</h2>
+    <div class="wn-choices needs">
+      @for (n of needs; track n[0]) {
+        <button type="button" class="wn-choice" [attr.aria-pressed]="need() === n[0]" (click)="chooseNeed(n[0])">
+          <span class="need-icon" aria-hidden="true">{{ needIcons[n[1]] }}</span>
+          {{ n[1] }}
+        </button>
+      }
+    </div>
 
-  <label class="available">
-    <input type="checkbox" [checked]="onlyAvailable()" (change)="toggleAvailable()" />
-    Seulement les équipements en stock
-  </label>
+    <h2 class="filter-title">Catégorie</h2>
+    <div class="wn-choices">
+      <button type="button" class="wn-choice" [attr.aria-pressed]="categoryId() === null" (click)="chooseCategory(null)">Toutes</button>
+      @for (category of categories(); track category.id) {
+        <button type="button" class="wn-choice" [attr.aria-pressed]="categoryId() === category.id" (click)="chooseCategory(category.id)">
+          {{ category.name }}
+        </button>
+      }
+    </div>
+
+    <label class="available">
+      <input type="checkbox" [checked]="onlyAvailable()" (change)="toggleAvailable()" />
+      Seulement les équipements en stock
+    </label>
+  }
 </section>
-
-<section class="wn-section" aria-live="polite">
+<section #liste class="wn-section" aria-live="polite">
   <div class="wn-section-head">
     <h2>Équipements</h2>
     @if (!loading()) {
@@ -70,7 +112,7 @@
     <div class="wn-card empty">
       <wn-icon name="package" [size]="40" />
       <p>Aucun équipement ne correspond à votre recherche.</p>
-      <p class="wn-muted wn-small">Essayez une autre catégorie, ou retirez un filtre.</p>
+      <p class="wn-muted wn-small">Essayez un autre choix, ou retirez un filtre.</p>
     </div>
   } @else {
     <ul class="products wn-grid">
@@ -83,19 +125,18 @@
               <wn-icon name="package" [size]="44" />
             }
           </div>
-          <p class="category wn-small wn-muted">{{ product.categoryName }}</p>
           <h3>{{ product.name }}</h3>
           <p class="price wn-num">{{ formatPrice(product.price) }}</p>
           @if (product.stock > 0) {
-            <p class="stock ok wn-small"><wn-icon name="check" [size]="16" /> En stock</p>
+            <p class="stock ok"><wn-icon name="check" [size]="16" /> En stock</p>
           } @else {
-            <p class="stock out wn-small"><wn-icon name="info" [size]="16" /> Rupture de stock</p>
+            <p class="stock out"><wn-icon name="info" [size]="16" /> Rupture de stock</p>
           }
           <div class="actions">
-            <a class="wn-btn wn-btn--outline wn-btn--small" [routerLink]="['produit', product.id]">Voir le détail</a>
-            <button class="wn-write wn-btn wn-btn--small" type="button" [disabled]="product.stock < 1" (click)="addToCart(product)">
-              <wn-icon name="plus" /> Ajouter
+            <button class="wn-write wn-btn" type="button" [disabled]="product.stock < 1" (click)="addToCart(product)">
+              <wn-icon name="plus" /> Ajouter au panier
             </button>
+            <a class="wn-btn wn-btn--outline wn-btn--small" [routerLink]="['produit', product.id]">Voir le détail</a>
           </div>
         </li>
       }

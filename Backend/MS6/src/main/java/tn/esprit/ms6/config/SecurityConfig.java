@@ -49,6 +49,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/store/products/**", "/api/v1/store/categories/**").hasRole("ADMIN")
                         // Faire avancer la livraison : administrateur
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/store/orders/*/status").hasRole("ADMIN")
+                        // Espace administrateur (statistiques) : ADMIN seulement
+                        .requestMatchers("/api/v1/store/admin/**").hasRole("ADMIN")
                         // Le reste (lectures, paniers, commandes, paiement) : utilisateur connecté
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
