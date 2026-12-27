@@ -267,7 +267,7 @@ export function toCaregiverData(bundles: ContactBundle[], invitations: ApiPartic
       contactName: x.contactName,
       what: [INTERACTION_LABELS[x.interactionType], x.notes].filter(Boolean).join(' : '),
       when: capitalize(dayTime(new Date(x.occurredAt))),
-      automatic: x.source !== 'MANUAL',
+      automatic: x.source === 'ALERT',
     }));
 
   const permissions = bundles.map(({ contact: c, permissions: p }) => ({
