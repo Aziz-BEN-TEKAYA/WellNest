@@ -86,4 +86,10 @@ describe('toCaregiverData (réponses MS5 → page Mes proches)', () => {
       message: 'Viens !',
     });
   });
+
+  it('propose de confirmer les visites prevues deja passees (14 derniers jours)', () => {
+    const { pastVisits, visits } = toCaregiverData([karim()], [], NOW);
+    expect(pastVisits.map((v) => v.id)).toEqual([4]);
+    expect(visits.find((v) => v.id === 1)).toMatchObject({ date: '2026-12-28', time: '15:00', location: 'À la maison' });
+  });
 });

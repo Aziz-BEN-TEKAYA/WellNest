@@ -86,6 +86,31 @@ export interface DailyRecommendation {
   activities: RecommendedActivity[];
 }
 
+/** Corps de POST / PUT /categories (reserve a ADMIN). */
+export interface CategoryRequest {
+  name: string;
+  description: string | null;
+  icon: string | null;
+  defaultIntensity: IntensityLevel | null;
+}
+
+/** Corps de POST / PUT /activity-types (reserve a ADMIN). */
+export interface ActivityTypeRequest {
+  name: string;
+  intensity: IntensityLevel;
+  metValue: number;
+  suitableForSeniors: boolean;
+  description: string | null;
+  categoryId: number;
+}
+
+export interface SedentaryPeriodRequest {
+  userId: string;
+  startTime: string;
+  endTime: string | null;
+  durationMinutes: number | null;
+}
+
 export interface SedentaryPeriod {
   id: number;
   userId: string;

@@ -64,7 +64,7 @@ describe('toHealthProfile (réponse MS3 → page Ma santé)', () => {
   it('remplit le dossier et gère un profil vide', () => {
     const p = toHealthProfile(profile(), NOW);
     expect(p.record.history).toEqual(['Tension élevée depuis 2015', 'Opération du genou en 2019']);
-    expect(p.record.treatments).toEqual([{ id: 1, label: 'Vitamine D, 1 fois par semaine' }]);
+    expect(p.record.treatments).toMatchObject([{ id: 1, label: 'Vitamine D, 1 fois par semaine', name: 'Vitamine D' }]);
     expect(p.record.allergies).toEqual([{ id: 1, label: 'Arachide' }]);
 
     const empty = toHealthProfile(profile({ antecedents: null, measurements: [], appointments: [] }), NOW);

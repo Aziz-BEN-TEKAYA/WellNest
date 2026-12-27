@@ -249,6 +249,34 @@ export class SleepWellnessPage {
     );
   }
 
+  // ---------- Effacer une saisie faite par erreur (DELETE de MS4) ----------
+  protected clearMood(): void {
+    const m = this.day()?.mood;
+    if (m && confirm('Effacer l’humeur notée aujourd’hui ?')) this.run(this.data.deleteEntry('mood-entries', m.id), 'Humeur effacée.');
+  }
+
+  protected clearStress(): void {
+    const s = this.day()?.stress;
+    if (s && confirm('Effacer le niveau de stress noté aujourd’hui ?')) this.run(this.data.deleteEntry('stress-entries', s.id), 'Stress effacé.');
+  }
+
+  protected deleteNight(): void {
+    const n = this.lastNight();
+    if (n && confirm('Supprimer cette nuit de votre suivi ?')) {
+      this.run(this.data.deleteEntry('sleep-records', n.id), 'Nuit supprimée.', () => this.showNightForm.set(false));
+    }
+  }
+
+  /** Retire la derniere detente de ce type notee cette semaine (un « Je l’ai fait » touche par erreur). */
+  protected undoRelaxation(r: Relaxation): void {
+    const last = [...(this.day()?.relaxations ?? [])]
+      .filter((x) => x.activityType === r.type)
+      .sort((a, b) => b.activityDate.localeCompare(a.activityDate) || b.id - a.id)[0];
+    if (last && confirm(`Retirer la dernière « ${r.title} » notée ?`)) {
+      this.run(this.data.deleteEntry('wellness-activities', last.id), `« ${r.title} » retirée.`);
+    }
+  }
+
   protected relaxed(r: Relaxation): void {
     this.run(this.data.addRelaxation(r.type, r.minutes), `« ${r.title} » noté. Bravo !`);
   }

@@ -1,5 +1,10 @@
 <wn-page-header title="Mon activité" subtitle="Bougez à votre rythme : chaque pas compte.">
-  <a action class="wn-write wn-btn" routerLink="ajouter"><wn-icon name="plus" /> Ajouter une activité</a>
+  <div action class="header-actions">
+    <a class="wn-write wn-btn" routerLink="ajouter"><wn-icon name="plus" /> Ajouter une activité</a>
+    @if (isAdmin) {
+      <a class="wn-btn wn-btn--outline" routerLink="referentiel"><wn-icon name="package" /> Référentiel</a>
+    }
+  </div>
 </wn-page-header>
 
 @if (ajout()) {
@@ -190,12 +195,29 @@
 
     <!-- Moments assis trop longs -->
     <section class="wn-card wn-section">
-      <h2>Mes moments assis trop longs</h2>
+      <div class="wn-section-head">
+        <h2>Mes moments assis trop longs</h2>
+        <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="sittingForm() === 'new'" (click)="openSitting('new')">
+          <wn-icon name="plus" /> Noter un moment assis
+        </button>
+      </div>
+      @if (sittingForm() === 'new') {
+        <ng-container *ngTemplateOutlet="sittingEditor; context: { $implicit: null }" />
+      }
       @if (d.sitting.length) {
         <p class="wn-small wn-muted">Plus d'une heure sans bouger ces 7 derniers jours. Une petite marche ou quelques mouvements sur la chaise toutes les heures font du bien.</p>
         <ul class="bilan">
           @for (s of d.sitting; track s.id) {
-            <li class="wn-small"><wn-icon name="clock" /> <strong>{{ s.day }}</strong>, {{ s.hours }} : {{ formatMinutes(s.minutes) }} assis(e)</li>
+            <li class="wn-small sitting-row">
+              <span><wn-icon name="clock" /> <strong>{{ s.day }}</strong>, {{ s.hours }} : {{ formatMinutes(s.minutes) }} assis(e)</span>
+              <span class="wn-write sitting-actions">
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="openSitting(s.id)" [attr.aria-label]="'Corriger le moment assis de ' + s.day">Corriger</button>
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="sittingBusy()" (click)="deleteSitting(s.id)" [attr.aria-label]="'Supprimer le moment assis de ' + s.day"><wn-icon name="trash" /></button>
+              </span>
+            </li>
+            @if (sittingForm() === s.id) {
+              <li><ng-container *ngTemplateOutlet="sittingEditor; context: { $implicit: s }" /></li>
+            }
           }
         </ul>
       } @else {
@@ -268,3 +290,15 @@
       }
     </section>
 }
+
+<ng-template #sittingEditor let-s>
+  <form #sitForm class="wn-write sitting-form" (submit)="$event.preventDefault(); saveSitting(sitForm, s?.id)" aria-label="Moment assis">
+    <label>Assis(e) depuis <input name="start" type="datetime-local" [max]="nowInput" [value]="s?.start ?? ''" /></label>
+    <label>Jusqu’à <input name="end" type="datetime-local" [max]="nowInput" [value]="s?.end ?? ''" /></label>
+    @if (sittingError()) { <p class="form-error" role="alert">{{ sittingError() }}</p> }
+    <div class="sitting-actions">
+      <button type="submit" class="wn-btn wn-btn--small" [disabled]="sittingBusy()"><wn-icon name="check" /> Enregistrer</button>
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="openSitting(null)">Annuler</button>
+    </div>
+  </form>
+</ng-template>

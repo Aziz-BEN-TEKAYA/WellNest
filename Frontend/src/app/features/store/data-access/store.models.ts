@@ -146,6 +146,16 @@ export interface Payment {
 
 
 
+/** GET /orders/track/{numero} : etat d'une livraison retrouvee par son numero de suivi. */
+export interface Tracking {
+  trackingNumber: string;
+  status: OrderStatus;
+  estimatedDeliveryDate: string | null;
+  preparationDate: string | null;
+  shippingDate: string | null;
+  deliveryDate: string | null;
+}
+
 /** Format d'erreur de MS6 (ApiError). */
 export interface StoreApiError {
   timestamp: string;

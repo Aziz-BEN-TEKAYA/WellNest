@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import {
-  AutonomyNeed, Cart, CartItem, CategoryInput, CompatibleProducts, KitResponse, Order, OrderStatus, Payment, PaymentMethod, Product,
+  AutonomyNeed, Cart, CartItem, CategoryInput, CompatibleProducts, Tracking, KitResponse, Order, OrderStatus, Payment, PaymentMethod, Product,
   ProductFilters, ProductInput, StoreCategory,
 } from './store.models';
 
@@ -75,6 +75,14 @@ export class StoreApiService {
 
   cancelOrder(orderId: number): Observable<Order> {
     return this.http.delete<Order>(`${this.baseUrl}/orders/${orderId}`);
+  }
+
+  paymentOf(orderId: number): Observable<Payment> {
+    return this.http.get<Payment>(`${this.baseUrl}/orders/${orderId}/payment`);
+  }
+
+  track(trackingNumber: string): Observable<Tracking> {
+    return this.http.get<Tracking>(`${this.baseUrl}/orders/track/${encodeURIComponent(trackingNumber)}`);
   }
 
   pay(orderId: number, method: PaymentMethod): Observable<Payment> {

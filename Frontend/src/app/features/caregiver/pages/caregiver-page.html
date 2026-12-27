@@ -54,6 +54,29 @@
 
     <section class="wn-grid wn-grid--3" aria-label="Mes contacts">
       @for (c of d.contacts; track c.id) {
+        @if (editingContact() === c.id) {
+          <form #editForm class="wn-card contact" (submit)="$event.preventDefault(); saveContact(editForm, c.id)" [attr.aria-label]="'Modifier ' + c.name">
+            <h3>Modifier {{ c.name }}</h3>
+            <label>Prénom <input name="firstName" [value]="c.firstName" /></label>
+            <label>Nom <input name="lastName" [value]="c.lastName" /></label>
+            <label>Lien avec vous <input name="relation" [value]="c.relationLabel" /></label>
+            <label>Catégorie
+              <select name="type">
+                @for (t of contactTypes; track t.type) {
+                  <option [value]="t.type" [selected]="t.type === c.contactType">{{ t.label }}</option>
+                }
+              </select>
+            </label>
+            <label>Téléphone <input name="phone" type="tel" [value]="c.phone ?? ''" /></label>
+            <label>E-mail <input name="email" type="email" [value]="c.email ?? ''" /></label>
+            <label class="check"><input name="caregiver" type="checkbox" [checked]="c.caregiver" /> Aidant au quotidien</label>
+            @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="wn-btn" [disabled]="busy()">Enregistrer</button>
+              <button type="button" class="wn-btn wn-btn--outline" (click)="editContact(null)">Annuler</button>
+            </div>
+          </form>
+        } @else {
         <article class="wn-card contact">
           <div class="who">
             <span class="avatar" [attr.data-color]="c.color" aria-hidden="true">{{ c.name.charAt(0) }}</span>
@@ -70,10 +93,14 @@
               <wn-icon name="mail" /> Envoyer un message<span class="wn-visually-hidden"> à {{ c.name }}</span>
             </a>
           }
+          <button type="button" class="link-button" (click)="editContact(c.id)">
+            Modifier ses coordonnées<span class="wn-visually-hidden"> : {{ c.name }}</span>
+          </button>
           <button type="button" class="link-button" [disabled]="busy()" (click)="removeContact(c.id, c.name)">
             Retirer de mes proches<span class="wn-visually-hidden"> : {{ c.name }}</span>
           </button>
         </article>
+        }
       }
     </section>
 
@@ -134,23 +161,94 @@
       @if (d.visits.length) {
         <ul class="wn-rows">
           @for (v of d.visits; track v.id; let first = $first) {
+            @if (editingVisit() === v.id) {
+              <li>
+                <form #visitEdit class="inline-form grow" (submit)="$event.preventDefault(); updateVisit(v.id, visitEdit)">
+                  <div class="caregiver-form">
+                    <label>Titre <input name="title" [value]="v.title" /></label>
+                    <label>Date <input name="date" type="date" [value]="v.date" /></label>
+                    <label>Heure <input name="time" type="time" [value]="v.time" /></label>
+                    <label>Lieu (facultatif) <input name="location" [value]="v.location" /></label>
+                  </div>
+                  @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+                  <div class="actions">
+                    <button type="submit" class="wn-btn" [disabled]="busy()">Enregistrer</button>
+                    <button type="button" class="wn-btn wn-btn--outline" (click)="editVisit(null)">Annuler</button>
+                  </div>
+                </form>
+              </li>
+            } @else {
             <li>
               <wn-date-badge [day]="v.day" [month]="v.month" [highlight]="first" />
               <div class="grow"><h3>{{ v.title }}</h3><p class="wn-small wn-muted">{{ v.details }}</p></div>
+              <button type="button" class="wn-btn wn-btn--outline" (click)="editVisit(v.id)">
+                Modifier<span class="wn-visually-hidden"> : {{ v.title }}</span>
+              </button>
               <button type="button" class="wn-btn wn-btn--outline" [disabled]="busy()" (click)="cancelVisit(v.id)">
                 Annuler<span class="wn-visually-hidden"> : {{ v.title }}</span>
               </button>
             </li>
+            }
           }
         </ul>
       } @else {
         <p class="wn-muted">Aucune visite prévue pour le moment.</p>
       }
+
+      @if (d.pastVisits.length) {
+        <h3 class="history-title">Visites passées à confirmer</h3>
+        <ul class="wn-rows">
+          @for (v of d.pastVisits; track v.id) {
+            <li>
+              <wn-date-badge [day]="v.day" [month]="v.month" />
+              <div class="grow"><h3>{{ v.title }}</h3><p class="wn-small wn-muted">{{ v.details }}</p></div>
+              <button type="button" class="wn-btn" [disabled]="busy()" (click)="completeVisit(v.id, v.title)">
+                <wn-icon name="check" /> Elle a eu lieu<span class="wn-visually-hidden"> : {{ v.title }}</span>
+              </button>
+              <button type="button" class="wn-btn wn-btn--outline" [disabled]="busy()" (click)="cancelVisit(v.id)">
+                Non, annulée<span class="wn-visually-hidden"> : {{ v.title }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
     </section>
 
-    @if (d.exchanges.length) {
+    @if (d.exchanges.length || d.contacts.length) {
       <section class="wn-card wn-section">
-        <h2>Nos derniers échanges</h2>
+        <div class="section-head">
+          <h2>Nos derniers échanges</h2>
+          @if (d.contacts.length) {
+            <button type="button" class="wn-btn wn-btn--outline" [attr.aria-expanded]="openForm() === 'exchange'" (click)="toggle('exchange')">
+              <wn-icon name="plus" /> Noter un échange
+            </button>
+          }
+        </div>
+        @if (openForm() === 'exchange') {
+          <form #exchangeForm class="inline-form" (submit)="$event.preventDefault(); saveExchange(exchangeForm)">
+            <div class="caregiver-form">
+              <label>Avec qui
+                <select name="contact">
+                  @for (c of d.contacts; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+                </select>
+              </label>
+              <label>Comment
+                <select name="type">
+                  @for (it of interactionTypes; track it[0]) { <option [value]="it[0]">{{ it[1] }}</option> }
+                </select>
+              </label>
+              <label>Quand <input name="when" type="datetime-local" [max]="nowLocal" [value]="nowLocal" /></label>
+              <label>Durée en minutes (facultatif) <input name="minutes" type="number" min="1" max="1440" /></label>
+              <label>Un mot (facultatif) <input name="notes" maxlength="500" placeholder="Appel pour prendre des nouvelles" /></label>
+            </div>
+            @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="wn-btn" [disabled]="busy()">Enregistrer</button>
+              <button type="button" class="wn-btn wn-btn--outline" (click)="toggle('exchange')">Annuler</button>
+            </div>
+          </form>
+        }
+        @if (!d.exchanges.length) { <p class="wn-muted">Aucun échange noté pour le moment.</p> }
         <ul class="wn-rows">
           @for (x of d.exchanges; track $index) {
             <li>

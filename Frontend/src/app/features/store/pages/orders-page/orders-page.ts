@@ -7,8 +7,8 @@ import { map } from 'rxjs';
 import { Icon, Notice, PageHeader } from '../../../../shared/ui';
 import { CartStore } from '../../data-access/cart.store';
 import { StoreApiService } from '../../data-access/store-api.service';
-import { ORDER_STATUS_LABELS, formatPrice, storeErrorMessage } from '../../data-access/store-labels';
-import { Order, OrderStatus } from '../../data-access/store.models';
+import { ORDER_STATUS_LABELS, PAYMENT_METHODS, formatPrice, storeErrorMessage } from '../../data-access/store-labels';
+import { Order, OrderStatus, Payment, Tracking } from '../../data-access/store.models';
 
 /** Mes commandes : statut de chaque commande et suivi de la livraison (intégrée à la commande). */
 @Component({
@@ -53,6 +53,49 @@ export class OrdersPage {
           this.error.set(storeErrorMessage(err, 'Impossible de charger vos commandes.'));
         },
       });
+  }
+
+  // ---------- Suivre un colis par son numero (GET /orders/track/{numero})
+  protected readonly tracking = signal<Tracking | null>(null);
+  protected readonly trackError = signal<string | null>(null);
+
+  protected track(input: HTMLInputElement): void {
+    const no = input.value.trim();
+    this.tracking.set(null);
+    if (!no) {
+      this.trackError.set('Indiquez le numéro de suivi, par exemple celui reçu après votre commande.');
+      return;
+    }
+    this.trackError.set(null);
+    this.api.track(no).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (t) => this.tracking.set(t),
+      error: (err: HttpErrorResponse) =>
+        this.trackError.set(err.status === 404 ? 'Aucun colis ne correspond à ce numéro.' : storeErrorMessage(err, 'Le suivi ne répond pas.')),
+    });
+  }
+
+  // ---------- Paiement d'une commande (GET /orders/{id}/payment)
+  protected readonly payments = signal<Record<number, Payment | 'none'>>({});
+  private readonly methodLabels = Object.fromEntries(PAYMENT_METHODS.map((m) => [m.value, m.label])) as Record<string, string>;
+
+  protected showPayment(order: Order): void {
+    if (this.payments()[order.id]) {
+      const { [order.id]: _, ...rest } = this.payments();
+      this.payments.set(rest);
+      return;
+    }
+    this.api.paymentOf(order.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (p) => this.payments.update((all) => ({ ...all, [order.id]: p })),
+      error: () => this.payments.update((all) => ({ ...all, [order.id]: 'none' })),
+    });
+  }
+
+  protected methodLabel(p: Payment): string {
+    return this.methodLabels[p.method] ?? p.method;
+  }
+
+  protected paymentStatus(p: Payment): string {
+    return { PENDING: 'En attente', COMPLETED: 'Payé', FAILED: 'Échoué' }[p.status] ?? p.status;
   }
 
   /** Vrai si la commande a atteint (ou dépassé) cette étape de livraison. */

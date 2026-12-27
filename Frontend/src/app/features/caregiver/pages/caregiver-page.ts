@@ -11,6 +11,8 @@ import {
   CaregiverDataService,
   ContactType,
   DataCategory,
+  INTERACTION_LABELS,
+  InteractionType,
   Permission,
   SHARED_CATEGORIES,
 } from '../data-access/caregiver.data';
@@ -35,7 +37,12 @@ export class CaregiverPage {
   protected readonly hub = signal<ActivityHub | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
-  protected readonly openForm = signal<'contact' | 'visit' | null>(null);
+  protected readonly openForm = signal<'contact' | 'visit' | 'exchange' | null>(null);
+  /** Contact ou visite en cours de modification (un seul a la fois). */
+  protected readonly editingContact = signal<number | null>(null);
+  protected readonly editingVisit = signal<number | null>(null);
+  protected readonly interactionTypes = Object.entries(INTERACTION_LABELS) as [InteractionType, string][];
+  protected readonly nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   protected readonly editPermissions = signal(false);
   protected readonly busy = signal(false);
 
@@ -48,12 +55,14 @@ export class CaregiverPage {
     }
   }
 
-  protected toggle(form: 'contact' | 'visit'): void {
+  protected toggle(form: 'contact' | 'visit' | 'exchange'): void {
     this.formError.set(null);
+    this.editingContact.set(null);
+    this.editingVisit.set(null);
     this.openForm.set(this.openForm() === form ? null : form);
   }
 
-  protected saveContact(form: HTMLFormElement): void {
+  protected saveContact(form: HTMLFormElement, id?: number): void {
     const value = (name: string) => this.field(form, name).value.trim();
     const firstName = value('firstName');
     const lastName = value('lastName');
@@ -76,7 +85,11 @@ export class CaregiverPage {
       phone,
       email,
     };
-    this.run(this.service.addContact(contact), `${firstName} a été ajouté à vos proches.`, form);
+    if (id) {
+      this.run(this.service.updateContact(id, contact), `Les coordonnées de ${firstName} sont à jour.`, form);
+    } else {
+      this.run(this.service.addContact(contact), `${firstName} a été ajouté à vos proches.`, form);
+    }
   }
 
   protected saveVisit(form: HTMLFormElement): void {
@@ -90,6 +103,59 @@ export class CaregiverPage {
       return;
     }
     this.run(this.service.addVisit(contactId, title, `${date}T${time}:00`), 'Visite ajoutée.', form);
+  }
+
+  protected editContact(id: number | null): void {
+    this.formError.set(null);
+    this.openForm.set(null);
+    this.editingVisit.set(null);
+    this.editingContact.set(this.editingContact() === id ? null : id);
+  }
+
+  protected editVisit(id: number | null): void {
+    this.formError.set(null);
+    this.openForm.set(null);
+    this.editingContact.set(null);
+    this.editingVisit.set(this.editingVisit() === id ? null : id);
+  }
+
+  protected updateVisit(id: number, form: HTMLFormElement): void {
+    const title = this.field(form, 'title').value.trim();
+    const date = this.field(form, 'date').value;
+    const time = this.field(form, 'time').value || '15:00';
+    if (!title || !date) {
+      this.formError.set(!title ? 'Indiquez un titre pour la visite.' : 'Choisissez la date de la visite.');
+      return;
+    }
+    this.run(this.service.updateVisit(id, title, `${date}T${time}:00`, this.field(form, 'location').value.trim()), 'Visite modifiée.', form);
+  }
+
+  protected completeVisit(id: number, title: string): void {
+    this.act(this.service.completeVisit(id), `« ${title} » est notée comme faite.`);
+  }
+
+  protected saveExchange(form: HTMLFormElement): void {
+    const contactId = Number(this.field(form, 'contact').value);
+    const occurredAt = this.field(form, 'when').value;
+    const minutes = Number(this.field(form, 'minutes').value);
+    if (!contactId || !occurredAt) {
+      this.formError.set(!contactId ? 'Choisissez avec qui.' : 'Indiquez quand.');
+      return;
+    }
+    if (occurredAt > this.nowLocal) {
+      this.formError.set('Un échange se note une fois qu’il a eu lieu.');
+      return;
+    }
+    this.run(
+      this.service.addInteraction(contactId, {
+        interactionType: this.field(form, 'type').value as InteractionType,
+        occurredAt: occurredAt.length === 16 ? `${occurredAt}:00` : occurredAt,
+        durationMinutes: minutes > 0 ? minutes : null,
+        notes: this.field(form, 'notes').value.trim(),
+      }),
+      'Échange noté.',
+      form,
+    );
   }
 
   protected cancelVisit(id: number): void {
@@ -125,6 +191,8 @@ export class CaregiverPage {
       next: () => {
         form.reset();
         this.openForm.set(null);
+        this.editingContact.set(null);
+        this.editingVisit.set(null);
         this.done(ok);
       },
       error: (e) => this.fail(e, true),

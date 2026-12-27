@@ -10,7 +10,10 @@ import {
   ActivitySession,
   ActivitySessionRequest,
   ActivityType,
+  ActivityTypeRequest,
   CategoryActivityStats,
+  CategoryRequest,
+  SedentaryPeriodRequest,
   DailyRecommendation,
   SedentaryPeriod,
   SessionFeedbackRequest,
@@ -44,6 +47,32 @@ export class ActivityApiService {
 
   activityTypesOfCategory(categoryId: number): Observable<ActivityType[]> {
     return this.http.get<ActivityType[]>(`${this.baseUrl}/categories/${categoryId}/activity-types`);
+  }
+
+  /** Tous les types d'activite (administration du referentiel). */
+  allActivityTypes(): Observable<ActivityType[]> {
+    return this.http.get<ActivityType[]>(`${this.baseUrl}/activity-types`);
+  }
+
+  // ---------- Referentiel (ADMIN)
+  saveCategory(request: CategoryRequest, id?: number): Observable<Category> {
+    return id
+      ? this.http.put<Category>(`${this.baseUrl}/categories/${id}`, request)
+      : this.http.post<Category>(`${this.baseUrl}/categories`, request);
+  }
+
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/categories/${id}`);
+  }
+
+  saveActivityType(request: ActivityTypeRequest, id?: number): Observable<ActivityType> {
+    return id
+      ? this.http.put<ActivityType>(`${this.baseUrl}/activity-types/${id}`, request)
+      : this.http.post<ActivityType>(`${this.baseUrl}/activity-types`, request);
+  }
+
+  deleteActivityType(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/activity-types/${id}`);
   }
 
   suitableActivityTypes(): Observable<ActivityType[]> {
@@ -91,6 +120,16 @@ export class ActivityApiService {
     return this.http.get<SedentaryPeriod[]>(`${this.baseUrl}/sedentary-periods`, { params: this.userParams(userId, from, to) });
   }
 
+  saveSedentaryPeriod(request: SedentaryPeriodRequest, id?: number): Observable<SedentaryPeriod> {
+    return id
+      ? this.http.put<SedentaryPeriod>(`${this.baseUrl}/sedentary-periods/${id}`, request)
+      : this.http.post<SedentaryPeriod>(`${this.baseUrl}/sedentary-periods`, request);
+  }
+
+  deleteSedentaryPeriod(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/sedentary-periods/${id}`);
+  }
+
   dailySummaries(userId: string, from?: string, to?: string): Observable<DailySummary[]> {
     return this.http.get<DailySummary[]>(`${this.baseUrl}/daily`, { params: this.userParams(userId, from, to) });
   }
@@ -120,6 +159,12 @@ export class ActivityApiService {
 
   createRestriction(request: ActivityRestrictionRequest): Observable<ActivityRestriction> {
     return this.http.post<ActivityRestriction>(`${this.baseUrl}/restrictions`, request);
+  }
+
+  /** Ajoute ou retire une categorie a eviter sur une consigne existante. */
+  excludeCategory(restrictionId: number, categoryId: number, exclude: boolean): Observable<ActivityRestriction> {
+    const url = `${this.baseUrl}/restrictions/${restrictionId}/excluded-categories/${categoryId}`;
+    return exclude ? this.http.put<ActivityRestriction>(url, null) : this.http.delete<ActivityRestriction>(url);
   }
 
   deleteRestriction(id: number): Observable<void> {

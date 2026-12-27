@@ -17,7 +17,8 @@ import {
   TYPE_LABELS,
 } from '../data-access/social-activities.data';
 
-type Panel = { activityId: number; kind: 'participants' | 'invite' | 'review' } | null;
+type PanelKind = 'participants' | 'invite' | 'review' | 'edit' | 'edit-review';
+type Panel = { activityId: number; kind: PanelKind } | null;
 
 /**
  * « Sorties et activites » : decouvrir les sorties, s'inscrire, en proposer, inviter ses proches
@@ -162,7 +163,7 @@ export class SocialActivitiesPage {
     this.run(this.service.cancelActivity(a.id), `« ${a.title} » est annulée.`);
   }
 
-  protected togglePanel(a: HubActivity, kind: 'participants' | 'invite' | 'review'): void {
+  protected togglePanel(a: HubActivity, kind: PanelKind): void {
     const open = this.panel();
     if (open?.activityId === a.id && open.kind === kind) {
       this.panel.set(null);
@@ -170,7 +171,8 @@ export class SocialActivitiesPage {
     }
     this.panel.set({ activityId: a.id, kind });
     this.participants.set(null);
-    this.rating.set(0);
+    this.formError.set(null);
+    this.rating.set(kind === 'edit-review' ? (a.myReview?.rating ?? 0) : 0);
     if (kind === 'participants') {
       this.service.participants(a.id).subscribe({
         next: (list) => this.participants.set(list.filter((p) => p.status === 'PENDING' || p.status === 'ACCEPTED')),
@@ -212,6 +214,54 @@ export class SocialActivitiesPage {
       return;
     }
     this.run(this.service.review(a.id, this.rating(), comment.trim()), 'Merci pour votre avis !');
+  }
+
+  /** Modifier mon avis (PUT /reviews/{id}) ou le retirer (DELETE). */
+  protected updateReview(a: HubActivity, comment: string): void {
+    if (!a.myReview || !this.rating()) {
+      this.message.set('Choisissez une note de 1 à 5 étoiles.');
+      return;
+    }
+    this.run(this.service.updateReview(a.myReview.id, this.rating(), comment.trim()), 'Votre avis est modifié.');
+  }
+
+  protected deleteReview(a: HubActivity): void {
+    if (!a.myReview || !confirm(`Retirer votre avis sur « ${a.title} » ?`)) return;
+    this.run(this.service.deleteReview(a.myReview.id), 'Votre avis est retiré.');
+  }
+
+  // ---------------------------------------------------------------- modifier une sortie que j'organise
+
+  protected saveEdit(a: HubActivity, form: HTMLFormElement): void {
+    const f = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value.trim();
+    const changes = {
+      title: f('title'),
+      description: f('description'),
+      location: f('location'),
+      city: f('city'),
+      date: f('date'),
+      start: f('start'),
+      end: f('end'),
+      maxCapacity: Number(f('capacity')),
+    };
+    if (!changes.title || !changes.date || !changes.start || !changes.end) {
+      this.formError.set('Indiquez le titre, la date et les horaires.');
+      return;
+    }
+    if (changes.end <= changes.start) {
+      this.formError.set('L’heure de fin doit être après l’heure de début.');
+      return;
+    }
+    if (!(changes.maxCapacity >= Math.max(1, a.accepted))) {
+      this.formError.set(`Prévoyez au moins ${Math.max(1, a.accepted)} place(s) : des personnes sont déjà inscrites.`);
+      return;
+    }
+    this.formError.set(null);
+    this.run(this.service.update(a.raw, changes), `« ${changes.title} » est modifiée.`, undefined, true);
+  }
+
+  protected timeOf(iso: string): string {
+    return iso.slice(11, 16);
   }
 
   // ---------------------------------------------------------------- outils

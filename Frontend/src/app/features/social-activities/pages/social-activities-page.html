@@ -146,6 +146,24 @@
                 </div>
               }
 
+              @if (isOpen(a, 'edit')) {
+                <form #editForm class="panel edit-form" (submit)="$event.preventDefault(); saveEdit(a, editForm)" aria-label="Modifier la sortie">
+                  <label>Titre <input name="title" [value]="a.raw.title" maxlength="200" /></label>
+                  <label>Description <textarea name="description" rows="2" maxlength="2000">{{ a.raw.description ?? '' }}</textarea></label>
+                  <label>Lieu <input name="location" [value]="a.raw.location ?? ''" maxlength="200" /></label>
+                  <label>Ville <input name="city" [value]="a.raw.city ?? ''" maxlength="100" /></label>
+                  <label>Date <input name="date" type="date" [min]="minDate" [value]="a.raw.startDateTime.slice(0, 10)" /></label>
+                  <label>Début <input name="start" type="time" [value]="timeOf(a.raw.startDateTime)" /></label>
+                  <label>Fin <input name="end" type="time" [value]="timeOf(a.raw.endDateTime)" /></label>
+                  <label>Places <input name="capacity" type="number" [min]="a.accepted || 1" [value]="a.capacity" /></label>
+                  @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+                  <div class="actions">
+                    <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+                    <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="togglePanel(a, 'edit')">Annuler</button>
+                  </div>
+                </form>
+              }
+
               @if (isOpen(a, 'invite')) {
                 <div class="panel">
                   @if (followedUserId && !isRetiree) {
@@ -172,6 +190,11 @@
               @if (isRetiree || followedUserId) {
                 <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'invite')" (click)="togglePanel(a, 'invite')">
                   <wn-icon name="mail" /> Inviter
+                </button>
+              }
+              @if (!a.started && !a.cancelled) {
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'edit')" (click)="togglePanel(a, 'edit')">
+                  <wn-icon name="edit" /> Modifier
                 </button>
               }
               @if (!a.started) {
@@ -217,7 +240,21 @@
             <div class="grow">
               <h3>{{ a.title }}</h3>
               <p class="wn-small wn-muted">{{ a.when }}@if (a.place) { · {{ a.place }} }</p>
-              @if (a.myRating) {
+              @if (a.myReview && isOpen(a, 'edit-review')) {
+                <div class="panel">
+                  <div class="stars" role="radiogroup" aria-label="Votre note">
+                    @for (s of stars; track s) {
+                      <button type="button" role="radio" [attr.aria-checked]="rating() === s" [attr.aria-label]="s + ' étoile(s)'"
+                              [class.on]="rating() >= s" (click)="rating.set(s)">★</button>
+                    }
+                  </div>
+                  <label>Un mot (facultatif) <textarea #editComment rows="2" maxlength="1000">{{ a.myReview.comment }}</textarea></label>
+                  <div class="actions">
+                    <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" (click)="updateReview(a, editComment.value)"><wn-icon name="check" /> Enregistrer</button>
+                    <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="deleteReview(a)"><wn-icon name="trash" /> Retirer mon avis</button>
+                  </div>
+                </div>
+              } @else if (a.myRating) {
                 <p class="wn-small" [attr.aria-label]="'Votre note : ' + a.myRating + ' sur 5'">Votre avis : <span class="rating">{{ '★'.repeat(a.myRating) }}{{ '☆'.repeat(5 - a.myRating) }}</span></p>
               } @else if (!a.iOrganize && isOpen(a, 'review')) {
                 <div class="panel">
@@ -238,6 +275,10 @@
               } @else if (!a.myRating) {
                 <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'review')" (click)="togglePanel(a, 'review')">
                   <wn-icon name="star" /> Donner mon avis
+                </button>
+              } @else if (a.myReview) {
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'edit-review')" (click)="togglePanel(a, 'edit-review')">
+                  <wn-icon name="edit" /> Modifier mon avis
                 </button>
               }
             </div>

@@ -152,6 +152,7 @@ describe('ActivityDashboardFacade', () => {
     ]));
     const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
 
-    expect(d.sitting).toEqual([{ id: 1, day: 'Hier', hours: '14 h – 16 h 30', minutes: 150 }]);
+    expect(d.sitting).toMatchObject([{ id: 1, day: 'Hier', hours: '14 h – 16 h 30', minutes: 150 }]);
+    expect(d.sitting[0].end > d.sitting[0].start).toBe(true);
   });
 });

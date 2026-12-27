@@ -71,7 +71,8 @@ export interface ActivityDashboard {
   /** Les 7 derniers jours, compares aux objectifs de la semaine. */
   weekProgress: { minutes: number; minutesGoal: number; minutesGoalIsDefault: boolean; sessions: number; sessionsGoal: number | null };
   /** Moments assis d'une heure ou plus sur les 7 derniers jours, du plus recent au plus ancien. */
-  sitting: { id: number; day: string; hours: string; minutes: number }[];
+  /** start / end : valeurs brutes (AAAA-MM-JJTHH:MM) pour corriger le moment. */
+  sitting: { id: number; day: string; hours: string; minutes: number; start: string; end: string }[];
   /** Tout a echoue : la page affiche l'erreur generale. */
   allFailed: boolean;
   /** Parties qui n'ont pas pu etre chargees (service injoignable, erreur...) */
@@ -210,7 +211,14 @@ export class ActivityDashboardFacade {
         .map((p) => {
           const start = new Date(p.startTime);
           const end = p.endTime ? new Date(p.endTime) : new Date(start.getTime() + p.durationMinutes * 60000);
-          return { id: p.id, day: relativeDay(start, today), hours: `${frHour(start)} – ${frHour(end)}`, minutes: p.durationMinutes };
+          return {
+            id: p.id,
+            day: relativeDay(start, today),
+            hours: `${frHour(start)} – ${frHour(end)}`,
+            minutes: p.durationMinutes,
+            start: p.startTime.slice(0, 16),
+            end: p.endTime ? p.endTime.slice(0, 16) : localInput(end),
+          };
         }),
       allFailed: false,
       failedParts,
@@ -367,3 +375,9 @@ function frHour(d: Date): string {
   return d.getMinutes() ? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}` : `${d.getHours()} h`;
 }
 
+
+/** Date locale au format d'un champ datetime-local (AAAA-MM-JJTHH:MM). */
+function localInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

@@ -180,6 +180,75 @@ export class HealthProfilePage {
     this.run(this.data.saveHistory(p, [...p.record.history, text]), 'Antécédent ajouté.', form);
   }
 
+  // ---------- Modifier en place (allergie, traitement, rendez-vous) et supprimer une mesure ----------
+
+  /** Element en cours de modification, par exemple « allergy-3 » ; un seul a la fois. */
+  protected readonly editing = signal<string | null>(null);
+
+  protected edit(key: string | null): void {
+    this.formError.set(null);
+    this.openForm.set(null);
+    this.editing.set(this.editing() === key ? null : key);
+  }
+
+  protected updateAllergy(id: number, form: HTMLFormElement): void {
+    const name = this.field(form, 'name').value.trim();
+    if (!name) {
+      this.formError.set("Indiquez l'allergie.");
+      return;
+    }
+    this.runEdit(this.data.updateAllergy(id, name), 'Allergie modifiée.');
+  }
+
+  protected updateTreatment(id: number, form: HTMLFormElement): void {
+    const name = this.field(form, 'name').value.trim();
+    const start = this.field(form, 'start').value || null;
+    const end = this.field(form, 'end').value || null;
+    if (!name) {
+      this.formError.set('Indiquez le nom du médicament ou du traitement.');
+      return;
+    }
+    if (start && end && end < start) {
+      this.formError.set('La date de fin doit être après la date de début.');
+      return;
+    }
+    this.runEdit(this.data.updateTreatment(id, name, this.field(form, 'dosage').value.trim(), start, end), 'Traitement modifié.');
+  }
+
+  protected updateAppointment(id: number, form: HTMLFormElement): void {
+    const date = this.field(form, 'date').value;
+    const time = this.field(form, 'time').value || '09:00';
+    const doctor = this.field(form, 'doctor').value.trim();
+    if (!date || !doctor) {
+      this.formError.set(!date ? 'Choisissez la date du rendez-vous.' : 'Indiquez avec qui est le rendez-vous.');
+      return;
+    }
+    this.runEdit(
+      this.data.updateAppointment(id, `${date}T${time}:00`, doctor, this.field(form, 'reason').value.trim()),
+      'Rendez-vous modifié.',
+    );
+  }
+
+  protected removeMeasure(id: number, label: string): void {
+    if (!confirm(`Supprimer la mesure « ${label} » ? Elle sera retirée de votre suivi.`)) return;
+    this.remove(this.data.deleteMeasurement(id), 'Mesure supprimée.');
+  }
+
+  private runEdit(action: Observable<unknown>, ok: string): void {
+    this.formError.set(null);
+    this.busy.set(true);
+    action.subscribe({
+      next: () => {
+        this.editing.set(null);
+        this.done(ok);
+      },
+      error: (e) => {
+        this.fail(e);
+        this.formError.set(this.message());
+      },
+    });
+  }
+
   protected removeAllergy(id: number, label: string): void {
     if (!confirm(`Retirer l'allergie « ${label} » de votre dossier ?`)) return;
     this.remove(this.data.deleteAllergy(id), 'Allergie retirée.');

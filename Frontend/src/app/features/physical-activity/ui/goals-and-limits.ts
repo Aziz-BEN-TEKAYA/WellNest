@@ -120,11 +120,26 @@ const INTENSITY: Record<IntensityLevel, string> = { LOW: 'doux', MODERATE: 'mod�
               <p class="wn-small wn-muted">{{ r.origin === 'PROFESSIONAL' ? 'Consigne de votre médecin' : 'Votre consigne' }}{{ r.notes ? ' · ' + r.notes : '' }}</p>
             </div>
             @if (r.origin === 'PERSONAL') {
+              <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="tuning() === r.id"
+                      (click)="tune(r)">Activités à éviter</button>
               <button type="button" class="wn-write remove" [disabled]="busy()" (click)="removeLimit(r)" [attr.aria-label]="'Retirer la consigne ' + describe(r)">
                 <wn-icon name="trash" />
               </button>
             }
           </li>
+          @if (tuning() === r.id) {
+            <li class="wn-write">
+              <div class="grow">
+                <p class="wn-small">Touchez une activité pour l’ajouter ou la retirer de cette consigne :</p>
+                <div class="wn-choices" role="group" aria-label="Activités à éviter">
+                  @for (c of categories(); track c.id) {
+                    <button type="button" class="wn-choice" [disabled]="busy()" [attr.aria-pressed]="isExcluded(r, c.id)"
+                            (click)="toggleExcluded(r, c.id)">{{ c.name }}</button>
+                  }
+                </div>
+              </div>
+            </li>
+          }
         } @empty {
           <li class="wn-muted">Aucune consigne : toutes les activités douces vous sont proposées.</li>
         }
@@ -233,6 +248,26 @@ export class GoalsAndLimits {
       excludedCategoryIds: this.excluded(),
     };
     this.run(this.api.createRestriction(request), 'Consigne ajoutée.', () => this.addingLimit.set(false));
+  }
+
+  /** Consigne dont on regle les activites a eviter (PUT / DELETE excluded-categories). */
+  protected readonly tuning = signal<number | null>(null);
+
+  protected tune(r: ActivityRestriction): void {
+    this.tuning.set(this.tuning() === r.id ? null : r.id);
+    if (!this.categories().length) {
+      this.api.categories().subscribe({ next: (c) => this.categories.set(c), error: () => this.categories.set([]) });
+    }
+  }
+
+  protected isExcluded(r: ActivityRestriction, categoryId: number): boolean {
+    return r.excludedCategories.some((c) => c.id === categoryId);
+  }
+
+  protected toggleExcluded(r: ActivityRestriction, categoryId: number): void {
+    const exclude = !this.isExcluded(r, categoryId);
+    const name = this.categories().find((c) => c.id === categoryId)?.name ?? 'Activité';
+    this.run(this.api.excludeCategory(r.id, categoryId, exclude), exclude ? `${name} : à éviter.` : `${name} : de nouveau proposée.`);
   }
 
   protected removeLimit(r: ActivityRestriction): void {

@@ -43,3 +43,7 @@ input, select, textarea {
 .analysis-title { margin: .6rem 0 .2rem; }
 .analysis-counts { list-style: none; padding: 0; margin: .8rem 0; display: flex; gap: 1.4rem; flex-wrap: wrap; }
 .analysis-counts strong { font-size: 1.3rem; margin-right: .25rem; }
+
+.edit-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem; }
+.edit-form label { display: grid; gap: .25rem; }
+.edit-form .actions, .edit-form .form-error { grid-column: 1 / -1; }

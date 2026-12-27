@@ -124,6 +124,11 @@ export class SleepWellnessDataService {
     );
   }
 
+  /** Supprime une saisie (nuit, humeur, stress ou detente notee par erreur). */
+  deleteEntry(kind: 'sleep-records' | 'mood-entries' | 'stress-entries' | 'wellness-activities', id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${kind}/${id}`, { headers: this.headers() });
+  }
+
   deleteReminder(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/wellness-reminders/${id}`, { headers: this.headers() });
   }

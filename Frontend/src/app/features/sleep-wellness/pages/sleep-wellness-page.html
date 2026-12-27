@@ -46,6 +46,10 @@
         @if (moodLabel() || stressChoice()) {
           Aujourd’hui : <strong>{{ moodLabel() ?? 'humeur non notée' }}{{ stressChoice() ? ', ' + stressChoice()!.label.toLowerCase() : '' }}</strong>
           <span class="wn-muted"> (touchez un autre choix pour changer)</span>
+          <span class="wn-write clear-links">
+            @if (d.mood) { <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="clearMood()">Effacer l’humeur</button> }
+            @if (d.stress) { <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="clearStress()">Effacer le stress</button> }
+          </span>
         } @else {
           Touchez simplement votre humeur : elle est enregistrée tout de suite.
         }
@@ -106,6 +110,11 @@
         <wn-stat-card icon="clock" tone="sleep" title="Coucher et réveil" [value]="s.hours" [compact]="true" caption="Heures notées" />
         <wn-stat-card icon="star" tone="sleep" title="Qualité ressentie" [value]="s.quality" [numeric]="false" caption="Notée par vous" />
       </div>
+      @if (!viewer) {
+        <button type="button" class="wn-btn wn-btn--outline wn-btn--small wn-write delete-night" [disabled]="busy()" (click)="deleteNight()">
+          <wn-icon name="trash" /> Supprimer cette nuit
+        </button>
+      }
     } @else if (!showNightForm()) {
       <p class="wn-card empty">Aucune nuit notée cette semaine.{{ viewer ? '' : ' Touchez « Noter ma nuit » le matin, cela prend 20 secondes.' }}</p>
     }
@@ -128,6 +137,9 @@
           <p class="wn-small">{{ r.steps }}</p>
           @if (doneThisWeek().get(r.type); as n) {
             <p class="wn-small done"><wn-icon name="check" /> Fait {{ n }} fois cette semaine</p>
+            @if (!viewer) {
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small wn-write" [disabled]="busy()" (click)="undoRelaxation(r)">Annuler la dernière</button>
+            }
           }
           @if (!viewer) {
             <button type="button" class="wn-btn wn-btn--block wn-btn--outline wn-write" [disabled]="busy()" (click)="relaxed(r)">

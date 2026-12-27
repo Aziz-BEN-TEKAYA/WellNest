@@ -22,6 +22,11 @@ export interface DayReading {
 
 export interface Appointment {
   id: number;
+  /** Valeurs brutes, pour pre-remplir la modification. */
+  date: string;
+  time: string;
+  doctor: string;
+  reason: string;
   day: number;
   month: string;
   title: string;
@@ -40,6 +45,20 @@ export interface AccessEntry {
 export interface RecordItem {
   id: number;
   label: string;
+  /** Champs bruts d'un traitement (pour le modifier). */
+  name?: string;
+  dosage?: string;
+  start?: string | null;
+  end?: string | null;
+}
+
+/** Une mesure de l'historique, avec son identifiant MS3 (pour la supprimer). */
+export interface RecentMeasure {
+  id: number;
+  title: string;
+  value: string;
+  when: string;
+  toWatch: boolean;
 }
 
 export interface HealthProfile {
@@ -49,6 +68,7 @@ export interface HealthProfile {
   alert: { title: string; text: string } | null;
   bloodPressureWeek: DayReading[];
   appointments: Appointment[];
+  recentMeasures: RecentMeasure[];
   record: { treatments: RecordItem[]; allergies: RecordItem[]; history: string[] };
 }
 
@@ -100,7 +120,7 @@ interface ApiProfile {
   userId: string;
   antecedents: string | null;
   allergies: { id: number; name: string }[];
-  treatments: { id: number; name: string; dosage: string | null }[];
+  treatments: { id: number; name: string; dosage: string | null; startDate?: string | null; endDate?: string | null }[];
   appointments: { id: number; dateTime: string; doctorName: string | null; reason: string | null; reminderSent: boolean }[];
   measurements: ApiMeasurement[];
 }
@@ -154,6 +174,22 @@ export class HealthProfileDataService {
 
   addAppointment(profileId: number, dateTime: string, doctorName: string, reason: string): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/appointments`, { dateTime, doctorName, reason }, { params: { profileId } });
+  }
+
+  updateAppointment(id: number, dateTime: string, doctorName: string, reason: string): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/appointments/${id}`, { dateTime, doctorName, reason: reason || null });
+  }
+
+  deleteMeasurement(id: number): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/measurements/${id}`);
+  }
+
+  updateAllergy(id: number, name: string): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/allergies/${id}`, { name });
+  }
+
+  updateTreatment(id: number, name: string, dosage: string, startDate: string | null, endDate: string | null): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/treatments/${id}`, { name, dosage: dosage || null, startDate, endDate });
   }
 
   deleteAppointment(id: number): Observable<unknown> {
@@ -264,6 +300,10 @@ export function toHealthProfile(p: ApiProfile, now: Date): HealthProfile {
       const d = new Date(a.dateTime);
       return {
         id: a.id,
+        date: a.dateTime.slice(0, 10),
+        time: a.dateTime.slice(11, 16),
+        doctor: a.doctorName ?? '',
+        reason: a.reason ?? '',
         day: d.getDate(),
         month: d.toLocaleDateString('fr-FR', { month: 'short' }),
         title: a.doctorName || 'Rendez-vous',
@@ -279,8 +319,22 @@ export function toHealthProfile(p: ApiProfile, now: Date): HealthProfile {
     alert,
     bloodPressureWeek,
     appointments,
+    recentMeasures: sorted.slice(0, 10).map((m) => ({
+      id: m.id,
+      title: MEASURE_LABELS[m.type]?.title ?? m.type,
+      value: `${number(m.value)} ${m.unit ?? MEASURE_LABELS[m.type]?.unit ?? ''}`.trim(),
+      when: capitalize(dayTime(new Date(m.timestamp))),
+      toWatch: m.status === 'TO_WATCH',
+    })),
     record: {
-      treatments: p.treatments.map((t) => ({ id: t.id, label: t.dosage ? `${t.name}, ${t.dosage}` : t.name })),
+      treatments: p.treatments.map((t) => ({
+        id: t.id,
+        label: t.dosage ? `${t.name}, ${t.dosage}` : t.name,
+        name: t.name,
+        dosage: t.dosage ?? '',
+        start: t.startDate ?? null,
+        end: t.endDate ?? null,
+      })),
       allergies: p.allergies.map((a) => ({ id: a.id, label: a.name })),
       history: (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
     },

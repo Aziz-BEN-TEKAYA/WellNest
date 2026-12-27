@@ -61,6 +61,28 @@
     </ol>
   </section>
 
+  @if (p.recentMeasures.length) {
+    <section class="wn-card wn-section" aria-labelledby="recent-title">
+      <h2 id="recent-title">Mes dernières mesures</h2>
+      <ul class="wn-rows">
+        @for (m of p.recentMeasures; track m.id) {
+          <li>
+            <div class="grow">
+              <h3>{{ m.title }} : <span class="wn-num">{{ m.value }}</span></h3>
+              <p class="wn-small wn-muted">{{ m.when }}</p>
+            </div>
+            @if (m.toWatch) { <wn-status-chip variant="warn">À surveiller</wn-status-chip> }
+            <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()"
+                    (click)="removeMeasure(m.id, m.title + ' ' + m.value)" [attr.aria-label]="'Supprimer la mesure ' + m.title + ' ' + m.value">
+              Supprimer
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="wn-small wn-muted">Une mesure saisie par erreur peut être supprimée ; l'évolution et les alertes sont recalculées.</p>
+    </section>
+  }
+
   @if (insights(); as ins) {
     <section class="wn-card wn-section" aria-labelledby="trends-title">
       <div class="wn-section-head">
@@ -133,6 +155,23 @@
 
     <ul class="wn-rows">
       @for (rdv of p.appointments; track rdv.id; let first = $first) {
+        @if (editing() === 'rdv-' + rdv.id) {
+          <li>
+            <form #rdvEdit class="rdv-form grow" (submit)="$event.preventDefault(); updateAppointment(rdv.id, rdvEdit)">
+              <div class="health-form">
+                <label>Date <input name="date" type="date" [value]="rdv.date" /></label>
+                <label>Heure <input name="time" type="time" [value]="rdv.time" /></label>
+                <label>Avec qui <input name="doctor" [value]="rdv.doctor" /></label>
+                <label>Motif (facultatif) <input name="reason" [value]="rdv.reason" /></label>
+              </div>
+              @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+              <div class="actions">
+                <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit(null)">Annuler</button>
+              </div>
+            </form>
+          </li>
+        } @else {
         <li>
           <wn-date-badge [day]="rdv.day" [month]="rdv.month" [highlight]="first" />
           <div class="grow">
@@ -140,9 +179,12 @@
             <p class="wn-small wn-muted">{{ rdv.details }}</p>
           </div>
           <span class="wn-small wn-muted">{{ rdv.reminder }}</span>
+          <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="edit('rdv-' + rdv.id)"
+                  [attr.aria-label]="'Modifier le rendez-vous ' + rdv.title">Modifier</button>
           <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="removeAppointment(rdv.id)"
                   [disabled]="busy()" [attr.aria-label]="'Supprimer le rendez-vous ' + rdv.title">Supprimer</button>
         </li>
+        }
       } @empty {
         <li class="wn-muted">Aucun rendez-vous à venir.</li>
       }
@@ -177,11 +219,31 @@
         }
         <ul class="record-list">
           @for (t of p.record.treatments; track t.id) {
+            @if (editing() === 'treatment-' + t.id) {
+              <li>
+                <form #trEdit class="wn-write record-form grow" (submit)="$event.preventDefault(); updateTreatment(t.id, trEdit)">
+                  <label>Médicament ou traitement <input name="name" [value]="t.name" /></label>
+                  <label>Comment le prendre <input name="dosage" [value]="t.dosage" /></label>
+                  <div class="dates">
+                    <label>Depuis le <input name="start" type="date" [value]="t.start ?? ''" /></label>
+                    <label>Jusqu'au <input name="end" type="date" [value]="t.end ?? ''" /></label>
+                  </div>
+                  @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+                  <div class="actions">
+                    <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+                    <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit(null)">Annuler</button>
+                  </div>
+                </form>
+              </li>
+            } @else {
             <li>
               <span>{{ t.label }}</span>
+              <button type="button" class="wn-write remove" (click)="edit('treatment-' + t.id)"
+                      [attr.aria-label]="'Modifier le traitement ' + t.label"><wn-icon name="edit" /></button>
               <button type="button" class="wn-write remove" [disabled]="busy()" (click)="removeTreatment(t.id, t.label)"
                       [attr.aria-label]="'Retirer le traitement ' + t.label"><wn-icon name="trash" /></button>
             </li>
+            }
           } @empty {
             <li class="wn-muted">Aucun traitement.</li>
           }
@@ -219,11 +281,26 @@
         }
         <ul class="record-list">
           @for (a of p.record.allergies; track a.id) {
+            @if (editing() === 'allergy-' + a.id) {
+              <li>
+                <form #alEdit class="wn-write record-form grow" (submit)="$event.preventDefault(); updateAllergy(a.id, alEdit)">
+                  <label>Allergie ou intolérance <input name="name" [value]="a.label" /></label>
+                  @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+                  <div class="actions">
+                    <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+                    <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit(null)">Annuler</button>
+                  </div>
+                </form>
+              </li>
+            } @else {
             <li>
               <span>{{ a.label }}</span>
+              <button type="button" class="wn-write remove" (click)="edit('allergy-' + a.id)"
+                      [attr.aria-label]="'Modifier l allergie ' + a.label"><wn-icon name="edit" /></button>
               <button type="button" class="wn-write remove" [disabled]="busy()" (click)="removeAllergy(a.id, a.label)"
                       [attr.aria-label]="'Retirer l allergie ' + a.label"><wn-icon name="trash" /></button>
             </li>
+            }
           } @empty {
             <li class="wn-muted">Aucune allergie connue.</li>
           }

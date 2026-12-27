@@ -63,6 +63,8 @@ export interface ApiActivity {
   acceptedParticipationCount: number;
   pendingRequestCount: number;
   reviewCount: number;
+  /** Version optimiste, a renvoyer telle quelle pour modifier (409 si quelqu'un a modifie entre-temps). */
+  version?: number;
 }
 
 export interface ApiParticipation {
@@ -119,7 +121,23 @@ export interface HubActivity {
   mine: { id: number; status: ParticipationStatus; origin: ParticipationOrigin } | null;
   /** Note que j'ai donnee (activite passee), sinon null. */
   myRating: number | null;
+  /** Mon avis complet, pour le modifier ou le retirer. */
+  myReview: { id: number; rating: number; comment: string } | null;
   started: boolean;
+  /** Reponse brute de MS5 (modification de la sortie). */
+  raw: ApiActivity;
+}
+
+/** Ce que l'organisateur peut changer sur une sortie planifiee. */
+export interface ActivityChanges {
+  title: string;
+  description: string;
+  location: string;
+  city: string;
+  date: string;
+  start: string;
+  end: string;
+  maxCapacity: number;
 }
 
 export interface HubInvitation {
@@ -269,6 +287,29 @@ export class SocialActivitiesDataService {
     return this.http.patch(`${this.api}/participations/${participationId}/cancel`, null);
   }
 
+  update(a: ApiActivity, c: ActivityChanges): Observable<unknown> {
+    return this.http.put(`${this.api}/activities/${a.id}`, {
+      title: c.title,
+      description: c.description || null,
+      category: a.category,
+      type: a.type,
+      location: c.location || null,
+      city: c.city || null,
+      startDateTime: `${c.date}T${c.start}:00`,
+      endDateTime: `${c.date}T${c.end}:00`,
+      maxCapacity: c.maxCapacity,
+      version: a.version,
+    });
+  }
+
+  updateReview(id: number, rating: number, comment: string): Observable<unknown> {
+    return this.http.put(`${this.api}/reviews/${id}`, { rating, comment: comment || null });
+  }
+
+  deleteReview(id: number): Observable<unknown> {
+    return this.http.delete(`${this.api}/reviews/${id}`);
+  }
+
   review(activityId: number, rating: number, comment: string): Observable<unknown> {
     return this.http.post(`${this.api}/activities/${activityId}/reviews`, { rating, comment: comment || null });
   }
@@ -294,8 +335,8 @@ export function toSocialHub(
     const current = mine.get(p.activityId);
     if (!current || RANK[p.status] > RANK[current.status]) mine.set(p.activityId, p);
   }
-  const ratings = new Map(d.reviews.filter((r) => r.mine).map((r) => [r.activityId, r.rating]));
-  const view = (a: ApiActivity) => toHubActivity(a, myUserId, mine.get(a.id) ?? null, ratings.get(a.id) ?? null, now);
+  const myReviews = new Map(d.reviews.filter((r) => r.mine).map((r) => [r.activityId, r]));
+  const view = (a: ApiActivity) => toHubActivity(a, myUserId, mine.get(a.id) ?? null, myReviews.get(a.id) ?? null, now);
 
   return {
     upcoming: d.upcoming.map(view),
@@ -323,7 +364,8 @@ export function toSocialHub(
   };
 }
 
-function toHubActivity(a: ApiActivity, me: string, p: ApiParticipation | null, rating: number | null, now: Date): HubActivity {
+function toHubActivity(a: ApiActivity, me: string, p: ApiParticipation | null, review: ApiReview | null, now: Date): HubActivity {
+  const rating = review?.rating ?? null;
   const start = new Date(a.startDateTime);
   const end = new Date(a.endDateTime);
   return {
@@ -345,7 +387,9 @@ function toHubActivity(a: ApiActivity, me: string, p: ApiParticipation | null, r
     pendingRequests: a.pendingRequestCount,
     mine: p && { id: p.id, status: p.status, origin: p.origin },
     myRating: rating,
+    myReview: review ? { id: review.id, rating: review.rating, comment: review.comment ?? '' } : null,
     started: start <= now,
+    raw: a,
   };
 }
 

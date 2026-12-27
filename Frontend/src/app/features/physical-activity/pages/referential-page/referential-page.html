@@ -1,0 +1,117 @@
+<wn-page-header title="Référentiel des activités" subtitle="Catégories et activités proposées aux retraité(e)s.">
+  <a action class="wn-btn wn-btn--outline" routerLink="/activite"><wn-icon name="chevron-left" /> Retour à l’activité</a>
+</wn-page-header>
+
+@if (message()) {
+  <wn-notice variant="success" icon="check"><p role="status">{{ message() }}</p></wn-notice>
+}
+@if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu"><p role="alert">{{ error() }}</p></wn-notice>
+}
+
+<ng-template #categoryForm let-c>
+  <form #f class="ref-form" (submit)="$event.preventDefault(); saveCategory(f, c?.id)" [attr.aria-label]="c ? 'Modifier ' + c.name : 'Nouvelle catégorie'">
+    <label>Nom <input name="name" maxlength="80" [value]="c?.name ?? ''" /></label>
+    <label>Intensité par défaut
+      <select name="intensity">
+        <option value="">Aucune</option>
+        @for (i of intensities; track i[0]) { <option [value]="i[0]" [selected]="c?.defaultIntensity === i[0]">{{ i[1] }}</option> }
+      </select>
+    </label>
+    <label>Icône (facultatif) <input name="icon" maxlength="60" [value]="c?.icon ?? ''" placeholder="walk" /></label>
+    <label class="wide">Description <input name="description" maxlength="500" [value]="c?.description ?? ''" /></label>
+    <div class="actions">
+      <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit(null)">Annuler</button>
+    </div>
+  </form>
+</ng-template>
+
+<ng-template #typeForm let-t>
+  <form #f class="ref-form" (submit)="$event.preventDefault(); saveType(f, t?.id)" [attr.aria-label]="t ? 'Modifier ' + t.name : 'Nouvelle activité'">
+    <label>Nom <input name="name" maxlength="100" [value]="t?.name ?? ''" /></label>
+    <label>Catégorie
+      <select name="category">
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id" [selected]="(t?.categoryId ?? categoryFilter()) === c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label>Intensité
+      <select name="intensity">
+        @for (i of intensities; track i[0]) { <option [value]="i[0]" [selected]="(t?.intensity ?? 'LOW') === i[0]">{{ i[1] }}</option> }
+      </select>
+    </label>
+    <label>Valeur MET (1 à 20) <input name="met" inputmode="decimal" [value]="t?.metValue ?? 3" /></label>
+    <label class="wide">Description <input name="description" maxlength="500" [value]="t?.description ?? ''" /></label>
+    <label class="check"><input name="suitable" type="checkbox" [checked]="t?.suitableForSeniors ?? true" /> Adaptée aux retraité(e)s</label>
+    <div class="actions">
+      <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit(null)">Annuler</button>
+    </div>
+  </form>
+</ng-template>
+
+@if (loading()) {
+  <p class="wn-muted">Chargement du référentiel…</p>
+} @else {
+  <section class="wn-card wn-section" aria-labelledby="cat-title">
+    <div class="wn-section-head">
+      <h2 id="cat-title">Catégories</h2>
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="editing() === 'cat-new'" (click)="edit('cat-new')">
+        <wn-icon name="plus" /> Ajouter une catégorie
+      </button>
+    </div>
+    @if (editing() === 'cat-new') { <ng-container *ngTemplateOutlet="categoryForm; context: { $implicit: null }" /> }
+    <ul class="wn-rows">
+      @for (c of categories(); track c.id) {
+        <li>
+          <div class="grow">
+            <h3>{{ c.name }}</h3>
+            <p class="wn-small wn-muted">
+              {{ c.activityTypeCount }} activité(s)@if (c.defaultIntensity) { · effort {{ intensityLabels[c.defaultIntensity].toLowerCase() }} }@if (c.description) { · {{ c.description }} }
+            </p>
+            @if (editing() === 'cat-' + c.id) { <ng-container *ngTemplateOutlet="categoryForm; context: { $implicit: c }" /> }
+          </div>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit('cat-' + c.id)" [attr.aria-label]="'Modifier ' + c.name">Modifier</button>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="deleteCategory(c)" [attr.aria-label]="'Supprimer ' + c.name"><wn-icon name="trash" /></button>
+        </li>
+      } @empty {
+        <li class="wn-muted">Aucune catégorie.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="wn-card wn-section" aria-labelledby="type-title">
+    <div class="wn-section-head">
+      <h2 id="type-title">Activités</h2>
+      <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="editing() === 'type-new'" [disabled]="!categories().length" (click)="edit('type-new')">
+        <wn-icon name="plus" /> Ajouter une activité
+      </button>
+    </div>
+    <div class="wn-choices" role="group" aria-label="Filtrer par catégorie">
+      <button type="button" class="wn-choice" [attr.aria-pressed]="categoryFilter() === null" (click)="categoryFilter.set(null)">Toutes</button>
+      @for (c of categories(); track c.id) {
+        <button type="button" class="wn-choice" [attr.aria-pressed]="categoryFilter() === c.id" (click)="categoryFilter.set(c.id)">{{ c.name }}</button>
+      }
+    </div>
+    @if (editing() === 'type-new') { <ng-container *ngTemplateOutlet="typeForm; context: { $implicit: null }" /> }
+    <ul class="wn-rows">
+      @for (t of visibleTypes(); track t.id) {
+        <li>
+          <div class="grow">
+            <h3>{{ t.name }}</h3>
+            <p class="wn-small wn-muted">
+              {{ t.categoryName }} · effort {{ intensityLabels[t.intensity].toLowerCase() }} · MET {{ t.metValue }}{{ t.suitableForSeniors ? '' : ' · non proposée aux retraité(e)s' }}
+            </p>
+            @if (editing() === 'type-' + t.id) { <ng-container *ngTemplateOutlet="typeForm; context: { $implicit: t }" /> }
+          </div>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="edit('type-' + t.id)" [attr.aria-label]="'Modifier ' + t.name">Modifier</button>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="deleteType(t)" [attr.aria-label]="'Supprimer ' + t.name"><wn-icon name="trash" /></button>
+        </li>
+      } @empty {
+        <li class="wn-muted">Aucune activité dans cette catégorie.</li>
+      }
+    </ul>
+  </section>
+}

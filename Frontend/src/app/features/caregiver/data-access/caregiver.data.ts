@@ -41,6 +41,11 @@ export interface Contact {
   /** Un compte WellNest est lie : seul ce cas permet de partager des donnees. */
   hasAccount: boolean;
   color: 'blue' | 'sand' | 'lavender';
+  /** Valeurs brutes, pour pre-remplir la modification. */
+  firstName: string;
+  lastName: string;
+  relationLabel: string;
+  contactType: ContactType;
 }
 
 export interface Invitation {
@@ -57,6 +62,19 @@ export interface Visit {
   month: string;
   title: string;
   details: string;
+  /** Valeurs brutes, pour pre-remplir la modification. */
+  date: string;
+  time: string;
+  location: string;
+}
+
+export type InteractionType = 'IN_PERSON' | 'PHONE_CALL' | 'VIDEO_CALL' | 'ACTIVITY';
+
+export interface NewInteraction {
+  interactionType: InteractionType;
+  occurredAt: string;
+  durationMinutes: number | null;
+  notes: string;
 }
 
 export interface Exchange {
@@ -84,6 +102,8 @@ export interface CaregiverData {
   contacts: Contact[];
   invitation: Invitation | null;
   visits: Visit[];
+  /** Visites prevues deja commencees (14 derniers jours) : a marquer comme faites. */
+  pastVisits: Visit[];
   exchanges: Exchange[];
   permissions: Permission[];
   history: ConsentChange[];
@@ -123,13 +143,15 @@ interface ApiVisit {
   contactName: string;
   title: string;
   scheduledStart: string;
+  scheduledEnd?: string | null;
   location: string | null;
+  notes?: string | null;
   status: 'PLANNED' | 'COMPLETED' | 'CANCELLED';
 }
 
 interface ApiInteraction {
   contactName: string;
-  interactionType: 'IN_PERSON' | 'PHONE_CALL' | 'VIDEO_CALL' | 'ACTIVITY';
+  interactionType: InteractionType;
   occurredAt: string;
   durationMinutes: number | null;
   notes: string | null;
@@ -160,7 +182,7 @@ export interface ContactBundle {
   history: ApiConsent[];
 }
 
-const INTERACTION_LABELS: Record<ApiInteraction['interactionType'], string> = {
+export const INTERACTION_LABELS: Record<InteractionType, string> = {
   IN_PERSON: 'Rencontre',
   PHONE_CALL: 'Appel',
   VIDEO_CALL: 'Appel vidéo',
@@ -208,6 +230,28 @@ export class CaregiverDataService {
     return this.http.get<ActivityHub>(`${this.api}/ms5/hub`);
   }
 
+  updateContact(id: number, c: NewContact): Observable<unknown> {
+    return this.http.put(`${this.api}/contacts/${id}`, {
+      ...c,
+      relationLabel: c.relationLabel || null,
+      phone: c.phone || null,
+      email: c.email || null,
+    });
+  }
+
+  updateVisit(id: number, title: string, start: string, location: string): Observable<unknown> {
+    return this.http.put(`${this.api}/visits/${id}`, { title, scheduledStart: start, location: location || null });
+  }
+
+  /** Visite effectuee : MS5 cree aussi l'echange correspondant. */
+  completeVisit(id: number): Observable<unknown> {
+    return this.http.patch(`${this.api}/visits/${id}/complete`, {});
+  }
+
+  addInteraction(contactId: number, x: NewInteraction): Observable<unknown> {
+    return this.http.post(`${this.api}/contacts/${contactId}/interactions`, { ...x, notes: x.notes || null });
+  }
+
   deactivateContact(id: number): Observable<unknown> {
     return this.http.patch(`${this.api}/contacts/${id}/deactivate`, {});
   }
@@ -251,23 +295,38 @@ export function toCaregiverData(bundles: ContactBundle[], invitations: ApiPartic
     caregiver: c.caregiver,
     hasAccount: !!c.linkedUserId,
     color: COLORS[i % COLORS.length],
+    firstName: c.firstName,
+    lastName: c.lastName,
+    relationLabel: c.relationLabel ?? '',
+    contactType: c.contactType,
   }));
+
+  const toVisit = (v: ApiVisit): Visit => {
+    const d = new Date(v.scheduledStart);
+    return {
+      id: v.id,
+      contactName: v.contactName,
+      day: d.getDate(),
+      month: d.toLocaleDateString('fr-FR', { month: 'short' }),
+      title: v.title,
+      details: [capitalize(dayTime(d)), v.location].filter(Boolean).join(', '),
+      date: v.scheduledStart.slice(0, 10),
+      time: v.scheduledStart.slice(11, 16),
+      location: v.location ?? '',
+    };
+  };
+  const planned = bundles.flatMap((b) => b.visits).filter((v) => v.status === 'PLANNED');
+  const twoWeeksAgo = new Date(now.getTime() - 14 * 86_400_000);
+  const pastVisits = planned
+    .filter((v) => new Date(v.scheduledStart) <= now && new Date(v.scheduledStart) >= twoWeeksAgo)
+    .sort((a, b) => b.scheduledStart.localeCompare(a.scheduledStart))
+    .map(toVisit);
 
   const visits = bundles
     .flatMap((b) => b.visits)
     .filter((v) => v.status === 'PLANNED' && new Date(v.scheduledStart) >= startOfDay(now))
     .sort((a, b) => a.scheduledStart.localeCompare(b.scheduledStart))
-    .map((v) => {
-      const d = new Date(v.scheduledStart);
-      return {
-        id: v.id,
-        contactName: v.contactName,
-        day: d.getDate(),
-        month: d.toLocaleDateString('fr-FR', { month: 'short' }),
-        title: v.title,
-        details: [capitalize(dayTime(d)), v.location].filter(Boolean).join(', '),
-      };
-    });
+    .map(toVisit);
 
   const exchanges = bundles
     .flatMap((b) => b.interactions)
@@ -315,7 +374,7 @@ export function toCaregiverData(bundles: ContactBundle[], invitations: ApiPartic
       }
     : null;
 
-  return { contacts, invitation, visits, exchanges, permissions, history };
+  return { contacts, invitation, visits, pastVisits, exchanges, permissions, history };
 }
 
 function categoryLabel(c: DataCategory): string {

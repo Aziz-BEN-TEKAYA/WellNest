@@ -6,6 +6,27 @@
   <wn-notice variant="warning" title="Un problème est survenu"><p>{{ error() }}</p></wn-notice>
 }
 
+<section class="wn-card track" aria-labelledby="track-title">
+  <h2 id="track-title">Suivre un colis</h2>
+  <form class="track-form" (submit)="$event.preventDefault(); track(trackNo)">
+    <label class="wn-visually-hidden" for="track-no">Numéro de suivi</label>
+    <input #trackNo id="track-no" placeholder="Numéro de suivi" autocomplete="off" />
+    <button type="submit" class="wn-btn"><wn-icon name="search" /> Suivre</button>
+  </form>
+  @if (trackError()) { <p class="wn-small" role="alert">{{ trackError() }}</p> }
+  @if (tracking(); as t) {
+    <div role="status">
+      <p>Colis <strong class="wn-num">{{ t.trackingNumber }}</strong> : <strong>{{ orderLabels[t.status] }}</strong></p>
+      <ul class="wn-small track-dates">
+        @if (t.preparationDate) { <li>Préparé le {{ t.preparationDate | date: 'd MMMM à HH:mm' }}</li> }
+        @if (t.shippingDate) { <li>Expédié le {{ t.shippingDate | date: 'd MMMM à HH:mm' }}</li> }
+        @if (t.deliveryDate) { <li>Livré le {{ t.deliveryDate | date: 'd MMMM à HH:mm' }}</li> }
+        @else if (t.estimatedDeliveryDate) { <li>Livraison prévue le {{ t.estimatedDeliveryDate | date: 'd MMMM' }}</li> }
+      </ul>
+    </div>
+  }
+</section>
+
 @if (loading()) {
   <p class="wn-muted">Chargement de vos commandes…</p>
 } @else if (!orders().length && !error()) {
@@ -32,6 +53,19 @@
           }
         </ul>
         <p class="total">Total : <span class="wn-num">{{ formatPrice(order.totalAmount) }}</span></p>
+        <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="!!payments()[order.id]" (click)="showPayment(order)">
+          {{ payments()[order.id] ? 'Masquer le paiement' : 'Voir le paiement' }}
+        </button>
+        @if (payments()[order.id]; as p) {
+          @if (p === 'none') {
+            <p class="wn-small wn-muted">Aucun paiement enregistré pour cette commande.</p>
+          } @else {
+            <p class="wn-small">
+              {{ methodLabel(p) }} · {{ paymentStatus(p) }} · <span class="wn-num">{{ formatPrice(p.amount) }}</span>
+              @if (p.paymentDate) { · le {{ p.paymentDate | date: 'd MMMM y' }} }
+            </p>
+          }
+        }
 
         @if (order.delivery; as d) {
           <div class="delivery">
