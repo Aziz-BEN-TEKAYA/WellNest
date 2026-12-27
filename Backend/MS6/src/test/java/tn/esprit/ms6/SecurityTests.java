@@ -11,7 +11,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -86,5 +85,27 @@ class SecurityTests {
                         .with(jwt().jwt(j -> j.subject(ADMIN))
                                 .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void exportIa_compteTechnique_retourne200() throws Exception {
+        mockMvc.perform(get("/api/v1/store/export/ai")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_AI_ENGINE"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void exportIa_senior_retourne403() throws Exception {
+        mockMvc.perform(get("/api/v1/store/export/ai")
+                        .with(jwt().jwt(j -> j.subject(SENIOR))
+                                .authorities(new SimpleGrantedAuthority("ROLE_RETIREE"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void commandes_compteTechnique_retourne403() throws Exception {
+        mockMvc.perform(get("/api/v1/store/orders")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_AI_ENGINE"))))
+                .andExpect(status().isForbidden());
     }
 }
