@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
 COPY requirements.txt .
 RUN pip install --no-cache-dir --disable-pip-version-check --only-binary ':all:' -r requirements.txt
 COPY app ./app
-# Utilisateur sans droits ; data/ contient la base SQLite (montee en volume par docker compose)
+# Utilisateur sans droits ; data/ sert seulement a la base SQLite locale (Docker utilise PostgreSQL, base ms7_db)
 RUN useradd --system --uid 1001 wellnest && mkdir -p data && chown wellnest data
 USER wellnest
 EXPOSE 8087

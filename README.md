@@ -34,7 +34,7 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
 | MS4           | 8084 | ms4_db (PostgreSQL)       | Mohamed Aziz garwachi      |
 | MS5           | 8085 | ms5_db (PostgreSQL)  | Hiba Ben Youssef       |
 | MS6           | 8086 | ms6_db (PostgreSQL)       | Molka Jmal      |
-| MS7 AI Engine | 8087 | SQLite (ou PostgreSQL) | collectif |
+| MS7 AI Engine | 8087 | PostgreSQL (SQLite en local) | collectif |
 
 
 
@@ -107,7 +107,7 @@ Swagger : `http://localhost:808X/swagger-ui.html`
 ## Tout lancer avec Docker
 
 Le `docker-compose.yml` de la racine demarre WellNest complet : Kafka (+ Kafka UI), Keycloak, MySQL
-(MS1 a MS3), PostgreSQL (MS4 a MS6), Eureka, le serveur de configuration, la Gateway, les 7 microservices
+(MS1 a MS3), PostgreSQL (MS4 a MS7), Eureka, le serveur de configuration, la Gateway, les 7 microservices
 et le front (nginx). Il suit la structure de l'atelier docker-compose (build, image, container_name, ports,
 depends_on, environment). Chaque service a son `Dockerfile` (build Maven ou Python en deux etapes, utilisateur sans droits).
 
@@ -192,7 +192,7 @@ Les 8 retraite(e)s de demonstration (`mongi.trabelsi`, `saida.gharbi`...) sont c
 | Asynchrone avec **Kafka** au lieu de RabbitMQ | Les messages restent sur disque : un service arrete, ou ajoute plus tard comme l'AI Engine, relit l'historique ; un meme evenement est lu par plusieurs services (groupes de consommateurs) sans rien changer au producteur |
 | **Serveur de configuration** (Spring Cloud Config) ajoute | Configuration commune (Eureka, Kafka, Keycloak) a un seul endroit pour les 7 services Spring |
 | AI Engine en **Python / FastAPI** | Bibliotheques d'analyse (scikit-learn) ; il s'enregistre quand meme dans Eureka et passe par la Gateway et Keycloak |
-| Deux moteurs de base : MySQL (MS1 a MS3), PostgreSQL (MS4 a MS6), SQLite (MS7) | Une base dediee par microservice ; chaque membre a garde le moteur choisi |
+| Deux moteurs de base : MySQL (MS1 a MS3), PostgreSQL (MS4 a MS7) | Une base dediee par microservice ; chaque membre a garde le moteur choisi |
 | `docker-compose.yml` a la racine du depot (et non dans `Backend/`) | Il construit aussi le front (`Frontend/`) et monte `infra/keycloak` |
 | Branche principale `master` | Nom de la branche par defaut du depot |
 

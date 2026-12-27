@@ -93,7 +93,7 @@ Les métriques analysées sont dans [app/catalog.py](app/catalog.py).
 
 | Variable | Défaut |
 |---|---|
-| `MS7_DATABASE_URL` | SQLite, fichier `data/ms7.db`. PostgreSQL : `postgresql+psycopg://user:motdepasse@localhost:5432/ms7_db` |
+| `MS7_DATABASE_URL` | SQLite, fichier `data/ms7.db` (local). Docker : PostgreSQL `postgresql+psycopg://postgres:postgres@postgres:5432/ms7_db` ; la base est creee au demarrage si elle manque |
 | `WELLNEST_SECURITY_ENABLED` | `false` |
 | `WELLNEST_KAFKA_ENABLED`, `WELLNEST_EUREKA_ENABLED`, `WELLNEST_SCHEDULING_ENABLED` | `true` |
 | `MS7_SYNC_HOUR` | `2` |

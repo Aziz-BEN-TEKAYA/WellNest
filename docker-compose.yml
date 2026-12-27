@@ -131,7 +131,7 @@ services:
     image: postgres:17-alpine
     container_name: wellnest-postgres
     restart: unless-stopped
-    # MS4, MS5 et MS6 : bases ms4_db, ms5_db, ms6_db creees par infra/docker/postgres-init.sql
+    # MS4 a MS7 : bases ms4_db, ms5_db, ms6_db, ms7_db creees par infra/docker/postgres-init.sql
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres       # mot de passe de developpement deja utilise par les microservices
@@ -332,6 +332,7 @@ services:
     depends_on:
       eureka-server: { condition: service_started }
       kafka: { condition: service_healthy }
+      postgres: { condition: service_healthy }
     # MS7 est en Python (FastAPI) : il n'utilise pas le serveur de configuration Spring,
     # sa configuration passe uniquement par ces variables
     environment:
@@ -346,8 +347,7 @@ services:
       - KEYCLOAK_ISSUER_URI=http://keycloak:8180/realms/wellnest
       # Pas d'Ollama dans Docker : le resume est redige avec les phrases modeles
       - MS7_LLM_ENABLED=false
-    volumes:
-      - ms7-data:/app/data
+      - MS7_DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/ms7_db
 
   # ---------------------------------------------------------------- Front
 
@@ -366,4 +366,3 @@ volumes:
   keycloak-data:
   mysql-data:
   postgres-data:
-  ms7-data:
