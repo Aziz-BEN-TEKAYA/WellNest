@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 import { Icon, Notice, PageHeader } from '../../../../shared/ui';
 import {
@@ -23,6 +22,7 @@ import { AutonomyNeed, Obstacle, Product, ProductInput, StoreCategory, UsageDura
 })
 export class CatalogAdminPage {
   private readonly api = inject(StoreApiService);
+  private readonly injector = inject(Injector);
 
   protected readonly products = signal<Product[]>([]);
   protected readonly categories = signal<StoreCategory[]>([]);
@@ -88,12 +88,22 @@ export class CatalogAdminPage {
     this.draft.set(emptyProduct(this.categoryFilter() ?? this.categories()[0]?.id ?? null));
     this.formError.set(null);
     this.editingId.set(0);
+    this.showForm();
   }
 
   protected editProduct(p: Product): void {
     this.draft.set(toProductInput(p));
     this.formError.set(null);
     this.editingId.set(p.id);
+    this.showForm();
+  }
+
+  /** Attend que le formulaire soit affiché, puis fait défiler jusqu'à lui. */
+  private showForm(): void {
+    afterNextRender(() => {
+      document.querySelector('.product-form')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      document.getElementById('p-name')?.focus({ preventScroll: true });
+    }, { injector: this.injector });
   }
 
   protected closeForm(): void {

@@ -7,14 +7,6 @@
   </div>
 </wn-page-header>
 
-
-
-
-
-
-
-
-
 @if (loading()) {
   <p class="wn-muted" role="status">Chargement des statistiques…</p>
 } @else if (error()) {
@@ -23,29 +15,39 @@
   <div class="kpis">
     <section class="wn-card kpi">
       <span class="icon" aria-hidden="true">💰</span>
-      <h2>Chiffre d'affaires</h2>
-      <p class="figure wn-num">{{ formatPrice(s.revenue) }}</p>
+      <div><h2>Chiffre d'affaires</h2><p class="figure wn-num">{{ formatPrice(s.revenue) }}</p></div>
     </section>
     <section class="wn-card kpi">
       <span class="icon" aria-hidden="true">🧾</span>
-      <h2>Commandes payées</h2>
-      <p class="figure wn-num">{{ s.paidOrders }}</p>
+      <div><h2>Commandes validées</h2><p class="figure wn-num">{{ s.paidOrders }}</p></div>
     </section>
     <section class="wn-card kpi">
       <span class="icon" aria-hidden="true">🛒</span>
-      <h2>Panier moyen</h2>
-      <p class="figure wn-num">{{ formatPrice(averageBasket()) }}</p>
+      <div><h2>Panier moyen</h2><p class="figure wn-num">{{ formatPrice(averageBasket()) }}</p></div>
     </section>
     <section class="wn-card kpi" [class.alert]="s.lowStockProducts.length">
       <span class="icon" aria-hidden="true">📦</span>
-      <h2>Stock à surveiller</h2>
-      <p class="figure wn-num">{{ s.lowStockProducts.length }}</p>
+      <div><h2>Stock à surveiller</h2><p class="figure wn-num">{{ s.lowStockProducts.length }}</p></div>
     </section>
   </div>
 
+  <section class="wn-card panel statuses">
+    <h2>Suivi des commandes</h2>
+    <ul class="chips">
+      @for (row of s.ordersByStatus; track row.status) {
+        <li [class.empty]="!row.count">
+          <strong class="wn-num">{{ row.count }}</strong>
+          <span>{{ statusLabels[row.status] }}</span>
+        </li>
+      } @empty {
+        <li>Aucune commande pour le moment.</li>
+      }
+    </ul>
+  </section>
+
   <div class="columns">
     <section class="wn-card panel">
-      <h2>À réapprovisionner ({{ s.lowStockThreshold }} ou moins)</h2>
+      <h2>⚠️ À réapprovisionner ({{ s.lowStockThreshold }} ou moins)</h2>
       <ul class="wn-rows">
         @for (p of s.lowStockProducts; track p.productId) {
           <li>
@@ -59,61 +61,40 @@
     </section>
 
     <section class="wn-card panel">
-      <h2>Commandes par statut</h2>
-      <ul class="wn-rows">
-        @for (row of s.ordersByStatus; track row.status) {
+      <h2>🏆 Produits les plus vendus</h2>
+      <ol class="ranking">
+        @for (p of s.topProducts; track p.productId) {
           <li>
-            <span class="name">{{ statusLabels[row.status] }}</span>
-            <strong class="wn-num">{{ row.count }}</strong>
-          </li>
-        } @empty {
-          <li class="wn-muted">Aucune commande pour le moment.</li>
-        }
-      </ul>
-    </section>
-
-    <section class="wn-card panel">
-      <h2>Ventes par catégorie</h2>
-      <ul class="bars">
-        @for (c of s.salesByCategory; track c.categoryId) {
-          <li>
-            <div class="bar-label">
-              <strong>{{ c.categoryName }}</strong>
-              <span class="wn-num">{{ formatPrice(c.revenue) }} · {{ c.quantity }} article(s)</span>
-            </div>
-            <div class="track" aria-hidden="true">
-              <div class="fill" [style.width.%]="(c.revenue / maxCategoryRevenue()) * 100"></div>
-            </div>
+            <span class="rank">{{ $index + 1 }}</span>
+            <span class="name">
+              <strong>{{ p.name }}</strong><br />
+              <span class="wn-muted">{{ p.quantity }} vendu(s)</span>
+            </span>
+            <span class="wn-num amount">{{ formatPrice(p.revenue) }}</span>
           </li>
         } @empty {
           <li class="wn-muted">Aucune vente pour le moment.</li>
         }
-      </ul>
-    </section>
-
-    <section class="wn-card panel">
-      <h2>Produits les plus vendus</h2>
-      @if (s.topProducts.length) {
-        <div class="scroll">
-          <table class="wn-table">
-            <thead>
-            <tr><th scope="col">Produit</th><th scope="col">Quantité</th><th scope="col">Montant</th></tr>
-            </thead>
-            <tbody>
-              @for (p of s.topProducts; track p.productId) {
-                <tr>
-                  <th scope="row">{{ p.name }}</th>
-                  <td class="wn-num">{{ p.quantity }}</td>
-                  <td class="wn-num">{{ formatPrice(p.revenue) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <p class="wn-muted">Aucune vente pour le moment.</p>
-      }
+      </ol>
     </section>
   </div>
-}
 
+  <section class="wn-card panel">
+    <h2>📊 Ventes par catégorie</h2>
+    <ul class="bars">
+      @for (c of s.salesByCategory; track c.categoryId) {
+        <li>
+          <div class="bar-label">
+            <strong>{{ c.categoryName }}</strong>
+            <span class="wn-num">{{ formatPrice(c.revenue) }} · {{ c.quantity }} article(s)</span>
+          </div>
+          <div class="track" aria-hidden="true">
+            <div class="fill" [style.width.%]="(c.revenue / maxCategoryRevenue()) * 100"></div>
+          </div>
+        </li>
+      } @empty {
+        <li class="wn-muted">Aucune vente pour le moment.</li>
+      }
+    </ul>
+  </section>
+}
