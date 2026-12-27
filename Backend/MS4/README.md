@@ -83,6 +83,11 @@ un token Keycloak est exigé et un senior ne peut utiliser que son propre identi
 | `/stress-entries` | idem |
 | `/wellness-activities` | idem |
 | `/wellness-reminders` | idem (liste sans pagination) |
+| `/export/ai` | `GET` : export pour MS7 (AI Engine), sans `X-User-Id` |
+
+L'export renvoie, pour tous les seniors, une valeur par jour et par métrique : `sleep_minutes`,
+`mood_score` et `stress_level` (moyennes du jour), sans les notes. Avec la sécurité activée,
+il est réservé aux rôles `AI_ENGINE` et `ADMIN`.
 
 Les listes acceptent `from`, `to` (dates `AAAA-MM-JJ`), `page` et `size` (max 100).
 

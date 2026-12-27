@@ -68,4 +68,17 @@ class SecurityTest {
         mvc.perform(get(MOODS).header("X-User-Id", "fatima").with(jwt().jwt(j -> j.subject("fatima"))))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void lExportEstReserveALAiEngineEtALAdmin() throws Exception {
+        String export = "/api/v1/sleep-wellness/export/ai";
+        mvc.perform(get(export)).andExpect(status().isUnauthorized());
+        mvc.perform(get(export).with(as("fatima", "RETIREE"))).andExpect(status().isForbidden());
+        mvc.perform(get(export).with(as("karim", "CAREGIVER"))).andExpect(status().isForbidden());
+        mvc.perform(get(export).with(as("ai-engine", "AI_ENGINE"))).andExpect(status().isOk());
+        mvc.perform(get(export).with(as("admin", "ADMIN"))).andExpect(status().isOk());
+        // le compte technique ne lit rien d'autre
+        mvc.perform(get(MOODS).header("X-User-Id", "fatima").with(as("ai-engine", "AI_ENGINE")))
+                .andExpect(status().isForbidden());
+    }
 }

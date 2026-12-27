@@ -35,7 +35,9 @@ public class UserAccessInterceptor implements HandlerInterceptor, WebMvcConfigur
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(this).addPathPatterns(ApiConstants.BASE_PATH + "/**");
+        registry.addInterceptor(this)
+                .addPathPatterns(ApiConstants.BASE_PATH + "/**")
+                .excludePathPatterns(ApiConstants.BASE_PATH + "/export/**");   // tous les seniors : pas de X-User-Id
     }
 
     @Override
