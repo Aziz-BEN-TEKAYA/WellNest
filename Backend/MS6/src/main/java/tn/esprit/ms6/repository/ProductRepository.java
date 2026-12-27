@@ -18,6 +18,8 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     List<Product> findByNameContainingIgnoreCase(String keyword);
 
     List<Product> findByCategoryIdAndNameContainingIgnoreCase(Long categoryId, String keyword);
+    /** Produits dont le stock est inférieur ou égal au seuil (ruptures comprises), du plus bas au plus haut. */
+    List<Product> findByStockLessThanEqualOrderByStockAscNameAsc(int threshold);
 
     boolean existsByCategoryId(Long categoryId);
 
@@ -35,4 +37,6 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Product p set p.stock = p.stock + :quantity where p.id = :id")
     int releaseStock(@Param("id") Long id, @Param("quantity") int quantity);
+
+
 }

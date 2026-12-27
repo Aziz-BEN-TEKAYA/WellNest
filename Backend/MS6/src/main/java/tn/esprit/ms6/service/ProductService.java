@@ -36,7 +36,7 @@ public class ProductService {
 
     /** Seules ces commandes comptent pour la popularité (pas les annulées ni les paiements échoués). */
     private static final List<OrderStatus> COUNTED_STATUSES =
-            List.of(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+            List.of(OrderStatus.PAID, OrderStatus.PREPARING, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
 
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
