@@ -10,6 +10,12 @@
       <h2 id="water-title">L'eau bue aujourd'hui</h2>
       <strong class="count" aria-live="polite">{{ water() }} ml sur {{ goal()?.objectifEau ?? 2000 }} ml</strong>
     </div>
+    @if (d.waterSummary?.pourcentage != null) {
+      <p class="wn-small wn-muted">
+        Bilan du jour : {{ d.waterSummary!.pourcentage }} % de votre objectif
+        @if (d.waterSummary!.pourcentage! >= 100) { , bravo ! }
+      </p>
+    }
     <div class="glasses" aria-hidden="true">
       @for (i of glassSlots(); track i) {
         <svg viewBox="0 0 40 52" class="glass" [class.full]="i < glasses()">
@@ -182,6 +188,20 @@
       }
     </div>
   </form>
+
+  @if (d.recommendations.length) {
+    <section class="wn-card" aria-labelledby="advice-title">
+      <h2 id="advice-title">Mes conseils du jour</h2>
+      <ul class="wn-rows">
+        @for (a of d.recommendations; track a.id) {
+          <li>
+            <strong>{{ adviceLabels[a.categorie] ?? a.categorie }} :</strong>
+            <span>{{ a.contenu }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
   <section class="wn-card">
     <h2>Idées de repas</h2>

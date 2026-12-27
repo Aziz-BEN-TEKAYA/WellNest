@@ -56,7 +56,7 @@ export interface ActivityDashboard {
   todayPercent: number | null;
   bestDay: { steps: number; label: string } | null;
   week: BarDatum[];
-  alert: { title: string; text: string } | null;
+  alert: { id: number; title: string; text: string } | null;
   ideas: ActivityIdea[];
   ideasSubtitle: string;
   /** Precautions tirees des antecedents du dossier sante : « Arthrose » -> « Préférez les activités sans choc… ». */
@@ -251,7 +251,11 @@ export class ActivityDashboardFacade {
     if (!alert) return null;
     const observed = formatFrNumber(Math.round(alert.observedValue));
     const baseline = formatFrNumber(Math.round(alert.baselineValue));
-    switch (alert.alertType) {
+    return { id: alert.id, ...this.alertText(alert.alertType, observed, baseline) };
+  }
+
+  private alertText(type: MobilityAlert['alertType'], observed: string, baseline: string): { title: string; text: string } {
+    switch (type) {
       case 'STEP_DROP':
         return {
           title: "Un peu moins d'activité cette semaine",

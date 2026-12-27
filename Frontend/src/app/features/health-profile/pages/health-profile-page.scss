@@ -72,3 +72,17 @@ form.wn-card { display: block; }
   .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
 }
 .allergy-hint { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; p { margin: 0; } }
+
+.trends, .health-alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.trend {
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .6rem;
+  padding: .6rem .8rem; border-radius: var(--wn-radius); background: var(--wn-surface-2, var(--wn-primary-soft));
+}
+.trend-change { color: var(--wn-text-muted); }
+.trend[data-direction='up'] .trend-change, .trend[data-direction='down'] .trend-change { color: var(--wn-text); font-weight: 600; }
+.alerts-title { margin: 1.2rem 0 .6rem; font-size: 1.05rem; }
+.health-alerts li { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; }
+@media (max-width: 600px) {
+  .trend { grid-template-columns: auto 1fr; }
+  .health-alerts li { grid-template-columns: auto 1fr; }
+}

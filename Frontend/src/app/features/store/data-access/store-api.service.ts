@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import {
-  AutonomyNeed, Cart, CartItem, CategoryInput, KitResponse, Order, OrderStatus, Payment, PaymentMethod, Product,
+  AutonomyNeed, Cart, CartItem, CategoryInput, CompatibleProducts, KitResponse, Order, OrderStatus, Payment, PaymentMethod, Product,
   ProductFilters, ProductInput, StoreCategory,
 } from './store.models';
 
@@ -87,6 +87,11 @@ export class StoreApiService {
 
   adminStats(): Observable<AdminStats> {
     return this.http.get<AdminStats>(`${this.baseUrl}/admin/stats`);
+  }
+
+  /** Equipements qui supportent le poids de la personne (MS6 interroge Health Profile). */
+  compatibleProducts(userId: string): Observable<CompatibleProducts> {
+    return this.http.get<CompatibleProducts>(`${this.baseUrl}/products/compatible`, { params: { userId } });
   }
 
   // --- Administration du catalogue (role ADMIN, voir SecurityConfig de MS6) ---

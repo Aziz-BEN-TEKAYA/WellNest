@@ -7,6 +7,7 @@ import { normalizeText, recognizeAllergen } from '../../../shared/utils/allergen
 import { describeCondition, recognizeConditions } from '../../../shared/utils/conditions';
 import {
   AccessEntry,
+  HealthInsights,
   HealthProfile,
   HealthProfileDataService,
   MEASURE_LABELS,
@@ -29,6 +30,8 @@ export class HealthProfilePage {
 
   protected readonly profile = signal<HealthProfile | null>(null);
   protected readonly accessLog = signal<AccessEntry[]>([]);
+  /** Tendances sur 30 jours et alertes enregistrees par Health Profile. */
+  protected readonly insights = signal<HealthInsights | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly openForm = signal<FormName | null>(null);
@@ -221,7 +224,13 @@ export class HealthProfilePage {
   }
 
   private reload(): void {
-    this.data.load().subscribe({ next: (p) => this.profile.set(p), error: (e) => this.fail(e) });
+    this.data.load().subscribe({
+      next: (p) => {
+        this.profile.set(p);
+        this.data.insights(p.profileId).subscribe((i) => this.insights.set(i));
+      },
+      error: (e) => this.fail(e),
+    });
     this.data.accessLog().subscribe((log) => this.accessLog.set(log));
   }
 

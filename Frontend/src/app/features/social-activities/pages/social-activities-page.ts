@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { toIsoDate, addDays } from '../../../shared/utils/dates';
 import { DateBadge, Icon, Notice, PageHeader } from '../../../shared/ui';
 import {
+  SocialAnalysis,
   ActivityCategory,
   ActivityType,
   ApiParticipation,
@@ -54,12 +55,32 @@ export class SocialActivitiesPage {
   protected readonly panel = signal<Panel>(null);
   protected readonly participants = signal<ApiParticipation[] | null>(null);
   protected readonly rating = signal(0);
+  /** « Ma vie sociale » : analyse de participation de MS5 (retraite(e)s seulement). */
+  protected readonly analysis = signal<SocialAnalysis | null>(null);
+  protected readonly analysing = signal(false);
 
   /** Sorties du catalogue que je n'organise pas (les miennes ont leur propre rubrique). */
   protected readonly catalog = computed(() => (this.hub()?.upcoming ?? []).filter((a) => !a.iOrganize));
 
   constructor() {
     this.reload();
+    if (this.isRetiree) {
+      this.service.analysis().subscribe((a) => this.analysis.set(a));
+    }
+  }
+
+  protected recompute(): void {
+    this.analysing.set(true);
+    this.service.recomputeAnalysis().subscribe({
+      next: (a) => {
+        this.analysis.set(a);
+        this.analysing.set(false);
+      },
+      error: () => {
+        this.analysing.set(false);
+        this.message.set('Le calcul n’a pas pu être fait. Réessayez plus tard.');
+      },
+    });
   }
 
   protected reload(): void {

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { IconName, Tone } from '../../../shared/ui';
@@ -53,6 +53,36 @@ export interface HealthProfile {
 }
 
 export type MeasurementType = 'BLOOD_PRESSURE' | 'WEIGHT' | 'GLYCEMIA';
+
+/** Evolution d'une mesure sur la periode (GET /measurements/trends). */
+export interface Trend {
+  type: MeasurementType;
+  title: string;
+  average: string;
+  /** « en hausse de 4 % », « en baisse de 2 % » ou « stable ». */
+  change: string;
+  direction: 'up' | 'down' | 'stable';
+  period: string;
+}
+
+/** Alerte enregistree par MS3 quand une mesure sort des valeurs habituelles (GET /alerts). */
+export interface HealthAlert {
+  id: number;
+  message: string;
+  when: string;
+}
+
+export interface HealthInsights {
+  trends: Trend[];
+  alerts: HealthAlert[];
+}
+
+interface ApiTrend {
+  type: MeasurementType;
+  averageValue: number | null;
+  variation: number | null;
+  period: string;
+}
 
 /** Reponses de MS3 (/api/health). */
 interface ApiMeasurement {
@@ -154,6 +184,19 @@ export class HealthProfileDataService {
   /** Les antecedents sont un texte du profil, un antecedent par ligne (PUT du profil complet). */
   saveHistory(p: HealthProfile, history: string[]): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/profiles/${p.profileId}`, { userId: p.userId, antecedents: history.join('\n') || null });
+  }
+
+  /** Tendances sur 30 jours et alertes du dossier ; une partie indisponible n'empeche pas l'affichage du reste. */
+  insights(profileId: number, days = 30): Observable<HealthInsights> {
+    const params = { profileId };
+    return forkJoin({
+      trends: this.http
+        .get<ApiTrend[]>(`${this.baseUrl}/measurements/trends`, { params: { ...params, days } })
+        .pipe(catchError(() => of([] as ApiTrend[]))),
+      alerts: this.http
+        .get<{ id: number; message: string; detectedAt: string }[]>(`${this.baseUrl}/alerts`, { params })
+        .pipe(catchError(() => of([]))),
+    }).pipe(map(({ trends, alerts }) => toInsights(trends, alerts)));
   }
 
   /** « Qui a consulte mon dossier » : reserve au senior lui-meme (vide pour un aidant). */
@@ -284,4 +327,35 @@ function capitalize(s: string): string {
 function localIso(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
+}
+
+/** Variation sous 2 % : consideree comme stable (exportee pour les tests). */
+export function toInsights(
+  trends: ApiTrend[],
+  alerts: { id: number; message: string; detectedAt: string }[],
+): HealthInsights {
+  return {
+    trends: trends
+      .filter((t) => t.averageValue !== null && MEASURE_LABELS[t.type])
+      .map((t) => {
+        const v = t.variation ?? 0;
+        const direction = Math.abs(v) < 2 ? 'stable' : v > 0 ? 'up' : 'down';
+        const pct = Math.round(Math.abs(v)).toLocaleString('fr-FR');
+        return {
+          type: t.type,
+          title: MEASURE_LABELS[t.type].title,
+          average: `${t.averageValue!.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${MEASURE_LABELS[t.type].unit}`,
+          change: direction === 'stable' ? 'stable' : `en ${direction === 'up' ? 'hausse' : 'baisse'} de ${pct} %`,
+          direction,
+          period: t.period,
+        } satisfies Trend;
+      }),
+    alerts: [...alerts]
+      .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt))
+      .map((a) => ({
+        id: a.id,
+        message: a.message,
+        when: new Date(a.detectedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
+      })),
+  };
 }

@@ -63,6 +63,28 @@
     <button class="wn-btn" type="submit"><wn-icon name="search" /> Rechercher</button>
   </form>
 
+  <label class="available compatible">
+    <input type="checkbox" [checked]="onlyCompatible()" [disabled]="compatibleLoading()" (change)="toggleCompatible()" />
+    Seulement les équipements adaptés à mon poids
+  </label>
+  @if (onlyCompatible() && compatible(); as c) {
+    @if (c.weightChecked && c.userWeightKg !== null) {
+      <p class="wn-small weight-note" role="status">
+        <wn-icon name="shield" [size]="16" />
+        D’après votre dernier poids noté dans « Ma santé » ({{ formatWeight(c.userWeightKg) }}).
+        @if (hiddenByWeight()) {
+          {{ hiddenByWeight() }} équipement(s) masqué(s) : charge maximale trop faible.
+        }
+      </p>
+    } @else {
+      <p class="wn-small weight-note warn" role="status">
+        <wn-icon name="info" [size]="16" />
+        Votre poids n’est pas connu (ou le dossier santé est indisponible) : tous les équipements restent affichés.
+        {{ c.message ?? 'Vérifiez la charge maximale' }} avant de commander.
+      </p>
+    }
+  }
+
   <button type="button" class="wn-btn wn-btn--outline wn-btn--small more"
           [attr.aria-expanded]="showFilters()" (click)="toggleFilters()">
     {{ showFilters() ? 'Masquer les filtres' : 'Plus de filtres' }}
@@ -102,13 +124,13 @@
   <div class="wn-section-head">
     <h2>Équipements</h2>
     @if (!loading()) {
-      <p class="wn-muted wn-small">{{ products().length }} résultat(s)</p>
+      <p class="wn-muted wn-small">{{ visibleProducts().length }} résultat(s)</p>
     }
   </div>
 
   @if (loading()) {
     <p class="wn-muted">Chargement des équipements…</p>
-  } @else if (!products().length && !error()) {
+  } @else if (!visibleProducts().length && !error()) {
     <div class="wn-card empty">
       <wn-icon name="package" [size]="40" />
       <p>Aucun équipement ne correspond à votre recherche.</p>
@@ -116,7 +138,7 @@
     </div>
   } @else {
     <ul class="products wn-grid">
-      @for (product of products(); track product.id) {
+      @for (product of visibleProducts(); track product.id) {
         <li class="wn-card product">
           <div class="visual">
             @if (product.image) {
@@ -127,6 +149,9 @@
           </div>
           <h3>{{ product.name }}</h3>
           <p class="price wn-num">{{ formatPrice(product.price) }}</p>
+          @if (product.maxLoadKg) {
+            <p class="wn-small wn-muted">Supporte jusqu’à {{ product.maxLoadKg }} kg</p>
+          }
           @if (product.stock > 0) {
             <p class="stock ok"><wn-icon name="check" [size]="16" /> En stock</p>
           } @else {

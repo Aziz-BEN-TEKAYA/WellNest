@@ -36,3 +36,10 @@ input, select, textarea {
   button { font-size: 2rem; line-height: 1; border: 0; background: none; cursor: pointer; color: var(--wn-border-strong); padding: .1rem; }
   button.on { color: var(--wn-ink-star); }
 }
+
+.social-analysis { border-left: .4rem solid var(--wn-primary); }
+.social-analysis[data-tone='down'] { border-left-color: var(--wn-warning-text); }
+.social-analysis[data-tone='unknown'] { border-left-color: var(--wn-border, var(--wn-text-muted)); }
+.analysis-title { margin: .6rem 0 .2rem; }
+.analysis-counts { list-style: none; padding: 0; margin: .8rem 0; display: flex; gap: 1.4rem; flex-wrap: wrap; }
+.analysis-counts strong { font-size: 1.3rem; margin-right: .25rem; }

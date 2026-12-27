@@ -19,7 +19,7 @@ import {
   searchFoods,
   usualFoods,
 } from '../data-access/food-catalog';
-import { Meal, MealType, NutritionDataService, NutritionDay, PreferenceType } from '../data-access/nutrition.data';
+import { ADVICE_LABELS, Meal, MealType, NutritionDataService, NutritionDay, PreferenceType } from '../data-access/nutrition.data';
 
 const GLASS_ML = 250;
 /** Nombre de plats du repas montres avant « Voir plus ». */
@@ -37,6 +37,7 @@ export class NutritionPage {
   private readonly data = inject(NutritionDataService);
 
   protected readonly day = signal<NutritionDay | null>(null);
+  protected readonly adviceLabels = ADVICE_LABELS;
   protected readonly message = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly editing = signal<Meal | null>(null);

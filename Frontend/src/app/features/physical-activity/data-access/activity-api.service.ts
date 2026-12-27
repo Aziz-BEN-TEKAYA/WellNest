@@ -136,6 +136,11 @@ export class ActivityApiService {
     return this.http.get<MobilityAlert[]>(`${this.baseUrl}/alerts`, { params });
   }
 
+  /** ACKNOWLEDGED : « c'est note » ; DISMISSED : alerte ecartee. Elle disparait alors du tableau de bord. */
+  changeAlertStatus(id: number, status: Exclude<AlertStatus, 'NEW'>): Observable<MobilityAlert> {
+    return this.http.patch<MobilityAlert>(`${this.baseUrl}/alerts/${id}/status`, { status });
+  }
+
   private userParams(userId: string, from?: string, to?: string): HttpParams {
     let params = new HttpParams().set('userId', userId);
     if (from) params = params.set('from', from);

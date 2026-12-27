@@ -41,6 +41,15 @@ export interface Product {
   needs: AutonomyNeed[];
 }
 
+/** GET /products/compatible : catalogue filtre selon le poids (lu dans Health Profile par OpenFeign, S3). */
+export interface CompatibleProducts {
+  /** false : poids inconnu ou Health Profile indisponible, aucun produit n'est ecarte. */
+  weightChecked: boolean;
+  userWeightKg: number | null;
+  message: string | null;
+  products: Product[];
+}
+
 /** Corps de POST / PUT /products (ProductRequest de MS6). */
 export interface ProductInput {
   name: string;

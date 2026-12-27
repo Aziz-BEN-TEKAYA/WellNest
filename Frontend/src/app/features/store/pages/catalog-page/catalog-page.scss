@@ -97,3 +97,10 @@
   color: var(--wn-text-muted);
   p { margin: 0; color: var(--wn-text); }
 }
+
+.compatible { margin-top: .8rem; }
+.weight-note {
+  display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: .5rem 0 0;
+  padding: .5rem .8rem; border-radius: var(--wn-radius); background: var(--wn-primary-soft);
+  &.warn { background: var(--wn-warning-bg); color: var(--wn-warning-text); }
+}

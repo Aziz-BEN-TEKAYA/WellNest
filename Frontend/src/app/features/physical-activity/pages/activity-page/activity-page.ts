@@ -69,6 +69,25 @@ export class ActivityPage {
       .subscribe({ next: (data) => this.state.set({ status: 'ready', data }) });
   }
 
+  // ---------- Alerte de mobilite : la personne la prend en compte ou l'ecarte (PATCH /alerts/{id}/status)
+  protected readonly alertBusy = signal(false);
+  protected readonly alertMessage = signal<string | null>(null);
+
+  protected handleAlert(id: number, status: 'ACKNOWLEDGED' | 'DISMISSED'): void {
+    this.alertBusy.set(true);
+    this.api.changeAlertStatus(id, status).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.alertBusy.set(false);
+        this.alertMessage.set(status === 'ACKNOWLEDGED' ? 'Alerte prise en compte.' : 'Alerte retirée.');
+        this.refresh();
+      },
+      error: () => {
+        this.alertBusy.set(false);
+        this.alertMessage.set('L’alerte n’a pas pu être mise à jour. Réessayez plus tard.');
+      },
+    });
+  }
+
   // ---------- Avis sur une seance (MS2 publie l'evenement Kafka session-reviewed)
   protected readonly feedbackFor = signal<number | null>(null);
   protected readonly rating = signal(0);

@@ -37,6 +37,40 @@ export interface NutritionDay {
   suggestions: { allergiesVerifiees: boolean; allergies: string[]; repas: { nom: string; type: MealType }[] };
   /** Antecedents du dossier sante (MS3), un par ligne ; vide si le dossier est indisponible. */
   antecedents: string[];
+  /** Bilan d'eau du jour calcule par MS1 (GET /water/summary) ; null si indisponible. */
+  waterSummary: WaterSummary | null;
+  /** Conseils du jour produits par MS1 (eau, repas, restrictions) ; vide si indisponible. */
+  recommendations: NutritionAdvice[];
+}
+
+export interface WaterSummary {
+  totalEauMl: number;
+  objectifEauMl: number | null;
+  pourcentage: number | null;
+}
+
+export interface NutritionAdvice {
+  id: string;
+  categorie: string;
+  contenu: string;
+  dateCreation: string;
+}
+
+export const ADVICE_LABELS: Record<string, string> = {
+  HYDRATATION: 'Eau',
+  NUTRITION: 'Repas',
+  RESTRICTION: 'Précaution',
+  ALLERGENES: 'Allergies',
+  EFFORT: 'Après l’activité',
+};
+
+/** Garde le conseil le plus recent de chaque categorie, du plus recent au plus ancien (exportee pour les tests). */
+export function latestAdvice(list: NutritionAdvice[]): NutritionAdvice[] {
+  const byCategory = new Map<string, NutritionAdvice>();
+  for (const a of [...list].sort((x, y) => y.dateCreation.localeCompare(x.dateCreation))) {
+    if (a.contenu?.trim() && !byCategory.has(a.categorie)) byCategory.set(a.categorie, a);
+  }
+  return [...byCategory.values()];
 }
 
 /** Donnees « Repas et eau » servies par MS1 (/api/nutrition). */
@@ -60,6 +94,13 @@ export class NutritionDataService {
       antecedents: this.http.get<{ antecedents: string | null }>(`${this.apiBaseUrl}/api/health/profiles/user/${userId}`).pipe(
         map((p) => (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean)),
         catchError(() => of<string[]>([])),
+      ),
+      waterSummary: this.http
+        .get<WaterSummary>(`${this.baseUrl}/water/summary`, { params: { userId, date } })
+        .pipe(catchError(() => of(null))),
+      recommendations: this.http.get<NutritionAdvice[]>(`${this.baseUrl}/recommendations`, { params: { userId } }).pipe(
+        map(latestAdvice),
+        catchError(() => of<NutritionAdvice[]>([])),
       ),
     });
   }

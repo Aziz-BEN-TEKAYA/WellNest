@@ -39,3 +39,5 @@
 .row-actions.start { justify-content: flex-start; }
 .nowrap { white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
+
+.alert-actions { display: flex; gap: .5rem; flex-wrap: wrap; }

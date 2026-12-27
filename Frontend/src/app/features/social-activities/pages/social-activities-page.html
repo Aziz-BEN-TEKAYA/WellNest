@@ -184,6 +184,28 @@
     </section>
   }
 
+  <!-- Analyse de participation (MS5) -->
+  @if (analysis(); as an) {
+    <section class="wn-card wn-section social-analysis" [attr.data-tone]="an.tone" aria-labelledby="analysis-title">
+      <div class="wn-section-head">
+        <h2 id="analysis-title">Ma vie sociale sur 30 jours</h2>
+        <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="analysing()" (click)="recompute()">
+          {{ analysing() ? 'Calcul…' : 'Mettre à jour' }}
+        </button>
+      </div>
+      <p class="analysis-title"><strong>{{ an.title }}</strong></p>
+      <p>{{ an.text }}</p>
+      <ul class="analysis-counts">
+        <li><strong class="wn-num">{{ an.counts.interactions }}</strong> échange(s)</li>
+        <li><strong class="wn-num">{{ an.counts.visits }}</strong> visite(s)</li>
+        <li><strong class="wn-num">{{ an.counts.activities }}</strong> sortie(s)</li>
+      </ul>
+      <p class="wn-small wn-muted">
+        Calculé le {{ an.computedOn }}@if (an.partial) { · historique encore incomplet}. Ce n’est pas un avis médical.
+      </p>
+    </section>
+  }
+
   <!-- Sorties passees -->
   @if (h.past.length) {
     <section class="wn-section">

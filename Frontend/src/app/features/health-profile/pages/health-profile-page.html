@@ -61,6 +61,49 @@
     </ol>
   </section>
 
+  @if (insights(); as ins) {
+    <section class="wn-card wn-section" aria-labelledby="trends-title">
+      <div class="wn-section-head">
+        <h2 id="trends-title">Mon évolution sur 30 jours</h2>
+        <span class="wn-small wn-muted">moyenne et variation</span>
+      </div>
+      @if (ins.trends.length) {
+        <ul class="trends">
+          @for (t of ins.trends; track t.type) {
+            <li class="trend" [attr.data-direction]="t.direction">
+              <wn-icon [name]="labels[t.type].icon" [size]="20" />
+              <span class="trend-title">{{ t.title }}</span>
+              <strong class="wn-num">{{ t.average }}</strong>
+              <span class="wn-small trend-change">
+                {{ t.direction === 'up' ? '↗' : t.direction === 'down' ? '↘' : '→' }} {{ t.change }}
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="wn-muted">Pas encore assez de mesures pour voir une évolution.</p>
+      }
+
+      <h3 class="alerts-title">Alertes de mon dossier</h3>
+      @if (ins.alerts.length) {
+        <ul class="health-alerts">
+          @for (a of ins.alerts.slice(0, 5); track a.id) {
+            <li>
+              <wn-icon name="info" [size]="18" />
+              <span>{{ a.message }}</span>
+              <span class="wn-small wn-muted">{{ a.when }}</span>
+            </li>
+          }
+        </ul>
+        @if (ins.alerts.length > 5) {
+          <p class="wn-small wn-muted">… et {{ ins.alerts.length - 5 }} alerte(s) plus ancienne(s).</p>
+        }
+      } @else {
+        <p class="wn-muted">Aucune valeur inhabituelle détectée.</p>
+      }
+    </section>
+  }
+
   <section class="wn-card wn-section">
     <div class="wn-section-head">
       <h2>Mes rendez-vous</h2>

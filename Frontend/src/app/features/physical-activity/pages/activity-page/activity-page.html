@@ -123,7 +123,20 @@
     </section>
 
     @if (d.alert) {
-      <wn-notice variant="warning" [title]="d.alert.title"><p>{{ d.alert.text }}</p></wn-notice>
+      <wn-notice variant="warning" [title]="d.alert.title">
+        <p>{{ d.alert.text }}</p>
+        <div action class="wn-write alert-actions">
+          <button type="button" class="wn-btn wn-btn--small" [disabled]="alertBusy()" (click)="handleAlert(d.alert.id, 'ACKNOWLEDGED')">
+            <wn-icon name="check" /> C’est noté
+          </button>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="alertBusy()" (click)="handleAlert(d.alert.id, 'DISMISSED')">
+            Ne plus afficher
+          </button>
+        </div>
+      </wn-notice>
+    }
+    @if (alertMessage()) {
+      <p class="wn-small session-message" role="status">{{ alertMessage() }}</p>
     }
 
     <wn-goals-and-limits [goals]="d.goals" [restrictions]="d.restrictions" (changed)="refresh()" />

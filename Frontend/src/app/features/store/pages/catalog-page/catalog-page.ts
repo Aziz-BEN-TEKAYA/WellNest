@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,8 +7,9 @@ import { Icon, Notice, PageHeader } from '../../../../shared/ui';
 import { CartStore } from '../../data-access/cart.store';
 import { StoreApiService } from '../../data-access/store-api.service';
 import { NEED_LABELS, OBSTACLE_LABELS, formatPrice, storeErrorMessage } from '../../data-access/store-labels';
-import { AutonomyNeed, Obstacle, Product, StoreCategory } from '../../data-access/store.models';
+import { AutonomyNeed, CompatibleProducts, Obstacle, Product, StoreCategory } from '../../data-access/store.models';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { CurrentUserService } from '../../../../core/services/current-user.service';
 
 /** Catalogue : filtres simples (obstacle, categorie, besoin, mot-cle, en stock) et ajout direct au panier. */
 @Component({
@@ -23,6 +24,7 @@ export class CatalogPage {
   protected readonly cartStore = inject(CartStore);
   protected readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly user = inject(CurrentUserService);
 
   protected readonly categories = signal<StoreCategory[]>([]);
   protected readonly products = signal<Product[]>([]);
@@ -36,6 +38,19 @@ export class CatalogPage {
   protected readonly obstacle = signal<Obstacle | null>(null);
   protected readonly onlyAvailable = signal(true);
   protected keyword = '';
+
+  /** Filtre « adapté à mon poids » : liste fournie par MS6, qui lit le poids dans le dossier santé. */
+  protected readonly onlyCompatible = signal(false);
+  protected readonly compatible = signal<CompatibleProducts | null>(null);
+  protected readonly compatibleLoading = signal(false);
+  private readonly compatibleIds = computed(() => new Set(this.compatible()?.products.map((p) => p.id) ?? []));
+  protected readonly visibleProducts = computed(() => {
+    const compat = this.compatible();
+    if (!this.onlyCompatible() || !compat?.weightChecked) return this.products();
+    const ids = this.compatibleIds();
+    return this.products().filter((p) => ids.has(p.id));
+  });
+  protected readonly hiddenByWeight = computed(() => this.products().length - this.visibleProducts().length);
 
   protected readonly needs = Object.entries(NEED_LABELS) as [AutonomyNeed, string][];
   protected readonly needIcons: Record<string, string> = {
@@ -89,6 +104,28 @@ export class CatalogPage {
   protected toggleAvailable(): void {
     this.onlyAvailable.update((v) => !v);
     this.search();
+  }
+
+  protected toggleCompatible(): void {
+    const on = !this.onlyCompatible();
+    this.onlyCompatible.set(on);
+    if (!on || this.compatible()) return;
+    this.compatibleLoading.set(true);
+    this.api.compatibleProducts(this.user.userId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (c) => {
+        this.compatible.set(c);
+        this.compatibleLoading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.compatibleLoading.set(false);
+        this.onlyCompatible.set(false);
+        this.error.set(storeErrorMessage(err, 'Impossible de vérifier les équipements adaptés à votre poids.'));
+      },
+    });
+  }
+
+  protected formatWeight(kg: number): string {
+    return `${kg.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`;
   }
 
   protected toggleFilters(): void {

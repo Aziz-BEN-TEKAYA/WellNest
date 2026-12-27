@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, throwError } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 
 /**
@@ -151,6 +151,49 @@ export interface NewActivity {
   maxCapacity: number;
 }
 
+/** Analyse de participation sociale de MS5 (fenetre 30 jours comparee aux 90 jours precedents). */
+export interface ApiParticipationAnalysis {
+  id: number;
+  periodStart: string;
+  periodEnd: string;
+  windowDays: number;
+  interactionCount: number;
+  visitCount: number;
+  activityCount: number;
+  baselineAverage: number | null;
+  variationPercent: number | null;
+  trend: 'INCREASING' | 'DECREASING' | 'STABLE' | 'INSUFFICIENT_DATA';
+  quality: 'COMPLETE' | 'PARTIAL' | 'INSUFFICIENT';
+  computedAt: string;
+  note: string | null;
+}
+
+export interface SocialAnalysis {
+  title: string;
+  text: string;
+  tone: 'up' | 'down' | 'stable' | 'unknown';
+  counts: { interactions: number; visits: number; activities: number };
+  computedOn: string;
+  partial: boolean;
+}
+
+/** Phrase lisible par une personne retraitee ; ce n'est pas un diagnostic (exportee pour les tests). */
+export function toSocialAnalysis(a: ApiParticipationAnalysis): SocialAnalysis {
+  const pct = a.variationPercent === null ? null : Math.round(Math.abs(a.variationPercent));
+  const byTrend: Record<ApiParticipationAnalysis['trend'], Pick<SocialAnalysis, 'title' | 'text' | 'tone'>> = {
+    INCREASING: { title: 'Plus d’échanges que d’habitude', text: `Vous avez eu environ ${pct} % de contacts en plus que les mois précédents.`, tone: 'up' },
+    DECREASING: { title: 'Un peu moins d’échanges', text: `Environ ${pct} % de contacts en moins que les mois précédents. Pourquoi ne pas proposer une sortie ?`, tone: 'down' },
+    STABLE: { title: 'Une vie sociale régulière', text: 'Vos échanges restent proches de vos habitudes.', tone: 'stable' },
+    INSUFFICIENT_DATA: { title: 'Pas encore assez d’historique', text: 'Il faut quelques semaines d’échanges enregistrés pour comparer.', tone: 'unknown' },
+  };
+  return {
+    ...byTrend[a.trend],
+    counts: { interactions: a.interactionCount, visits: a.visitCount, activities: a.activityCount },
+    computedOn: new Date(a.computedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
+    partial: a.quality === 'PARTIAL',
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class SocialActivitiesDataService {
   private readonly http = inject(HttpClient);
@@ -168,6 +211,22 @@ export class SocialActivitiesDataService {
         ? this.http.get<ApiContact[]>(`${this.api}/contacts`).pipe(catchError(() => of([] as ApiContact[])))
         : of([] as ApiContact[]),
     }).pipe(map((d) => toSocialHub(d, myUserId, new Date())));
+  }
+
+  /** Derniere analyse ; si aucune n'existe encore (404), elle est calculee. null si le service refuse ou ne repond pas. */
+  analysis(): Observable<SocialAnalysis | null> {
+    const recompute = this.http.post<ApiParticipationAnalysis>(`${this.api}/participation-analyses/me/recompute`, {});
+    return this.http.get<ApiParticipationAnalysis>(`${this.api}/participation-analyses/me`).pipe(
+      catchError((e: HttpErrorResponse) => (e.status === 404 ? recompute : throwError(() => e))),
+      map(toSocialAnalysis),
+      catchError(() => of(null)),
+    );
+  }
+
+  recomputeAnalysis(): Observable<SocialAnalysis> {
+    return this.http
+      .post<ApiParticipationAnalysis>(`${this.api}/participation-analyses/me/recompute`, {})
+      .pipe(map(toSocialAnalysis));
   }
 
   participants(activityId: number): Observable<ApiParticipation[]> {
