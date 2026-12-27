@@ -1,0 +1,72 @@
+<wn-page-header
+  title="Composer mon kit"
+  subtitle="Choisissez vos besoins et votre budget : nous proposons des équipements par gamme de prix."
+>
+  <a action class="wn-btn wn-btn--outline" routerLink="/boutique"><wn-icon name="chevron-left" /> Retour à la boutique</a>
+</wn-page-header>
+
+@if (error()) {
+  <wn-notice variant="warning" title="Un problème est survenu"><p>{{ error() }}</p></wn-notice>
+}
+@if (added()) {
+  <p class="added" role="status">{{ added() }} <a routerLink="/boutique/panier">Voir mon panier</a></p>
+}
+
+<fieldset class="wn-card block">
+  <legend>1. De quoi avez-vous besoin ? ({{ maxNeeds }} au maximum)</legend>
+  <div class="chips">
+    @for (option of needOptions; track option[0]) {
+      <button
+        type="button"
+        class="chip"
+        [class.on]="isSelected(option[0])"
+        [attr.aria-pressed]="isSelected(option[0])"
+        (click)="toggle(option[0])"
+      >{{ option[1] }}</button>
+    }
+  </div>
+</fieldset>
+
+<div class="wn-card block">
+  <label for="budget">2. Votre budget (TND)</label>
+  <input id="budget" name="budget" type="number" min="1" step="10" [(ngModel)]="budget" />
+  <button type="button" class="wn-btn" [disabled]="loading()" (click)="search()">Voir les kits</button>
+</div>
+
+@if (result(); as r) {
+  @if (r.message) {
+    <wn-notice variant="warning" title="À savoir"><p>{{ r.message }}</p></wn-notice>
+  }
+  @if (r.userWeightKg) {
+    <p class="wn-muted wn-small">Kits adaptés à votre poids ({{ r.userWeightKg }} kg).</p>
+  }
+  <div class="kits">
+    @for (kit of r.kits; track kit.level) {
+      <section class="wn-card kit">
+        <h2>{{ kit.label }}</h2>
+        <ul class="items">
+          @for (item of kit.items; track item.productId) {
+            <li>
+              @if (item.image) {
+                <img [src]="item.image" [alt]="item.name" />
+              } @else {
+                <wn-icon name="package" [size]="32" />
+              }
+              <div>
+                <strong>{{ item.name }}</strong><br />
+                <span class="wn-small wn-muted">{{ coveredLabels(item) }}</span>
+              </div>
+              <span class="wn-num">{{ formatPrice(item.price) }}</span>
+            </li>
+          }
+        </ul>
+        <p class="total">
+          Total : <span class="wn-num">{{ formatPrice(kit.total) }}</span>
+          — il vous reste <span class="wn-num">{{ formatPrice(kit.remainingBudget) }}</span>
+        </p>
+        <button type="button" class="wn-btn" (click)="addKit(kit)"><wn-icon name="cart" /> Ajouter le kit au panier</button>
+      </section>
+    }
+  </div>
+  <p class="wn-muted wn-small">{{ r.disclaimer }}</p>
+}

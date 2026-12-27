@@ -10,6 +10,10 @@
         <span class="count wn-num">{{ cartStore.itemCount() }}</span>
       }
     </a>
+    <a class="wn-btn wn-btn--outline" routerLink="kit"><wn-icon name="package" /> Composer mon kit</a>
+    @if (auth.hasRole('ADMIN')) {
+      <a class="wn-btn wn-btn--outline" routerLink="tableau-de-bord"><wn-icon name="package" /> Tableau de bord</a>
+    }
   </div>
 </wn-page-header>
 

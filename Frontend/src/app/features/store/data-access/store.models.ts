@@ -118,3 +118,35 @@ export interface StoreApiError {
   path: string;
   fieldErrors: Record<string, string> | null;
 }
+
+
+export type KitLevel = 'ESSENTIAL' | 'COMFORT' | 'COMPLETE';
+
+export interface KitItem {
+  productId: number;
+  name: string;
+  price: number;
+  stock: number;
+  image: string | null;
+  coveredNeeds: AutonomyNeed[];
+}
+
+export interface Kit {
+  level: KitLevel;
+  label: string;
+  items: KitItem[];
+  total: number;
+  remainingBudget: number;
+}
+
+export interface KitResponse {
+  needs: AutonomyNeed[];
+  budget: number;
+  weightChecked: boolean;
+  userWeightKg: number | null;
+  kits: Kit[];
+  needsWithoutProduct: AutonomyNeed[];
+  minimumBudget: number | null;
+  message: string | null;
+  disclaimer: string;
+}

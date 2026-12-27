@@ -1,8 +1,10 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { Cart, CartItem, Order, Payment, PaymentMethod, Product, ProductFilters, StoreCategory } from './store.models';
+import { Cart, CartItem, Order, Payment, PaymentMethod, Product, ProductFilters, StoreCategory, KitResponse, AutonomyNeed} from './store.models';
+
+import { AdminStats } from './admin-stats.models';
 
 /**
  * Acces HTTP au microservice Equipment Store (MS6, base /api/v1/store).
@@ -63,7 +65,7 @@ export class StoreApiService {
   order(orderId: number): Observable<Order> {
     return this.http.get<Order>(`${this.baseUrl}/orders/${orderId}`);
   }
-  
+
   ordersOfBuyer(buyerUserId: string): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.baseUrl}/orders`, { params: { buyerUserId } });
   }
@@ -75,6 +77,13 @@ export class StoreApiService {
   pay(orderId: number, method: PaymentMethod): Observable<Payment> {
     return this.http.post<Payment>(`${this.baseUrl}/orders/${orderId}/payment`, { method });
   }
+  composeKit(needs: AutonomyNeed[], budget: number, userId: string): Observable<KitResponse> {
+    const params = new HttpParams().set('needs', needs.join(',')).set('budget', budget).set('userId', userId);
+    return this.http.get<KitResponse>(`${this.baseUrl}/kits`, { params });
+  }
 
+  adminStats(): Observable<AdminStats> {
+    return this.http.get<AdminStats>(`${this.baseUrl}/admin/stats`);
+  }
 
 }

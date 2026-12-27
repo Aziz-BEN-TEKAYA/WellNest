@@ -8,6 +8,7 @@ import { CartStore } from '../../data-access/cart.store';
 import { StoreApiService } from '../../data-access/store-api.service';
 import { NEED_LABELS, formatPrice, storeErrorMessage } from '../../data-access/store-labels';
 import { AutonomyNeed, Product, StoreCategory } from '../../data-access/store.models';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 /** Catalogue : filtres simples (categorie, besoin, mot-cle, en stock) et ajout direct au panier. */
 @Component({
@@ -90,4 +91,6 @@ export class CatalogPage {
       error: (err: HttpErrorResponse) => this.error.set(storeErrorMessage(err, "L'équipement n'a pas pu être ajouté.")),
     });
   }
+
+  protected readonly auth = inject(AuthService);
 }
