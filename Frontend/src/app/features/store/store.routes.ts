@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-
+import { roleGuard } from '../../core/auth/role.guard';
 /** Routes de la Boutique (MS6 Equipment Store), chargees a la demande. */
 export const STORE_ROUTES: Routes = [
   { path: '', loadComponent: () => import('./pages/catalog-page/catalog-page').then((m) => m.CatalogPage) },
@@ -18,4 +18,18 @@ export const STORE_ROUTES: Routes = [
     title: 'Mes commandes — WellNest',
     loadComponent: () => import('./pages/orders-page/orders-page').then((m) => m.OrdersPage),
   },
+
+  {
+    path: 'kit',
+    title: 'Composer mon kit — WellNest',
+    loadComponent: () => import('./pages/kit-page/kit-page').then((m) => m.KitPage),
+  },
+
+  {
+    path: 'tableau-de-bord',
+    title: 'Tableau de bord — WellNest',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () => import('./pages/dashboard-page/dashboard-page').then((m) => m.DashboardPage),
+  },
+
 ];

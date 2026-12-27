@@ -36,6 +36,11 @@ describe('ActivityDashboardFacade', () => {
       suitableActivityTypes: vi.fn(() => of([type(1, 'Aquagym', 5, 'MODERATE'), type(2, 'Marche lente', 1, 'LOW'), type(3, 'Course', 1, 'HIGH'), type(4, 'Tai-chi', 2, 'LOW')])),
       restrictions: vi.fn(() => of([{ id: 1, userId: '1', maxIntensity: 'LOW', origin: 'PROFESSIONAL', notes: "pas d'effort intense", excludedCategories: [{ id: 5, name: 'Aquatique' }] }])),
       sessions: vi.fn(() => of([])),
+      healthHistory: vi.fn(() => of([])),
+      // Par defaut MS2 ne repond pas aux recommandations : les idees locales servent de secours.
+      dailyRecommendation: vi.fn(() => throwError(() => new Error('503'))),
+      statsByCategory: vi.fn(() => of([])),
+      sedentaryPeriods: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -71,6 +76,24 @@ describe('ActivityDashboardFacade', () => {
     expect(d.ideasSubtitle).toContain("pas d'effort intense");
   });
 
+  it('tient compte des antecedents du dossier sante pour l effort et les conseils', async () => {
+    api['restrictions'] = vi.fn(() => of([]));
+    api['healthHistory'] = vi.fn(() => of(['Arthrose du genou', 'Diabète type 2']));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    expect(d.ideas.map((i) => i.name)).toEqual(['Marche lente', 'Tai-chi', 'Aquagym']);
+    expect(d.ideasSubtitle).toBe('Choisies selon vos antécédents.');
+    expect(d.healthAdvice.map((a) => a.condition)).toEqual(['Arthrose', 'Diabète']);
+  });
+
+  it('ignore un dossier sante indisponible', async () => {
+    api['healthHistory'] = vi.fn(() => throwError(() => new Error('503')));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    expect(d.failedParts).toEqual([]);
+    expect(d.healthAdvice).toEqual([]);
+  });
+
   it('traduit une alerte de baisse de pas en message bienveillant', async () => {
     const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
 
@@ -87,5 +110,48 @@ describe('ActivityDashboardFacade', () => {
     expect(d.alert).toBeNull();
     expect(d.failedParts).toEqual(['les alertes']);
     expect(d.today?.steps).toBe(3240);
+  });
+
+  it('prend les idees calculees par MS2 avec la note moyenne des avis', async () => {
+    api['dailyRecommendation'] = vi.fn(() => of({
+      userId: '1', date: '2026-11-25', maxIntensity: 'LOW', healthStatus: null,
+      reasons: ['nuit difficile signalée'],
+      activities: [{ id: 9, name: 'Marche nordique', intensity: 'LOW', categoryId: 1, categoryName: 'Marche', averageRating: 4.25, reviewCount: 4 }],
+    }));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    expect(d.ideasFromServer).toBe(true);
+    expect(d.ideas).toEqual([{ id: 9, name: 'Marche nordique', effortLabel: 'Marche, effort doux', description: null, rating: '4,3 sur 5 (4 avis)' }]);
+    expect(d.ideasSubtitle).toBe("Choisies pour aujourd'hui : nuit difficile signalée.");
+  });
+
+  it('calcule la serie de jours actifs, la semaine et le bilan par activite', async () => {
+    api['statsByCategory'] = vi.fn(() => of([
+      { categoryId: 2, categoryName: 'Gym douce', sessionCount: 2, totalMinutes: 50, totalDistanceMeters: null, averageEffort: 3 },
+      { categoryId: 1, categoryName: 'Marche', sessionCount: 6, totalMinutes: 150, totalDistanceMeters: 12400, averageEffort: 4 },
+    ]));
+    api['sessions'] = vi.fn(() => of([
+      { id: 1, userId: '1', activityTypeId: 2, activityTypeName: 'Marche lente', categoryName: 'Marche', intensity: 'LOW',
+        startTime: '2026-11-24T10:00:00', endTime: null, durationMinutes: 30, distanceMeters: 0, perceivedEffort: 3, notes: null,
+        source: 'MANUAL', feedbackRating: 4, feedbackComment: 'Agréable', feedbackRecommended: true },
+    ]));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    // Aujourd'hui 3 240 < 4 000 (journee pas finie) ; hier 5 100 ; avant-hier rien.
+    expect(d.streak).toEqual({ days: 1, threshold: 4000 });
+    expect(d.weekProgress).toEqual({ minutes: 126, minutesGoal: 150, minutesGoalIsDefault: true, sessions: 1, sessionsGoal: null });
+    expect(d.byCategory.lines.map((l) => [l.name, l.minutes, l.km])).toEqual([['Marche', 150, 12.4], ['Gym douce', 50, 0]]);
+    expect(d.byCategory.bars[0]).toEqual({ label: 'Marche', value: 150, display: '2 h 30' });
+    expect(d.recent[0].feedback).toEqual({ rating: 4, comment: 'Agréable', recommended: true });
+  });
+
+  it('ne garde que les moments assis d une heure ou plus', async () => {
+    api['sedentaryPeriods'] = vi.fn(() => of([
+      { id: 1, userId: '1', startTime: '2026-11-24T14:00:00', endTime: '2026-11-24T16:30:00', durationMinutes: 150 },
+      { id: 2, userId: '1', startTime: '2026-11-25T09:00:00', endTime: '2026-11-25T09:40:00', durationMinutes: 40 },
+    ]));
+    const d = await firstValueFrom(TestBed.inject(ActivityDashboardFacade).load(TODAY));
+
+    expect(d.sitting).toEqual([{ id: 1, day: 'Hier', hours: '14 h – 16 h 30', minutes: 150 }]);
   });
 });

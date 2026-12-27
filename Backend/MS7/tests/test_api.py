@@ -132,7 +132,7 @@ def test_codes_d_erreur(client):
 
 def test_documentation_et_sante_aux_memes_adresses_que_spring(client):
     paths = client.get("/v3/api-docs").json()["paths"]
-    assert sum(len(methods) for methods in paths.values()) == 11
+    assert sum(len(methods) for methods in paths.values()) == 14  # 11 endpoints d'analyse + 3 de l'assistant
     assert client.get("/actuator/health").json() == {"status": "UP"}
 
 

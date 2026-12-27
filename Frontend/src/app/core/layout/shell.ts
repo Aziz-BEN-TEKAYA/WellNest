@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { AccountLinkService } from '../services/account-link.service';
 import { Sidebar } from './sidebar';
 import { Icon } from '../../shared/ui';
+import { AssistantPanel } from '../../features/assistant/ui/assistant-panel';
 
 /** Mise en page commune : menu a gauche (repliable sur mobile) et contenu de la page a droite. */
 @Component({
   selector: 'wn-shell',
-  imports: [RouterOutlet, Sidebar, Icon],
+  imports: [RouterOutlet, Sidebar, Icon, AssistantPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -26,11 +28,14 @@ import { Icon } from '../../shared/ui';
         <div class="readonly-bar" role="status">
           <wn-icon name="shield" />
           <p><strong>Lecture seule.</strong> Vous consultez les données de {{ s.name }}.</p>
-          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="backToList()">Changer de senior</button>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="backToList()">Changer de retraité(e)</button>
         </div>
       }
       <div class="page" [class.wn-readonly]="auth.readOnly()"><router-outlet /></div>
     </main>
+    @if (auth.hasRole('RETIREE') && !auth.readOnly()) {
+      <wn-assistant-panel />
+    }
   `,
   styles: `
     :host { display: grid; grid-template-columns: 14.5rem 1fr; min-height: 100vh; }
@@ -60,6 +65,11 @@ export class Shell {
   protected readonly menuOpen = signal(false);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  constructor() {
+    // Proche aidant ou professionnel : relie son compte au contact cree par la personne retraitee (MS5).
+    inject(AccountLinkService).linkOnce();
+  }
 
   protected backToList(): void {
     this.auth.viewSenior(null);

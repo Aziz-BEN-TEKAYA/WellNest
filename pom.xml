@@ -17,6 +17,28 @@
     <name>WellNest</name>
     <description>Plateforme WellNest - microservices Spring Boot</description>
 
+    <!--
+      Analyse de qualite SonarCloud (job « Qualite · SonarCloud » de .github/workflows/ci.yml).
+      La couverture vient de JaCoCo, appele en ligne de commande par la CI : aucun pom de microservice n'est modifie.
+    -->
+    <properties>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>aziz-ben-tekaya</sonar.organization>
+        <sonar.projectKey>Aziz-BEN-TEKAYA_WellNest</sonar.projectKey>
+        <sonar.projectName>WellNest</sonar.projectName>
+
+        <!--
+          Regle java:S4502 (« protection CSRF desactivee ») ignoree dans les classes *SecurityConfig.
+          Justification : toutes nos API sont sans etat (SessionCreationPolicy.STATELESS) et authentifiees
+          par un jeton JWT envoye dans l'en-tete Authorization. Aucun cookie de session n'existe, donc un
+          site tiers ne peut pas faire agir le navigateur a la place de l'utilisateur : le CSRF ne s'applique pas.
+          L'exception est volontairement limitee a cette seule regle et a ces seuls fichiers.
+        -->
+        <sonar.issue.ignore.multicriteria>csrf</sonar.issue.ignore.multicriteria>
+        <sonar.issue.ignore.multicriteria.csrf.ruleKey>java:S4502</sonar.issue.ignore.multicriteria.csrf.ruleKey>
+        <sonar.issue.ignore.multicriteria.csrf.resourceKey>**/*SecurityConfig.java</sonar.issue.ignore.multicriteria.csrf.resourceKey>
+    </properties>
+
     <modules>
         <!-- Infrastructure -->
         <module>Backend/eureka-server</module>

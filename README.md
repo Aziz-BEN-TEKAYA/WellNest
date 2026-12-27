@@ -1,5 +1,7 @@
 # WellNest— Architecture Microservices
 
+[![CI](https://github.com/Aziz-BEN-TEKAYA/WellNest/actions/workflows/ci.yml/badge.svg)](https://github.com/Aziz-BEN-TEKAYA/WellNest/actions/workflows/ci.yml)
+
 Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membre) + **1 module commun : WellNest AI Engine** (Python , voir [Backend/MS7/README.md](Backend/MS7/README.md)).
 
 ## Organisation du depot
@@ -100,6 +102,42 @@ Si le microservice vise n'est pas lance (ou pas encore vu par Eureka, ~30 s), la
 
 Swagger : `http://localhost:808X/swagger-ui.html`
 
+## Tout lancer avec Docker
+
+Le `docker-compose.yml` de la racine demarre WellNest complet : Kafka (+ Kafka UI), Keycloak, MySQL
+(MS1 a MS3), PostgreSQL (MS4 a MS6), Eureka, la Gateway, les 7 microservices et le front (nginx).
+Chaque service a son `Dockerfile` (build Maven ou Python en deux etapes, utilisateur sans droits).
+
+Arreter d'abord ce qui tourne deja sur le PC avec les memes ports (IntelliJ, Keycloak et Kafka locaux, `ng serve`), puis :
+
+```bash
+docker compose up -d --build
+```
+
+| Adresse | Contenu |
+|---|---|
+| `http://localhost:4200` | Front (connexion Keycloak ; nginx relaie `/api` vers la Gateway) |
+| `http://localhost:8888/swagger-ui.html` | Swagger de tous les services |
+| `http://localhost:8761` | Eureka : les 7 microservices et la Gateway |
+| `http://localhost:8180` | Keycloak (realm `wellnest` importe au premier demarrage) |
+| `http://localhost:8089` | Kafka UI |
+
+Les microservices et les bases restent internes au reseau Docker (aucun conflit avec un MySQL ou
+PostgreSQL local). Le premier build prend une dizaine de minutes ; ensuite, les services sont prets en 3 a 5 minutes.
+`docker compose down` arrete tout en gardant les donnees (volumes) ; `docker compose up -d kafka keycloak`
+ne lance que l'infrastructure, pour travailler depuis IntelliJ.
+
+### Donnees de demonstration
+
+Une fois les services prets (Docker ou IntelliJ), ce script remplit 4 semaines de donnees pour 8 retraite(e)s aux
+profils tres differents (sportif, sedentaire, en reeducation, fragile, diabetique...) : pas, seances, sommeil, humeur,
+repas, eau et dossier de sante. Il cree dans Keycloak les comptes du realm qui manquent, puis lance la collecte de MS7.
+
+```bash
+python infra/local/seed-demo.py --list   # les profils
+python infra/local/seed-demo.py          # tous les comptes (relancable : les jours deja remplis sont sautes)
+```
+
 ## Tests
 
 Les tests utilisent une base **H2 en memoire** (`src/test/resources/application.properties`),
@@ -112,3 +150,15 @@ donc `./mvnw test` fonctionne sans MySQL.
 - Pull Request + relecture par un autre membre avant merge
 - Chacun ne modifie **que son dossier `Backend/MSx`** ; les changements sur le module commun (`Backend/MS7`, AI Engine) et sur `Frontend/` se font en concertation.
 - Le contrat d'echange avec l'AI Engine (format commun) est defini dans `Backend/MS7/README.md`.
+
+## Integration continue (GitHub Actions)
+
+Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) se lance a chaque push et a chaque pull request vers `master`. Chaque partie a son propre job, en parallele :
+
+| Job | Contenu |
+|---|---|
+| Java · eureka-server, ApiGateway, MS1 a MS6 | `./mvnw verify` : compilation, tests JUnit (H2 en memoire), paquet `.jar` |
+| Python · MS7 AI Engine | `pytest` (SQLite temporaire) |
+| Angular · Frontend | `npm ci`, tests Vitest, build de production (budgets de taille) |
+
+Les tests n'utilisent aucun service externe : Eureka, Kafka et Keycloak y sont desactives. Sur `master`, les `.jar` et le front compile sont gardes 7 jours comme artefacts du pipeline. Si un job echoue, ses rapports de tests sont telechargeables depuis l'onglet **Actions**.

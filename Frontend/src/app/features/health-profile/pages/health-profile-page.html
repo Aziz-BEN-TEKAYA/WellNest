@@ -155,7 +155,18 @@
         </div>
         @if (openForm() === 'allergy') {
           <form #allergyForm class="wn-write record-form" (submit)="$event.preventDefault(); saveAllergy(allergyForm)">
-            <label>Allergie <input name="name" autocomplete="off" placeholder="Arachide, pénicilline, lactose…" /></label>
+            <label>Allergie ou intolérance
+              <input #allergyInput name="name" autocomplete="off" placeholder="Arachide, pénicilline, lactose…" aria-describedby="allergy-hint"
+                     (input)="allergyText.set(allergyInput.value)" />
+            </label>
+            @if (allergyHint(); as h) {
+              <p id="allergy-hint" class="wn-small allergy-hint" aria-live="polite">
+                {{ h.text }}
+                @if (h.suggest) {
+                  <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="useAllergyName(allergyInput, h.suggest)">Écrire « {{ h.suggest }} »</button>
+                }
+              </p>
+            }
             @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
             <div class="actions">
               <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
@@ -186,7 +197,18 @@
         </div>
         @if (openForm() === 'history') {
           <form #historyForm class="wn-write record-form" (submit)="$event.preventDefault(); saveHistory(historyForm)">
-            <label>Antécédent <input name="text" autocomplete="off" placeholder="Opération du genou en 2019" /></label>
+            <label>Antécédent
+              <input #historyInput name="text" autocomplete="off" placeholder="Diabète, tension, opération du genou en 2019…" aria-describedby="history-hint"
+                     (input)="historyText.set(historyInput.value)" />
+            </label>
+            @if (historyHint(); as h) {
+              <div id="history-hint" class="wn-small allergy-hint" aria-live="polite">
+                @for (line of h.lines; track $index) { <p>{{ line }}</p> }
+                @if (h.suggest) {
+                  <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="useHistoryName(historyInput, h.suggest)">Écrire « {{ h.suggest }} »</button>
+                }
+              </div>
+            }
             @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
             <div class="actions">
               <button type="submit" class="wn-btn wn-btn--small" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
@@ -207,7 +229,7 @@
         </ul>
       </article>
     </div>
-    <p class="wn-small wn-muted footnote">Vos allergies sont aussi utilisées pour vérifier vos repas et les produits de la boutique.</p>
+    <p class="wn-small wn-muted footnote">Vos allergies et vos antécédents servent aussi à signaler les plats à éviter ou à limiter dans « Repas et eau », et à adapter les idées d’activités.</p>
   </section>
 
   @if (!followsSenior) {

@@ -1,59 +1,137 @@
 <wn-page-header title="Sommeil et humeur" subtitle="Comment avez-vous dormi, comment vous sentez-vous ?" />
 
-@if (pendingMessage()) {
-  <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
+@if (message()) {
+  <wn-notice variant="info" icon="info"><p role="status">{{ message() }}</p></wn-notice>
 }
 
-@if (data(); as d) {
+@if (error()) {
+  <wn-notice variant="warning" icon="info">
+    <p>{{ error() }}</p>
+    <button type="button" class="wn-btn wn-btn--outline" (click)="retry()">Réessayer</button>
+  </wn-notice>
+}
+
+@if (day(); as d) {
   <section class="wn-card" aria-labelledby="mood-title">
-    <h2 id="mood-title">Comment vous sentez-vous aujourd'hui ?</h2>
-    <div class="moods" role="group" aria-label="Votre humeur">
-      @for (m of d.moods; track m.value) {
-        <button type="button" class="mood" [attr.aria-pressed]="mood() === m.value" (click)="mood.set(m.value)">
-          <wn-icon [name]="m.icon" size="1.6rem" />
-          {{ m.label }}
-        </button>
-      }
-    </div>
-    <p class="stress-label">Votre niveau de stress :</p>
-    <div class="wn-choices" role="group" aria-label="Votre niveau de stress">
-      @for (s of d.stressLevels; track s.value) {
-        <button type="button" class="wn-choice" [attr.aria-pressed]="stress() === s.value" (click)="stress.set(s.value)">
-          {{ s.label }}
-        </button>
-      }
-    </div>
-    <p class="wn-small choice" aria-live="polite">Vous avez choisi : <strong>{{ choiceSummary() }}</strong></p>
+    <h2 id="mood-title">{{ viewer ? 'Son humeur aujourd’hui' : 'Comment vous sentez-vous aujourd’hui ?' }}</h2>
+    @if (viewer) {
+      <p>
+        Humeur : <strong>{{ moodLabel() ?? 'pas encore notée' }}</strong> ·
+        Stress : <strong>{{ stressChoice()?.label ?? 'pas encore noté' }}</strong>
+      </p>
+    } @else {
+      <div class="moods wn-write" role="group" aria-label="Votre humeur">
+        @for (m of moods; track m.value) {
+          <button type="button" class="mood" [disabled]="busy()" [attr.aria-pressed]="d.mood?.moodLevel === m.value" (click)="chooseMood(m.value)">
+            <wn-icon [name]="m.icon" size="1.6rem" />
+            {{ m.label }}
+          </button>
+        }
+      </div>
+      <p class="stress-label">Votre niveau de stress :</p>
+      <div class="wn-choices wn-write" role="group" aria-label="Votre niveau de stress">
+        @for (s of stressLevels; track s.value) {
+          <button type="button" class="wn-choice" [disabled]="busy()" [attr.aria-pressed]="stressChoice()?.value === s.value" (click)="chooseStress(s.value)">
+            {{ s.label }}
+          </button>
+        }
+      </div>
+      <p class="wn-small choice" aria-live="polite">
+        @if (moodLabel() || stressChoice()) {
+          Aujourd’hui : <strong>{{ moodLabel() ?? 'humeur non notée' }}{{ stressChoice() ? ', ' + stressChoice()!.label.toLowerCase() : '' }}</strong>
+          <span class="wn-muted"> (touchez un autre choix pour changer)</span>
+        } @else {
+          Touchez simplement votre humeur : elle est enregistrée tout de suite.
+        }
+      </p>
+    }
   </section>
 
-  <section class="wn-grid wn-grid--3 wn-section" aria-label="Ma dernière nuit">
-    <wn-stat-card icon="moon" tone="sleep" title="Cette nuit" [value]="d.lastNight.duration" [caption]="d.lastNight.caption" />
-    <wn-stat-card icon="clock" tone="sleep" title="Coucher et réveil" [value]="d.lastNight.bedtime" [compact]="true" [caption]="d.lastNight.bedtimeCaption" />
-    <wn-stat-card icon="star" tone="sleep" title="Qualité ressentie" [value]="d.lastNight.quality" [numeric]="false" [caption]="d.lastNight.qualityCaption" />
+  <section class="wn-section" aria-labelledby="night-title">
+    <div class="wn-section-head">
+      <h2 id="night-title">{{ lastNightTitle() }}</h2>
+      @if (!viewer && !showNightForm()) {
+        <button type="button" class="wn-btn wn-write" (click)="openNightForm()">
+          <wn-icon [name]="todayNight() ? 'clock' : 'plus'" /> {{ todayNight() ? 'Modifier ma nuit' : 'Noter ma nuit' }}
+        </button>
+      }
+    </div>
+
+    @if (showNightForm()) {
+      <form class="wn-card night-form wn-write" aria-label="Ma nuit" (submit)="$event.preventDefault(); saveNight()">
+        <h3>{{ todayNight() ? 'Modifier la nuit dernière' : 'Comment avez-vous dormi cette nuit ?' }}</h3>
+        <div class="times">
+          <label>Couchée / couché à
+            <input type="time" required [value]="bed()" (input)="bed.set($any($event.target).value)" />
+          </label>
+          <label>Réveillée / réveillé à
+            <input type="time" required [value]="wake()" (input)="wake.set($any($event.target).value)" />
+          </label>
+        </div>
+        <fieldset>
+          <legend>La qualité de votre sommeil</legend>
+          <div class="wn-choices">
+            @for (q of qualities; track q.value) {
+              <button type="button" class="wn-choice" [attr.aria-pressed]="quality() === q.value" (click)="quality.set(q.value)">{{ q.label }}</button>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Réveillé(e) pendant la nuit ?</legend>
+          <div class="wn-choices">
+            @for (w of wakings; track w.value) {
+              <button type="button" class="wn-choice" [attr.aria-pressed]="waking() === w.value" (click)="waking.set(w.value)">{{ w.label }}</button>
+            }
+          </div>
+        </fieldset>
+        @if (nightError()) {
+          <p class="form-error" role="alert">{{ nightError() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+          <button type="button" class="wn-btn wn-btn--outline" (click)="showNightForm.set(false)">Annuler</button>
+        </div>
+      </form>
+    }
+
+    @if (lastNightStats(); as s) {
+      <div class="wn-grid wn-grid--3">
+        <wn-stat-card icon="moon" tone="sleep" title="Durée" [value]="s.duration" [caption]="s.wakings" />
+        <wn-stat-card icon="clock" tone="sleep" title="Coucher et réveil" [value]="s.hours" [compact]="true" caption="Heures notées" />
+        <wn-stat-card icon="star" tone="sleep" title="Qualité ressentie" [value]="s.quality" [numeric]="false" caption="Notée par vous" />
+      </div>
+    } @else if (!showNightForm()) {
+      <p class="wn-card empty">Aucune nuit notée cette semaine.{{ viewer ? '' : ' Touchez « Noter ma nuit » le matin, cela prend 20 secondes.' }}</p>
+    }
   </section>
 
   <section class="wn-card wn-section">
-    <div class="wn-section-head">
-      <h2>Mes nuits sur 7 jours</h2>
-      <wn-simulated-badge />
-    </div>
-    <wn-bar-chart [data]="d.nights" tone="night" caption="Durée de sommeil des 7 dernières nuits" />
+    <h2>Mes nuits sur 7 jours</h2>
+    <wn-bar-chart [data]="chart()" tone="night" caption="Durée de sommeil des 7 dernières nuits (— : nuit non notée)" />
   </section>
 
-  <wn-notice variant="success" [title]="d.insight.title"><p>{{ d.insight.text }}</p></wn-notice>
+  <wn-notice [variant]="insight().ok ? 'success' : 'info'" [title]="insight().title"><p>{{ insight().text }}</p></wn-notice>
 
   <section class="wn-section">
     <h2>Pour vous détendre</h2>
     <div class="wn-grid wn-grid--3">
-      @for (r of d.relaxations; track r.title) {
+      @for (r of relaxations; track r.type) {
         <article class="wn-card relax">
           <h3>{{ r.title }}</h3>
-          <p class="wn-small wn-muted">{{ r.details }}</p>
-          <button type="button" class="wn-btn wn-btn--block" [class.wn-btn--outline]="!r.primary" (click)="notConnected(r.title)">
-            {{ r.action }}
-          </button>
+          <p class="wn-small wn-muted">{{ r.minutes }} minutes</p>
+          <p class="wn-small">{{ r.steps }}</p>
+          @if (doneThisWeek().get(r.type); as n) {
+            <p class="wn-small done"><wn-icon name="check" /> Fait {{ n }} fois cette semaine</p>
+          }
+          @if (!viewer) {
+            <button type="button" class="wn-btn wn-btn--block wn-btn--outline wn-write" [disabled]="busy()" (click)="relaxed(r)">
+              Je l’ai fait
+            </button>
+          }
         </article>
       }
     </div>
   </section>
+} @else if (!error()) {
+  <p class="wn-muted" role="status">Chargement…</p>
 }

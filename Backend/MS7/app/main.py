@@ -14,6 +14,8 @@ from . import config, eureka, events
 from .collector import close_interrupted_jobs, collector, last_success
 from .config import settings
 from .db import create_tables, engine
+from .assistant.api import router as assistant_router
+from .assistant.model import model as assistant_model
 from .routes import router
 
 log = logging.getLogger("ms7")
@@ -42,6 +44,7 @@ async def nightly() -> None:
 async def lifespan(_: FastAPI):
     create_tables()
     close_interrupted_jobs()
+    await asyncio.to_thread(assistant_model)  # entraine le modele de l'assistant (< 1 s)
     background = []
     if settings.eureka_enabled:
         background.append(asyncio.create_task(eureka.keep_registered()))
@@ -59,9 +62,11 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="WellNest AI Engine (MS7)", version="1.0.0", lifespan=lifespan,
-    description="Analyse des habitudes, anomalies, profils, tendances et rapport du jour. Aucun diagnostic médical.",
+    description="Analyse des habitudes, anomalies, profils, tendances, rapport du jour et assistant du retraité. "
+                "Aucun diagnostic médical.",
     openapi_url="/v3/api-docs", docs_url="/swagger-ui.html")  # memes adresses que les services Spring
 app.include_router(router)
+app.include_router(assistant_router)
 
 
 @app.exception_handler(RequestValidationError)

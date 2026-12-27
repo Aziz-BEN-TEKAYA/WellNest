@@ -69,6 +69,14 @@ export const FEATURES: FeatureEntry[] = [
     loadRoutes: () => import('../../features/caregiver/caregiver.routes').then((m) => m.CAREGIVER_ROUTES),
   },
   {
+    path: 'sorties',
+    label: 'Sorties et activités',
+    icon: 'calendar',
+    owner: 'MS5 Caregiver & Social (hub d\'activités) — Hiba Ben Youssef',
+    loadRoutes: () =>
+      import('../../features/social-activities/social-activities.routes').then((m) => m.SOCIAL_ACTIVITIES_ROUTES),
+  },
+  {
     path: 'boutique',
     label: 'Boutique',
     icon: 'cart',

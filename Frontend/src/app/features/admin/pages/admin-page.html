@@ -1,33 +1,37 @@
-<wn-page-header title="Administration" subtitle="Les seniors inscrits sur WellNest. Consultez leurs pages en lecture seule." />
+<wn-page-header title="Administration" subtitle="Les retraité(e)s inscrit(e)s sur WellNest. Consultez leurs pages en lecture seule." />
 
 <wn-notice variant="info" icon="shield">
-  <p>En consultation, vous voyez ce que voit le senior, sans rien pouvoir modifier ni commander.
-     Les comptes, les rôles et le lien entre un aidant et son senior se gèrent dans la console Keycloak.</p>
+  <p>En consultation, vous voyez ce que voit la personne retraitée, sans rien pouvoir modifier ni commander.
+     À l'inscription, chacun indique s'il est retraité(e), proche aidant(e) ou professionnel(le) de santé :
+     validez ci-dessous les demandes des aidants et des professionnels, en choisissant la personne qu'ils accompagnent.</p>
 </wn-notice>
 
 @switch (state().status) {
   @case ('loading') {
-    <p class="wn-muted" role="status">Chargement de la liste des seniors…</p>
+    <p class="wn-muted" role="status">Chargement de la liste des retraité(e)s…</p>
   }
   @case ('error') {
     <wn-notice variant="warning" icon="info">
       @if ($any(state()).forbidden) {
         <p>Votre compte n'a pas le droit de lire la liste des comptes (rôles view-realm, view-users et query-users de Keycloak).</p>
       } @else {
-        <p>La liste des seniors n'a pas pu être chargée : Keycloak ne répond pas.</p>
+        <p>La liste des retraité(e)s n'a pas pu être chargée : Keycloak ne répond pas.</p>
       }
     </wn-notice>
     <button type="button" class="wn-btn" (click)="reload()">Réessayer</button>
   }
   @case ('ready') {
+    @if (validation(); as v) {
+      <wn-notice [variant]="v.ok ? 'success' : 'warning'" [icon]="v.ok ? 'check' : 'info'" role="status"><p>{{ v.text }}</p></wn-notice>
+    }
     <section class="wn-card" aria-labelledby="seniors-title">
       <div class="head">
-        <h2 id="seniors-title"><wn-icon name="users" /> Seniors inscrits <span class="count">{{ total() }}</span></h2>
+        <h2 id="seniors-title"><wn-icon name="users" /> Retraité(e)s inscrit(e)s <span class="count">{{ total() }}</span></h2>
         @if (total() > 5) {
           <label class="search">
-            <span class="wn-visually-hidden">Rechercher un senior</span>
+            <span class="wn-visually-hidden">Rechercher un(e) retraité(e)</span>
             <wn-icon name="search" />
-            <input type="search" placeholder="Rechercher un senior" [value]="query()" (input)="query.set($any($event.target).value)" />
+            <input type="search" placeholder="Rechercher un(e) retraité(e)" [value]="query()" (input)="query.set($any($event.target).value)" />
           </label>
         }
       </div>
@@ -42,15 +46,35 @@
                 @if (s.since) { · inscrit le {{ s.since }} }
                 @if (!s.enabled) { · <strong>compte désactivé</strong> }
               </p>
+              @if (s.declared; as d) {
+                <div class="wn-small declared">
+                  <p><wn-icon name="info" /> Se déclare <strong>{{ d.label }}</strong>@if (d.detail) { ({{ d.detail }}) }.</p>
+                  <div class="validate">
+                    <label>Personne accompagnée
+                      <select [value]="followedOf(s)" (change)="chooseFollowed(s, $any($event.target).value)">
+                        <option value="">Choisir…</option>
+                        @for (c of candidates(s); track c.id) {
+                          <option [value]="c.id" [selected]="c.id === followedOf(s)">{{ c.name }}{{ c.email ? ' (' + c.email + ')' : '' }}</option>
+                        }
+                      </select>
+                    </label>
+                    <button type="button" class="wn-btn wn-btn--small" [disabled]="validating() !== null" (click)="validate(s)">
+                      <wn-icon name="check" /> {{ validating() === s.id ? 'Validation…' : 'Valider comme ' + d.label }}
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
             <button type="button" class="wn-btn wn-btn--small" (click)="consult(s)" [attr.aria-label]="'Consulter les pages de ' + s.name">
               Consulter <wn-icon name="chevron-right" />
             </button>
           </li>
         } @empty {
-          <li class="wn-muted">{{ total() ? 'Aucun senior ne correspond à la recherche.' : 'Aucun senior inscrit pour le moment.' }}</li>
+          <li class="wn-muted">{{ total() ? 'Aucun(e) retraité(e) ne correspond à la recherche.' : 'Aucun(e) retraité(e) inscrit(e) pour le moment.' }}</li>
         }
       </ul>
     </section>
+
+    <wn-audit-journal [names]="auditNames()" />
   }
 }

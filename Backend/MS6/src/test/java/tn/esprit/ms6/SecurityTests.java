@@ -65,4 +65,26 @@ class SecurityTests {
                                 .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void statistiques_sansToken_retourne401() throws Exception {
+        mockMvc.perform(get("/api/v1/store/admin/stats"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void statistiques_senior_retourne403() throws Exception {
+        mockMvc.perform(get("/api/v1/store/admin/stats")
+                        .with(jwt().jwt(j -> j.subject(SENIOR))
+                                .authorities(new SimpleGrantedAuthority("ROLE_RETIREE"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void statistiques_admin_retourne200() throws Exception {
+        mockMvc.perform(get("/api/v1/store/admin/stats")
+                        .with(jwt().jwt(j -> j.subject(ADMIN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+    }
 }

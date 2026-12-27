@@ -132,6 +132,174 @@
       "realmRoles": ["default-roles-wellnest", "RETIREE"]
     },
     {
+      "id": "54c8592c-e76b-4913-b18b-6940c0b85d5e",
+      "username": "mongi.trabelsi",
+      "email": "mongi.trabelsi@wellnest.test",
+      "firstName": "Mongi",
+      "lastName": "Trabelsi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "66ddecf5-b05a-4767-be9a-24bde164e5c0",
+      "username": "saida.gharbi",
+      "email": "saida.gharbi@wellnest.test",
+      "firstName": "Saïda",
+      "lastName": "Gharbi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "9c45d99f-bfd8-406b-bfa4-0b6391277a7d",
+      "username": "habib.jaziri",
+      "email": "habib.jaziri@wellnest.test",
+      "firstName": "Habib",
+      "lastName": "Jaziri",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "67315c3d-d3f3-4d1a-964a-eda06c5ee9c3",
+      "username": "naima.chebbi",
+      "email": "naima.chebbi@wellnest.test",
+      "firstName": "Naïma",
+      "lastName": "Chebbi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "f50c2da9-ebc2-421d-9931-0f52a5019126",
+      "username": "ridha.mansour",
+      "email": "ridha.mansour@wellnest.test",
+      "firstName": "Ridha",
+      "lastName": "Mansour",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "3b8e1f4a-7c2d-4e9b-a1f6-5d0c8e2b7a41",
+      "username": "zohra.belhaj",
+      "email": "zohra.belhaj@wellnest.test",
+      "firstName": "Zohra",
+      "lastName": "Belhaj",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "8d2f6a1c-4b7e-4f3a-9c5d-1e8b3a7f2c60",
+      "username": "tahar.ayari",
+      "email": "tahar.ayari@wellnest.test",
+      "firstName": "Tahar",
+      "lastName": "Ayari",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
       "id": "6f1c2a3e-0002-4a1b-9c1d-000000000002",
       "username": "aidant",
       "email": "aidant@wellnest.test",
@@ -165,7 +333,7 @@
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "Admin123!", "temporary": false }],
       "realmRoles": ["offline_access", "uma_authorization", "ADMIN"],
-      "clientRoles": { "realm-management": ["view-realm", "view-users", "query-users"] }
+      "clientRoles": { "realm-management": ["view-realm", "view-users", "query-users", "manage-users"] }
     },
     {
       "username": "service-account-gateway",
@@ -181,7 +349,7 @@
         "providerId": "declarative-user-profile",
         "subComponents": {},
         "config": {
-          "kc.user.profile.config": ["{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}],\"unmanagedAttributePolicy\":\"ADMIN_EDIT\"}"]
+          "kc.user.profile.config": ["{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"accountType\",\"displayName\":\"Je suis\",\"group\":\"wellnest-profile\",\"validations\":{\"options\":{\"options\":[\"RETRAITE\",\"AIDANT\",\"PROFESSIONNEL\"]}},\"annotations\":{\"inputType\":\"select-radiobuttons\",\"inputOptionLabels\":{\"RETRAITE\":\"Un(e) retraité(e)\",\"AIDANT\":\"Un(e) proche aidant(e)\",\"PROFESSIONNEL\":\"Un(e) professionnel(le) de santé\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"followedEmail\",\"displayName\":\"Proche aidant(e) : e-mail de la personne retraitée que vous accompagnez\",\"group\":\"wellnest-profile\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"},{\"name\":\"wellnest-profile\",\"displayHeader\":\"Votre profil WellNest\",\"displayDescription\":\"Les proches aidants et les professionnels de santé accèdent aux données d'une personne retraitée après validation par l'équipe WellNest.\"}],\"unmanagedAttributePolicy\":\"ADMIN_EDIT\"}"]
         }
       }
     ]

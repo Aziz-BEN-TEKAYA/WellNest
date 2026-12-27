@@ -1,76 +1,159 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { BarDatum, IconName } from '../../../shared/ui';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, forkJoin, map } from 'rxjs';
+import { APP_CONFIG } from '../../../core/config/app-config';
+import { CurrentUserService } from '../../../core/services/current-user.service';
 
-export interface MoodOption {
-  value: string;
-  label: string;
-  icon: IconName;
+export type MoodLevel = 'VERY_GOOD' | 'GOOD' | 'NEUTRAL' | 'NOT_GREAT' | 'BAD';
+export type RelaxationType = 'BREATHING' | 'MEDITATION' | 'RELAXATION' | 'STRETCHING' | 'MUSIC';
+
+export interface SleepRecord {
+  id: number;
+  sleepDate: string;
+  bedtime: string;
+  wakeupTime: string;
+  durationMinutes: number;
+  sleepQuality: number;
+  nightWakings: number | null;
+  notes: string | null;
 }
 
-export interface Relaxation {
-  title: string;
-  details: string;
-  action: string;
-  primary: boolean;
+export interface MoodEntry {
+  id: number;
+  moodLevel: MoodLevel;
+  recordedAt: string;
+}
+
+export interface StressEntry {
+  id: number;
+  stressLevel: number;
+  recordedAt: string;
+}
+
+export interface RelaxationEntry {
+  id: number;
+  activityType: RelaxationType;
+  durationMinutes: number;
+  activityDate: string;
 }
 
 export interface SleepWellness {
-  moods: MoodOption[];
-  stressLevels: { value: string; label: string }[];
-  lastNight: { duration: string; caption: string; bedtime: string; bedtimeCaption: string; quality: string; qualityCaption: string };
-  nights: BarDatum[];
-  insight: { title: string; text: string };
-  relaxations: Relaxation[];
+  /** Nuits des 7 derniers jours (les plus recentes d'abord). */
+  nights: SleepRecord[];
+  /** Humeur et stress notes aujourd'hui (la derniere saisie), sinon null. */
+  mood: MoodEntry | null;
+  stress: StressEntry | null;
+  /** Activites de detente des 7 derniers jours. */
+  relaxations: RelaxationEntry[];
+}
+
+export interface NightInput {
+  bedtime: string;
+  wakeupTime: string;
+  sleepQuality: number;
+  nightWakings: number;
+}
+
+interface Page<T> {
+  content: T[];
+}
+
+/** Donnees « Sommeil et humeur » servies par MS4 (/api/v1/sleep-wellness, utilisateur dans X-User-Id). */
+@Injectable({ providedIn: 'root' })
+export class SleepWellnessDataService {
+  private readonly http = inject(HttpClient);
+  private readonly user = inject(CurrentUserService);
+  private readonly baseUrl = `${inject(APP_CONFIG).apiBaseUrl}/api/v1/sleep-wellness`;
+
+  load(now = new Date()): Observable<SleepWellness> {
+    const today = isoDate(now);
+    const weekAgo = isoDate(addDays(now, -6));
+    const list = <T>(path: string, from: string, size: number) =>
+      this.http
+        .get<Page<T>>(`${this.baseUrl}/${path}`, { headers: this.headers(), params: { from, to: today, size } })
+        .pipe(map((p) => p.content ?? []));
+    return forkJoin({
+      nights: list<SleepRecord>('sleep-records', weekAgo, 7),
+      mood: list<MoodEntry>('mood-entries', today, 1).pipe(map((l) => l[0] ?? null)),
+      stress: list<StressEntry>('stress-entries', today, 1).pipe(map((l) => l[0] ?? null)),
+      relaxations: list<RelaxationEntry>('wellness-activities', weekAgo, 50),
+    });
+  }
+
+  /** Une seule humeur par jour : la saisie du jour est modifiee si elle existe. */
+  saveMood(moodLevel: MoodLevel, existing: MoodEntry | null): Observable<MoodEntry> {
+    return this.upsert('mood-entries', { moodLevel, recordedAt: existing?.recordedAt ?? localDateTime(new Date()) }, existing?.id);
+  }
+
+  saveStress(stressLevel: number, existing: StressEntry | null): Observable<StressEntry> {
+    return this.upsert('stress-entries', { stressLevel, recordedAt: existing?.recordedAt ?? localDateTime(new Date()) }, existing?.id);
+  }
+
+  saveNight(night: NightInput, existing?: SleepRecord): Observable<SleepRecord> {
+    return this.upsert('sleep-records', { ...night, notes: existing?.notes ?? null }, existing?.id);
+  }
+
+  addRelaxation(activityType: RelaxationType, durationMinutes: number): Observable<RelaxationEntry> {
+    return this.http.post<RelaxationEntry>(
+      `${this.baseUrl}/wellness-activities`,
+      { activityType, durationMinutes, activityDate: localDateTime(new Date()) },
+      { headers: this.headers() },
+    );
+  }
+
+  private upsert<T>(path: string, body: object, id?: number): Observable<T> {
+    const options = { headers: this.headers() };
+    return id
+      ? this.http.put<T>(`${this.baseUrl}/${path}/${id}`, body, options)
+      : this.http.post<T>(`${this.baseUrl}/${path}`, body, options);
+  }
+
+  private headers(): Record<string, string> {
+    return { 'X-User-Id': this.user.userId() };
+  }
+}
+
+// ---------- Dates locales (MS4 attend des LocalDate / LocalDateTime sans fuseau) ----------
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function isoDate(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function localDateTime(d: Date): string {
+  return `${isoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+}
+
+export function addDays(d: Date, days: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + days);
+  return r;
 }
 
 /**
- * Donnees « Sommeil et humeur ». SIMULEES pour la demonstration.
- * Responsable MS4 : remplacer par des appels HttpClient vers le microservice Sleep & Mental Wellness
- * (l'humeur et le stress choisis sur la page devront etre envoyes au serveur).
+ * Coucher et reveil saisis en heures (« 22:45 », « 06:30 ») pour la nuit qui finit le jour donne :
+ * un coucher plus tard que le reveil (ou a la meme heure) a eu lieu la veille.
  */
-@Injectable({ providedIn: 'root' })
-export class SleepWellnessDataService {
-  load(): Observable<SleepWellness> {
-    return of({
-      moods: [
-        { value: 'VERY_GOOD', label: 'Très bien', icon: 'face-laugh' },
-        { value: 'GOOD', label: 'Bien', icon: 'face-smile' },
-        { value: 'AVERAGE', label: 'Moyen', icon: 'face-neutral' },
-        { value: 'NOT_GOOD', label: 'Pas très bien', icon: 'face-sad' },
-        { value: 'BAD', label: 'Mal', icon: 'face-bad' },
-      ],
-      stressLevels: [
-        { value: 'CALM', label: 'Calme' },
-        { value: 'TENSE', label: 'Un peu tendue' },
-        { value: 'STRESSED', label: 'Stressée' },
-      ],
-      lastNight: {
-        duration: '7 h 10',
-        caption: 'Réveillée une fois',
-        bedtime: '23 h 20 à 6 h 30',
-        bedtimeCaption: "Comme d'habitude",
-        quality: 'Bonne',
-        qualityCaption: 'Notée par vous ce matin',
-      },
-      nights: [
-        { label: 'Mer.', value: 410, display: '6 h 50' },
-        { label: 'Jeu.', value: 430, display: '7 h 10' },
-        { label: 'Ven.', value: 390, display: '6 h 30' },
-        { label: 'Sam.', value: 450, display: '7 h 30' },
-        { label: 'Dim.', value: 420, display: '7 h' },
-        { label: 'Lun.', value: 415, display: '6 h 55' },
-        { label: 'Cette nuit', value: 430, display: '7 h 10' },
-      ],
-      insight: {
-        title: 'Un sommeil régulier depuis 2 semaines',
-        text: 'Vous dormez environ 7 heures par nuit et vous couchez à la même heure. Votre humeur déclarée est stable.',
-      },
-      relaxations: [
-        { title: 'Respiration calme', details: '5 minutes, guidée à voix haute', action: 'Commencer', primary: true },
-        { title: 'Musique douce', details: '20 minutes, avant de dormir', action: 'Écouter', primary: false },
-        { title: 'Étirements du soir', details: '10 minutes, assise sur le lit', action: 'Voir les étapes', primary: false },
-      ],
-    });
-  }
+export function nightTimes(bed: string, wake: string, wakeDay: Date): { bedtime: string; wakeupTime: string } {
+  const bedDay = bed >= wake ? addDays(wakeDay, -1) : wakeDay;
+  return { bedtime: `${isoDate(bedDay)}T${bed}:00`, wakeupTime: `${isoDate(wakeDay)}T${wake}:00` };
+}
+
+/** 430 -> « 7 h 10 », 420 -> « 7 h ». */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return m ? `${h} h ${pad(m)}` : `${h} h`;
+}
+
+/** « 2026-12-26T23:20:00 » -> « 23 h 20 ». */
+export function formatClock(dateTime: string): string {
+  const [h, m] = dateTime.slice(11, 16).split(':');
+  return m === '00' ? `${Number(h)} h` : `${Number(h)} h ${m}`;
+}
+
+/** « 2026-12-26T23:20:00 » -> « 23:20 » (valeur d'un champ heure). */
+export function clockValue(dateTime: string): string {
+  return dateTime.slice(11, 16);
 }

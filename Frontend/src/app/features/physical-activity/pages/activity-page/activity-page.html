@@ -8,6 +8,12 @@
   </wn-notice>
 }
 
+@if (modifie()) {
+  <wn-notice variant="success" title="Activité modifiée">
+    <p>« {{ modifie() }} » a bien été mise à jour.</p>
+  </wn-notice>
+}
+
 @if (savedDay(); as day) {
   <wn-notice variant="success" title="Pas enregistrés">
     <p>{{ day }} : votre journée a bien été enregistrée.</p>
@@ -78,6 +84,33 @@
       />
     </section>
 
+    <!-- Ma semaine : serie de jours actifs et objectifs de la semaine -->
+    <section class="wn-grid wn-grid--3" aria-label="Ma semaine">
+      <wn-stat-card
+        icon="star"
+        tone="star"
+        title="Jours actifs d'affilée"
+        [value]="d.streak.days + (d.streak.days > 1 ? ' jours' : ' jour')"
+        [caption]="(d.streak.days ? 'Au-dessus de ' : 'Objectif : ') + (d.streak.threshold | frNumber) + ' pas par jour. ' + streakCheer(d.streak.days)"
+      />
+      <wn-stat-card
+        icon="clock"
+        tone="activity"
+        title="Minutes actives sur 7 jours"
+        [value]="d.weekProgress.minutes + ' min'"
+        [caption]="'sur ' + d.weekProgress.minutesGoal + ' min' + (d.weekProgress.minutesGoalIsDefault ? ' (conseil de l\'OMS)' : ' (votre objectif)')"
+      >
+        <wn-progress-bar [value]="weekPercent(d)" label="Progression vers l'objectif de minutes de la semaine" />
+      </wn-stat-card>
+      <wn-stat-card
+        icon="walk"
+        tone="activity"
+        title="Séances sur 7 jours"
+        [value]="'' + d.weekProgress.sessions"
+        [caption]="d.weekProgress.sessionsGoal ? 'sur ' + d.weekProgress.sessionsGoal + ' prévues' : 'Ajoutez un objectif de séances ci-dessous.'"
+      />
+    </section>
+
     <!-- Pas sur 7 jours -->
     <section class="wn-card wn-section">
       <div class="wn-section-head">
@@ -93,23 +126,31 @@
       <wn-notice variant="warning" [title]="d.alert.title"><p>{{ d.alert.text }}</p></wn-notice>
     }
 
+    <wn-goals-and-limits [goals]="d.goals" [restrictions]="d.restrictions" (changed)="refresh()" />
+
     <!-- Idees d'activites -->
     <section class="wn-section">
       <h2 class="title-tight">Idées d'activités pour vous</h2>
       <p class="wn-small wn-muted">{{ d.ideasSubtitle }}</p>
+      @if (d.healthAdvice.length) {
+        <ul class="health-advice" aria-label="Précautions selon vos antécédents">
+          @for (a of d.healthAdvice; track a.condition) {
+            <li class="wn-small"><wn-icon name="info" /> <span><strong>{{ a.condition }} :</strong> {{ a.advice }}</span></li>
+          }
+        </ul>
+      }
       @if (d.ideas.length) {
         <div class="wn-grid wn-grid--3">
           @for (idea of d.ideas; track idea.id) {
             <article class="wn-card idea">
               <h3>{{ idea.name }}</h3>
               <p class="wn-small wn-muted">{{ idea.effortLabel }}</p>
-              @if (openIdea() === idea.id) {
+              @if (idea.rating) {
+                <p class="wn-small"><span class="stars" aria-hidden="true">★</span> {{ idea.rating }}</p>
+              }
+              @if (idea.description) {
                 <p class="wn-small">{{ idea.description }}</p>
               }
-              <button type="button" class="wn-btn wn-btn--outline wn-btn--block"
-                      [attr.aria-expanded]="openIdea() === idea.id" (click)="toggleIdea(idea.id)">
-                {{ openIdea() === idea.id ? 'Masquer' : 'Voir comment faire' }}
-              </button>
             </article>
           }
         </div>
@@ -118,26 +159,97 @@
       }
     </section>
 
+    <!-- Bilan du mois par type d'activite -->
+    @if (d.byCategory.lines.length) {
+      <section class="wn-card wn-section">
+        <div class="wn-section-head">
+          <h2>Mon bilan des 30 derniers jours</h2>
+          <span class="wn-small wn-muted">Temps passé par type d'activité</span>
+        </div>
+        <wn-bar-chart [data]="d.byCategory.bars" [highlightLast]="false" caption="Minutes d'activité par type sur 30 jours" />
+        <ul class="bilan">
+          @for (l of d.byCategory.lines; track l.name) {
+            <li class="wn-small"><strong>{{ l.name }}</strong> : {{ l.sessions }} séance{{ l.sessions > 1 ? 's' : '' }}, {{ formatMinutes(l.minutes) }}@if (l.km) {, {{ l.km | frNumber }} km}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Moments assis trop longs -->
+    <section class="wn-card wn-section">
+      <h2>Mes moments assis trop longs</h2>
+      @if (d.sitting.length) {
+        <p class="wn-small wn-muted">Plus d'une heure sans bouger ces 7 derniers jours. Une petite marche ou quelques mouvements sur la chaise toutes les heures font du bien.</p>
+        <ul class="bilan">
+          @for (s of d.sitting; track s.id) {
+            <li class="wn-small"><wn-icon name="clock" /> <strong>{{ s.day }}</strong>, {{ s.hours }} : {{ formatMinutes(s.minutes) }} assis(e)</li>
+          }
+        </ul>
+      } @else {
+        <p class="wn-small wn-muted">Aucun moment de plus d'une heure assis(e) ces 7 derniers jours. Bravo, continuez à vous lever régulièrement !</p>
+      }
+    </section>
+
     <!-- Historique -->
     <section class="wn-card wn-section">
       <h2>Mes dernières activités</h2>
+      @if (sessionMessage()) {
+        <p class="wn-small session-message" role="status">{{ sessionMessage() }}</p>
+      }
       @if (d.recent.length) {
+        <div class="table-scroll">
         <table class="wn-table">
-          <caption class="wn-visually-hidden">Vos trois dernières activités</caption>
+          <caption class="wn-visually-hidden">Vos cinq dernières activités</caption>
           <thead>
-            <tr><th scope="col">Activité</th><th scope="col">Jour</th><th scope="col">Durée</th><th scope="col">Effort</th></tr>
+            <tr><th scope="col">Activité</th><th scope="col">Jour</th><th scope="col">Durée</th><th scope="col">Effort</th><th scope="col">Mon avis</th><th scope="col" class="wn-write"><span class="wn-visually-hidden">Actions</span></th></tr>
           </thead>
           <tbody>
             @for (activity of d.recent; track activity.id) {
               <tr>
                 <th scope="row">{{ activity.name }}</th>
                 <td class="wn-muted">{{ activity.day }}</td>
-                <td class="wn-num">{{ formatMinutes(activity.durationMinutes) }}</td>
+                <td class="wn-num nowrap">{{ formatMinutes(activity.durationMinutes) }}</td>
                 <td>{{ activity.effortLabel }}</td>
+                <td>
+                  @if (activity.feedback; as f) {
+                    <span class="stars" [attr.aria-label]="f.rating + ' sur 5'">{{ '★'.repeat(f.rating) }}<span class="off">{{ '★'.repeat(5 - f.rating) }}</span></span>
+                  } @else {
+                    <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="feedbackFor() === activity.id"
+                            (click)="openFeedback(activity.id)" [attr.aria-label]="'Donner mon avis sur ' + activity.name">Noter</button>
+                  }
+                </td>
+                <td class="wn-write row-actions">
+                  <a class="wn-btn wn-btn--outline wn-btn--small" routerLink="ajouter" [queryParams]="{ modifier: activity.id }"
+                     [attr.aria-label]="'Modifier ' + activity.name">Modifier</a>
+                  <button type="button" class="remove" (click)="deleteSession(activity)" [attr.aria-label]="'Supprimer ' + activity.name"><wn-icon name="trash" /></button>
+                </td>
               </tr>
+              @if (feedbackFor() === activity.id) {
+                <tr>
+                  <td colspan="6">
+                    <div class="feedback">
+                      <p class="wn-small"><strong>Comment s'est passée « {{ activity.name }} » ?</strong></p>
+                      <div class="rate" role="radiogroup" aria-label="Votre note">
+                        @for (s of [1, 2, 3, 4, 5]; track s) {
+                          <button type="button" role="radio" [attr.aria-checked]="rating() === s" [attr.aria-label]="s + ' sur 5'"
+                                  [class.on]="rating() >= s" (click)="rating.set(s)">★</button>
+                        }
+                      </div>
+                      <label class="wn-small">Un mot (facultatif) <textarea #comment rows="2" maxlength="500"></textarea></label>
+                      <label class="wn-small check"><input #reco type="checkbox" /> Je recommande cette activité aux autres retraité(e)s</label>
+                      <div class="row-actions start">
+                        <button type="button" class="wn-btn wn-btn--small" [disabled]="!rating() || savingFeedback()"
+                                (click)="saveFeedback(activity, comment.value, reco.checked)">Envoyer mon avis</button>
+                        <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="feedbackFor.set(null)">Annuler</button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
+        </div>
       } @else {
         <p class="wn-muted">Aucune activité enregistrée. Ajoutez votre première activité avec le bouton en haut de la page.</p>
       }

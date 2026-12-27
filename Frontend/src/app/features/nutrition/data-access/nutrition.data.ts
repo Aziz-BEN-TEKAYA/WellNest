@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 
@@ -11,7 +11,7 @@ export interface Meal {
   nom: string;
   type: MealType;
   date: string;
-  aliments: { nom: string }[];
+  aliments: { nom: string; calories?: number | null }[];
   caloriesTotales: number;
   allergiesVerifiees?: boolean;
 }
@@ -30,9 +30,13 @@ export interface Goal {
 export interface NutritionDay {
   water: { quantiteEau: number }[];
   meals: Meal[];
+  /** Tous les repas enregistres (pour « Vos plats habituels ») ; vide si indisponible. */
+  history: Meal[];
   goals: Goal[];
   preferences: { id: string; libelle: string; important: boolean }[];
   suggestions: { allergiesVerifiees: boolean; allergies: string[]; repas: { nom: string; type: MealType }[] };
+  /** Antecedents du dossier sante (MS3), un par ligne ; vide si le dossier est indisponible. */
+  antecedents: string[];
 }
 
 /** Donnees « Repas et eau » servies par MS1 (/api/nutrition). */
@@ -40,7 +44,8 @@ export interface NutritionDay {
 export class NutritionDataService {
   private readonly http = inject(HttpClient);
   private readonly user = inject(CurrentUserService);
-  private readonly baseUrl = `${inject(APP_CONFIG).apiBaseUrl}/api/nutrition`;
+  private readonly apiBaseUrl = inject(APP_CONFIG).apiBaseUrl;
+  private readonly baseUrl = `${this.apiBaseUrl}/api/nutrition`;
 
   load(): Observable<NutritionDay> {
     const userId = this.user.userId();
@@ -48,9 +53,14 @@ export class NutritionDataService {
     return forkJoin({
       water: this.http.get<NutritionDay['water']>(`${this.baseUrl}/water`, { params: { userId, date } }),
       meals: this.http.get<Meal[]>(`${this.baseUrl}/meals`, { params: { userId, date } }),
+      history: this.http.get<Meal[]>(`${this.baseUrl}/meals`, { params: { userId } }).pipe(catchError(() => of([]))),
       goals: this.http.get<NutritionDay['goals']>(`${this.baseUrl}/goals`, { params: { userId } }),
       preferences: this.http.get<NutritionDay['preferences']>(`${this.baseUrl}/preferences`, { params: { userId } }),
       suggestions: this.http.get<NutritionDay['suggestions']>(`${this.baseUrl}/meal-suggestions`, { params: { userId } }),
+      antecedents: this.http.get<{ antecedents: string | null }>(`${this.apiBaseUrl}/api/health/profiles/user/${userId}`).pipe(
+        map((p) => (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean)),
+        catchError(() => of<string[]>([])),
+      ),
     });
   }
 
@@ -58,14 +68,14 @@ export class NutritionDataService {
     return this.http.post(`${this.baseUrl}/water`, { utilisateurId: this.user.userId(), quantiteEau: ml });
   }
 
-  saveMeal(nom: string, type: MealType, aliments: string[], calories: number, existing?: Meal): Observable<Meal> {
+  /** Chaque plat porte ses propres calories (estimation du catalogue ou saisie exacte). */
+  saveMeal(nom: string, type: MealType, aliments: { nom: string; calories: number }[], existing?: Meal): Observable<Meal> {
     const body = {
       utilisateurId: this.user.userId(),
       nom,
       type,
       date: existing?.date ?? this.today(),
-      // Les calories saisies pour le repas sont portees par le premier aliment.
-      aliments: aliments.map((a, i) => ({ nom: a, quantite: 100, calories: i === 0 ? calories : 0 })),
+      aliments: aliments.map((a) => ({ nom: a.nom, quantite: 100, calories: a.calories })),
     };
     return existing
       ? this.http.put<Meal>(`${this.baseUrl}/meals/${existing.id}`, body)

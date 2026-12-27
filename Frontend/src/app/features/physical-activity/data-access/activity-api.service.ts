@@ -1,13 +1,19 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import {
   ActivityGoal,
+  ActivityGoalRequest,
   ActivityRestriction,
+  ActivityRestrictionRequest,
   ActivitySession,
   ActivitySessionRequest,
   ActivityType,
+  CategoryActivityStats,
+  DailyRecommendation,
+  SedentaryPeriod,
+  SessionFeedbackRequest,
   AlertStatus,
   Category,
   DailySummary,
@@ -22,7 +28,15 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ActivityApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${inject(APP_CONFIG).apiBaseUrl}/api/v1/activity`;
+  private readonly apiBaseUrl = inject(APP_CONFIG).apiBaseUrl;
+  private readonly baseUrl = `${this.apiBaseUrl}/api/v1/activity`;
+
+  /** Antecedents du dossier sante (Health Profile), un par ligne, pour adapter les idees d'activites. */
+  healthHistory(userId: string): Observable<string[]> {
+    return this.http
+      .get<{ antecedents: string | null }>(`${this.apiBaseUrl}/api/health/profiles/user/${userId}`)
+      .pipe(map((p) => (p.antecedents ?? '').split('\n').map((x) => x.trim()).filter(Boolean)));
+  }
 
   categories(): Observable<Category[]> {
     return this.http.get<Category[]>(`${this.baseUrl}/categories`);
@@ -46,6 +60,37 @@ export class ActivityApiService {
     return this.http.post<ActivitySession>(`${this.baseUrl}/sessions`, request);
   }
 
+  session(id: number): Observable<ActivitySession> {
+    return this.http.get<ActivitySession>(`${this.baseUrl}/sessions/${id}`);
+  }
+
+  updateSession(id: number, request: ActivitySessionRequest): Observable<ActivitySession> {
+    return this.http.put<ActivitySession>(`${this.baseUrl}/sessions/${id}`, request);
+  }
+
+  deleteSession(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/sessions/${id}`);
+  }
+
+  /** Avis sur une seance : MS2 publie l'evenement Kafka wellnest.activity.session-reviewed. */
+  giveFeedback(id: number, request: SessionFeedbackRequest): Observable<ActivitySession> {
+    return this.http.put<ActivitySession>(`${this.baseUrl}/sessions/${id}/feedback`, request);
+  }
+
+  statsByCategory(userId: string, from?: string, to?: string): Observable<CategoryActivityStats[]> {
+    return this.http.get<CategoryActivityStats[]>(`${this.baseUrl}/sessions/stats/by-category`, {
+      params: this.userParams(userId, from, to),
+    });
+  }
+
+  dailyRecommendation(userId: string): Observable<DailyRecommendation> {
+    return this.http.get<DailyRecommendation>(`${this.baseUrl}/recommendations/daily`, { params: { userId } });
+  }
+
+  sedentaryPeriods(userId: string, from?: string, to?: string): Observable<SedentaryPeriod[]> {
+    return this.http.get<SedentaryPeriod[]>(`${this.baseUrl}/sedentary-periods`, { params: this.userParams(userId, from, to) });
+  }
+
   dailySummaries(userId: string, from?: string, to?: string): Observable<DailySummary[]> {
     return this.http.get<DailySummary[]>(`${this.baseUrl}/daily`, { params: this.userParams(userId, from, to) });
   }
@@ -60,6 +105,25 @@ export class ActivityApiService {
 
   activeGoals(userId: string): Observable<ActivityGoal[]> {
     return this.http.get<ActivityGoal[]>(`${this.baseUrl}/goals`, { params: { userId, activeOnly: true } });
+  }
+
+  /** Cree l'objectif, ou le modifie s'il existe deja. */
+  saveGoal(request: ActivityGoalRequest, id?: number): Observable<ActivityGoal> {
+    return id
+      ? this.http.put<ActivityGoal>(`${this.baseUrl}/goals/${id}`, request)
+      : this.http.post<ActivityGoal>(`${this.baseUrl}/goals`, request);
+  }
+
+  deleteGoal(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/goals/${id}`);
+  }
+
+  createRestriction(request: ActivityRestrictionRequest): Observable<ActivityRestriction> {
+    return this.http.post<ActivityRestriction>(`${this.baseUrl}/restrictions`, request);
+  }
+
+  deleteRestriction(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/restrictions/${id}`);
   }
 
   restrictions(userId: string): Observable<ActivityRestriction[]> {
