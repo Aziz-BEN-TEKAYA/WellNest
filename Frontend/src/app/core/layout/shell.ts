@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { AccountLinkService } from '../services/account-link.service';
 import { Sidebar } from './sidebar';
 import { Icon } from '../../shared/ui';
 
@@ -26,7 +27,7 @@ import { Icon } from '../../shared/ui';
         <div class="readonly-bar" role="status">
           <wn-icon name="shield" />
           <p><strong>Lecture seule.</strong> Vous consultez les données de {{ s.name }}.</p>
-          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="backToList()">Changer de senior</button>
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="backToList()">Changer de retraité(e)</button>
         </div>
       }
       <div class="page" [class.wn-readonly]="auth.readOnly()"><router-outlet /></div>
@@ -60,6 +61,11 @@ export class Shell {
   protected readonly menuOpen = signal(false);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  constructor() {
+    // Proche aidant ou professionnel : relie son compte au contact cree par la personne retraitee (MS5).
+    inject(AccountLinkService).linkOnce();
+  }
 
   protected backToList(): void {
     this.auth.viewSenior(null);

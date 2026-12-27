@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Icon, Notice, PageHeader, ProgressBar } from '../../../shared/ui';
-import { allergensIn } from '../../../shared/utils/allergens';
-import { conditionRulesIn } from '../../../shared/utils/conditions';
+import { allergensIn, recognizeAllergen } from '../../../shared/utils/allergens';
+import { conditionRulesIn, conditionsOf } from '../../../shared/utils/conditions';
 import {
   FOOD_CATALOG,
   PORTION_FACTOR,
@@ -117,13 +117,27 @@ export class NutritionPage {
       .map((f) => ({ nom: f.nom, allergens: allergensIn(f.nom, this.allergies()) }))
       .filter((w) => w.allergens.length),
   );
-  /** Premier clic sur « Ajouter » avec un plat a risque : on demande confirmation. */
-  protected readonly confirmAllergy = signal(false);
   /** Idees de repas sans les allergies reconnues (MS1 ne repere que le nom exact). */
   protected readonly safeIdeas = computed(() =>
     (this.day()?.suggestions.repas ?? []).filter((i) => !allergensIn(i.nom, this.allergies()).length),
   );
   protected readonly hiddenIdeas = computed(() => (this.day()?.suggestions.repas.length ?? 0) - this.safeIdeas().length);
+
+  /**
+   * Rappel des plats a eviter (allergies) et a limiter (antecedents), montre AVANT de choisir.
+   * Choisir un plat veut dire qu'il a ete mange : l'enregistrement n'est jamais bloque.
+   */
+  protected readonly avoidReminder = computed(() => {
+    const avoid = this.allergies().map((a) => {
+      const rule = recognizeAllergen(a);
+      if (rule && !rule.foods.length) return null;         // allergie a un medicament : rien a voir avec les repas
+      return { label: rule?.name ?? a, examples: rule ? rule.examples.join(', ') : `plats qui contiennent « ${a} »` };
+    }).filter((x): x is { label: string; examples: string } => !!x);
+    const limit = conditionsOf(this.day()?.antecedents ?? [])
+      .filter((r) => r.meals)
+      .map((r) => ({ label: r.name, examples: r.meals!.examples.join(', ') }));
+    return avoid.length || limit.length ? { avoid, limit } : null;
+  });
 
   // ---------- Antecedents du dossier sante (MS3) : plats a limiter, sans bloquer l'enregistrement ----------
   /** « sucré », « salé »… pour un plat concerne par un antecedent (diabete, tension…). */
@@ -153,7 +167,6 @@ export class NutritionPage {
   protected add(food: { nom: string }): void {
     if (this.pickedKeys().has(normalize(food.nom))) return;
     this.picked.update((list) => [...list, pick(food.nom, this.moment())]);
-    this.confirmAllergy.set(false);
     this.clearSearch();
     this.formError.set(null);
   }
@@ -174,7 +187,6 @@ export class NutritionPage {
 
   protected unpick(food: PickedFood): void {
     this.picked.update((list) => list.filter((f) => f !== food));
-    this.confirmAllergy.set(false);
   }
 
   protected saveMeal(): void {
@@ -186,10 +198,6 @@ export class NutritionPage {
     const exact = Number(this.exactCalories().replace(',', '.'));
     if (this.showDetails() && this.exactCalories().trim() && !(exact > 0)) {
       this.formError.set('Les calories exactes doivent être un nombre supérieur à zéro, ou laissez le champ vide.');
-      return;
-    }
-    if (this.pickedWarnings().length && !this.confirmAllergy()) {
-      this.confirmAllergy.set(true);
       return;
     }
     this.formError.set(null);
@@ -240,7 +248,6 @@ export class NutritionPage {
     this.exactCalories.set('');
     this.showDetails.set(false);
     this.showAllFoods.set(false);
-    this.confirmAllergy.set(false);
     this.formError.set(null);
     this.moment.set(momentAt(new Date()));
   }

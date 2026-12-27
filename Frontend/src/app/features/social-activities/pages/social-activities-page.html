@@ -1,0 +1,227 @@
+<wn-page-header title="Sorties et activités" subtitle="Des sorties près de chez vous, avec d'autres retraité(e)s ou avec vos proches." />
+
+@if (message()) {
+  <wn-notice variant="info" icon="info" role="status"><p>{{ message() }}</p></wn-notice>
+}
+
+@if (loadError(); as err) {
+  <wn-notice variant="warning" icon="info"><p>{{ err }}</p></wn-notice>
+  <button type="button" class="wn-btn" (click)="reload()">Réessayer</button>
+} @else if (!hub()) {
+  <p class="wn-muted" role="status">Chargement des sorties…</p>
+} @else {
+  @let h = hub()!;
+
+  <!-- Invitations recues -->
+  @for (inv of h.invitations; track inv.id) {
+    <section class="wn-card wn-section invitation" aria-label="Invitation reçue">
+      <h2><wn-icon name="mail" /> Une invitation pour vous</h2>
+      <h3>{{ inv.title }}</h3>
+      <p class="wn-small wn-muted">{{ inv.details }}</p>
+      @if (inv.message) { <p class="quote">« {{ inv.message }} »</p> }
+      <div class="actions">
+        <button type="button" class="wn-btn" [disabled]="busy()" (click)="answerInvitation(inv.id, true)"><wn-icon name="check" /> Je participe</button>
+        <button type="button" class="wn-btn wn-btn--outline" [disabled]="busy()" (click)="answerInvitation(inv.id, false)">Non merci</button>
+      </div>
+    </section>
+  }
+
+  <!-- Proposer une sortie -->
+  <section class="wn-section">
+    <div class="section-head">
+      <h2>Proposer une sortie</h2>
+      <button type="button" class="wn-btn" [attr.aria-expanded]="creating()" (click)="toggleCreate()">
+        <wn-icon [name]="creating() ? 'minus' : 'plus'" /> {{ creating() ? 'Fermer' : 'Proposer une sortie' }}
+      </button>
+    </div>
+    @if (creating()) {
+      <form #createForm class="wn-card create" (submit)="$event.preventDefault(); create(createForm)">
+        <label class="wide">Titre <input name="title" maxlength="200" placeholder="Promenade au parc du Belvédère" required /></label>
+        <label>Thème
+          <select name="category">
+            @for (c of categories; track c[0]) { <option [value]="c[0]" [selected]="c[0] === 'OUTDOOR_NATURE'">{{ c[1] }}</option> }
+          </select>
+        </label>
+        <label>Format
+          <select name="type">
+            @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+          </select>
+        </label>
+        <label>Jour <input name="date" type="date" [min]="minDate" required /></label>
+        <label>De <input name="start" type="time" value="15:00" required /></label>
+        <label>À <input name="end" type="time" value="17:00" required /></label>
+        <label>Places <input name="maxCapacity" type="number" min="1" max="200" value="10" /></label>
+        <label>Lieu <input name="location" maxlength="200" placeholder="Entrée principale" /></label>
+        <label>Ville <input name="city" maxlength="100" placeholder="Tunis" /></label>
+        @if (!isSpecialist) {
+          <fieldset class="wide">
+            <legend>Qui peut venir ?</legend>
+            <label class="radio"><input type="radio" name="visibility" value="CATALOG" checked /> Ouverte à tous les retraité(e)s de WellNest</label>
+            <label class="radio"><input type="radio" name="visibility" value="INVITATION_ONLY" /> Seulement les personnes que j'invite</label>
+          </fieldset>
+        }
+        <label class="wide">Description (facultatif) <textarea name="description" rows="2" maxlength="2000"></textarea></label>
+        @if (formError()) { <p class="form-error wide" role="alert">{{ formError() }}</p> }
+        <div class="actions wide">
+          <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Proposer cette sortie</button>
+          <button type="button" class="wn-btn wn-btn--outline" (click)="toggleCreate()">Annuler</button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <!-- Catalogue -->
+  <section class="wn-section">
+    <h2>Les prochaines sorties</h2>
+    <ul class="list">
+      @for (a of catalog(); track a.id) {
+        <li class="wn-card activity">
+          <wn-date-badge [day]="a.day" [month]="a.month" />
+          <div class="grow">
+            <h3>{{ a.title }}</h3>
+            <p class="wn-small wn-muted">{{ a.label }}</p>
+            <p class="wn-small"><wn-icon name="clock" /> {{ a.when }}@if (a.place) { · {{ a.place }} }</p>
+            <p class="wn-small wn-muted">Proposée par {{ a.organizerName }} · {{ a.placesLeft ? a.placesLeft + ' place(s) libre(s) sur ' + a.capacity : 'complet' }}</p>
+            @if (a.description) { <p class="wn-small">{{ a.description }}</p> }
+          </div>
+          <div class="side">
+            @switch (a.mine?.status) {
+              @case ('ACCEPTED') {
+                <span class="chip chip--ok"><wn-icon name="check" /> Inscrit(e)</span>
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="withdraw(a)">Me désister</button>
+              }
+              @case ('PENDING') {
+                <span class="chip">Demande envoyée</span>
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="withdraw(a)">Annuler</button>
+              }
+              @case ('REJECTED') { <span class="chip">Demande refusée</span> }
+              @default {
+                @if (isRetiree && a.placesLeft) {
+                  <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" (click)="join(a)">Je participe</button>
+                }
+              }
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="wn-muted">{{ h.organized.length ? 'Aucune autre sortie proposée pour le moment.' : 'Aucune sortie prévue pour le moment. Proposez la première !' }}</li>
+      }
+    </ul>
+  </section>
+
+  <!-- Mes sorties organisees -->
+  @if (h.organized.length) {
+    <section class="wn-section">
+      <h2>Les sorties que j'organise</h2>
+      <ul class="list">
+        @for (a of h.organized; track a.id) {
+          <li class="wn-card activity">
+            <wn-date-badge [day]="a.day" [month]="a.month" [highlight]="true" />
+            <div class="grow">
+              <h3>{{ a.title }} @if (a.inviteOnly) { <span class="chip">Sur invitation</span> }</h3>
+              <p class="wn-small"><wn-icon name="clock" /> {{ a.when }}@if (a.place) { · {{ a.place }} }</p>
+              <p class="wn-small wn-muted">{{ a.accepted }} participant(s) sur {{ a.capacity }}@if (a.pendingRequests) { · <strong>{{ a.pendingRequests }} demande(s) à traiter</strong> }</p>
+
+              @if (isOpen(a, 'participants')) {
+                <div class="panel">
+                  @if (participants(); as list) {
+                    <ul class="people">
+                      @for (p of list; track p.id) {
+                        <li>
+                          <span>{{ p.participantName }} <small class="wn-muted">· {{ p.status === 'ACCEPTED' ? 'participe' : p.origin === 'INVITATION' ? 'invitation envoyée' : 'demande' }}</small></span>
+                          @if (p.status === 'PENDING' && p.origin === 'REQUEST') {
+                            <span class="actions">
+                              <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" (click)="answerRequest(a, p, true)">Accepter</button>
+                              <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="answerRequest(a, p, false)">Refuser</button>
+                            </span>
+                          }
+                        </li>
+                      } @empty {
+                        <li class="wn-muted">Personne pour l'instant.</li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="wn-small wn-muted">Chargement…</p>
+                  }
+                </div>
+              }
+
+              @if (isOpen(a, 'invite')) {
+                <div class="panel">
+                  @if (followedUserId && !isRetiree) {
+                    <p class="wn-small">Invitez la personne retraitée que vous accompagnez à cette sortie.</p>
+                    <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" (click)="invite(a)"><wn-icon name="mail" /> Envoyer l'invitation</button>
+                  } @else if (h.contacts.length) {
+                    <label>Proche à inviter
+                      <select #who>
+                        <option value="">Choisir…</option>
+                        @for (c of h.contacts; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+                      </select>
+                    </label>
+                    <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" (click)="invite(a, who)"><wn-icon name="mail" /> Inviter</button>
+                  } @else {
+                    <p class="wn-small">Ajoutez d'abord vos proches dans <a routerLink="/mes-proches">Mes proches</a>.</p>
+                  }
+                </div>
+              }
+            </div>
+            <div class="side">
+              <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'participants')" (click)="togglePanel(a, 'participants')">
+                <wn-icon name="users" /> Participants
+              </button>
+              @if (isRetiree || followedUserId) {
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'invite')" (click)="togglePanel(a, 'invite')">
+                  <wn-icon name="mail" /> Inviter
+                </button>
+              }
+              @if (!a.started) {
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [disabled]="busy()" (click)="cancelActivity(a)">Annuler la sortie</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <!-- Sorties passees -->
+  @if (h.past.length) {
+    <section class="wn-section">
+      <h2>Mes sorties passées</h2>
+      <ul class="list">
+        @for (a of h.past; track a.id) {
+          <li class="wn-card activity">
+            <wn-date-badge [day]="a.day" [month]="a.month" />
+            <div class="grow">
+              <h3>{{ a.title }}</h3>
+              <p class="wn-small wn-muted">{{ a.when }}@if (a.place) { · {{ a.place }} }</p>
+              @if (a.myRating) {
+                <p class="wn-small" [attr.aria-label]="'Votre note : ' + a.myRating + ' sur 5'">Votre avis : <span class="rating">{{ '★'.repeat(a.myRating) }}{{ '☆'.repeat(5 - a.myRating) }}</span></p>
+              } @else if (!a.iOrganize && isOpen(a, 'review')) {
+                <div class="panel">
+                  <div class="stars" role="radiogroup" aria-label="Votre note">
+                    @for (s of stars; track s) {
+                      <button type="button" role="radio" [attr.aria-checked]="rating() === s" [attr.aria-label]="s + ' étoile(s)'"
+                              [class.on]="rating() >= s" (click)="rating.set(s)">★</button>
+                    }
+                  </div>
+                  <label>Un mot (facultatif) <textarea #comment rows="2" maxlength="1000"></textarea></label>
+                  <button type="button" class="wn-btn wn-btn--small" [disabled]="busy()" (click)="sendReview(a, comment.value)"><wn-icon name="check" /> Envoyer mon avis</button>
+                </div>
+              }
+            </div>
+            <div class="side">
+              @if (a.iOrganize) {
+                <span class="chip">Organisée par vous</span>
+              } @else if (!a.myRating) {
+                <button type="button" class="wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="isOpen(a, 'review')" (click)="togglePanel(a, 'review')">
+                  <wn-icon name="star" /> Donner mon avis
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

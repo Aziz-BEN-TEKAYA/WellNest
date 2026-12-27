@@ -278,3 +278,10 @@ body#keycloak-bg {
 .pf-v5-c-login__main-footer:empty {
   display: none;
 }
+
+/* Choix « Je suis… » de l'inscription : boutons radio et libelles assez grands pour des personnes agees. */
+input[type="radio"] { width: 1.4rem; height: 1.4rem; margin: 0 .6rem 0 0; vertical-align: middle; accent-color: var(--wn-primary); cursor: pointer; }
+input[type="radio"] + label { font-size: 1.1rem; font-weight: 400; cursor: pointer; vertical-align: middle; }
+div:has(> input[type="radio"]) { display: flex; align-items: center; padding: .45rem 0; }
+#header-wellnest-profile { display: block; margin-top: 1.25rem; font-size: 1.2rem; font-weight: 700; }
+#header-wellnest-profile + div, #description-wellnest-profile { font-weight: 400; }

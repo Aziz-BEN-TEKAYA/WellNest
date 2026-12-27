@@ -36,7 +36,7 @@ import { Icon } from '../../shared/ui';
         @if (auth.isLoggedIn()) {
           <p class="who"><wn-icon name="users" /> <span><strong>{{ auth.fullName() }}</strong><small>{{ roleLabel() }}</small></span></p>
           @if (auth.followedUserId()) {
-            <p class="follows" role="status">Vous consultez les données du senior que vous accompagnez.</p>
+            <p class="follows" role="status">Vous consultez les données de la personne retraitée que vous accompagnez.</p>
           }
           @if (auth.viewedSenior(); as s) {
             <p class="follows" role="status">Lecture seule : {{ s.name }}.</p>
@@ -94,7 +94,7 @@ export class Sidebar {
   });
   protected readonly preferences = inject(PreferencesService);
   private static readonly ROLE_LABELS: Record<string, string> = {
-    RETIREE: 'Senior', CAREGIVER: 'Aidant', SPECIALIST: 'Professionnel', ADMIN: 'Administrateur',
+    RETIREE: 'Retraité(e)', CAREGIVER: 'Aidant', SPECIALIST: 'Professionnel', ADMIN: 'Administrateur',
   };
   protected readonly roleLabel = computed(() =>
     this.auth.roles().map((role) => Sidebar.ROLE_LABELS[role]).join(', '));

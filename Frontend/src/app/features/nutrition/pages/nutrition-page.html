@@ -46,6 +46,20 @@
     </div>
   </section>
 
+  @if (avoidReminder(); as r) {
+    <wn-notice variant="warning" icon="info" aria-label="Rappel : plats à éviter selon votre dossier santé">
+      <p><strong>Rappel selon votre dossier santé</strong></p>
+      @if (r.avoid.length) {
+        <p>À éviter (allergies) :</p>
+        <ul>@for (a of r.avoid; track a.label) { <li><strong>{{ a.label }}</strong> : {{ a.examples }}</li> }</ul>
+      }
+      @if (r.limit.length) {
+        <p>À limiter (antécédents) :</p>
+        <ul>@for (l of r.limit; track l.label) { <li><strong>{{ l.label }}</strong> : {{ l.examples }}</li> }</ul>
+      }
+    </wn-notice>
+  }
+
   <form #mealForm class="wn-write wn-card meal-builder" aria-labelledby="meal-form-title"
         (submit)="$event.preventDefault(); saveMeal()">
     <h2 id="meal-form-title">{{ editing() ? 'Modifier le repas' : 'Ajouter un repas' }}</h2>
@@ -139,12 +153,12 @@
     }
 
     @if (pickedWarnings().length) {
-      <p class="form-error" role="alert">
-          <strong>Attention, selon votre dossier santé :</strong>
+      <p class="form-error" role="status">
+          <strong>Selon votre dossier santé, ce repas contient une allergie :</strong>
           @for (w of pickedWarnings(); track w.nom; let last = $last) {
             {{ w.nom }} ({{ w.allergens.join(', ') }}){{ last ? '.' : ', ' }}
           }
-          @if (confirmAllergy()) { Touchez encore le bouton pour enregistrer quand même. }
+          Il sera enregistré tel quel. En cas de gêne ou de réaction, parlez-en à votre médecin.
       </p>
     }
     @if (pickedLimits().length) {
@@ -161,7 +175,7 @@
     }
     <div class="actions">
       <button type="submit" class="wn-btn" [disabled]="busy()">
-        <wn-icon [name]="editing() ? 'check' : 'plus'" /> {{ confirmAllergy() ? 'Enregistrer quand même' : editing() ? 'Enregistrer' : 'Ajouter ce repas' }}
+        <wn-icon [name]="editing() ? 'check' : 'plus'" /> {{ editing() ? 'Enregistrer' : 'Ajouter ce repas' }}
       </button>
       @if (editing() || picked().length) {
         <button type="button" class="wn-btn wn-btn--outline" (click)="resetMeal()">Annuler</button>

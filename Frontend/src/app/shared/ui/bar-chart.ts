@@ -24,9 +24,9 @@ export interface BarDatum {
         <div class="col">
           <div class="bar-zone">
             <span class="value wn-num" [style.bottom.%]="bar.percent">{{ bar.display }}</span>
-            <div class="bar" [class.current]="last" [style.height.%]="bar.percent"></div>
+            <div class="bar" [class.current]="last && highlightLast()" [style.height.%]="bar.percent"></div>
           </div>
-          <span class="label" [class.current]="last">{{ bar.label }}</span>
+          <span class="label" [class.current]="last && highlightLast()">{{ bar.label }}</span>
         </div>
       }
     </div>
@@ -56,6 +56,8 @@ export class BarChart {
   readonly goal = input<number | null>(null);
   readonly caption = input('Graphique');
   readonly tone = input<'day' | 'night'>('day');
+  /** Met en valeur la derniere barre (« aujourd'hui ») ; false pour un graphique sans notion de temps. */
+  readonly highlightLast = input(true);
 
   private readonly max = computed(() => Math.max(1, this.goal() ?? 0, ...this.data().map((d) => d.value)) * 1.1);
 

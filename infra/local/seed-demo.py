@@ -114,6 +114,16 @@ def seed_activity(api: Api, days: list[date], rnd: random.Random):
             api.post(f"{base}/goals", {"userId": api.user_id, "goalType": goal_type, "targetValue": target,
                                         "startDate": days[0].isoformat(), "endDate": None, "active": True})
 
+    # Moments assis d'une heure ou plus : apres-midi des derniers jours (rubrique « Mes moments assis trop longs »).
+    if not api.get(f"{base}/sedentary-periods", {"userId": api.user_id, "from": days[0], "to": days[-1]}):
+        for d in days[-7:]:
+            if d.weekday() >= 5 or d in days[-3:]:
+                minutes = rnd.choice([75, 90, 120, 150])
+                start = datetime.combine(d, time(14, 0))
+                api.post(f"{base}/sedentary-periods", {"userId": api.user_id, "startTime": start.isoformat(),
+                                                        "endTime": (start + timedelta(minutes=minutes)).isoformat(),
+                                                        "durationMinutes": minutes})
+
     sessions = api.get(f"{base}/sessions", {"userId": api.user_id, "from": days[0], "to": days[-1]})
     if sessions:
         return

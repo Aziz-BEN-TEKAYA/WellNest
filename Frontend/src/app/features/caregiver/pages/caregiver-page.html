@@ -8,7 +8,7 @@
 
 @if (!isSenior) {
   <wn-notice variant="info" icon="info">
-    <p>Cette page appartient au senior : c'est lui qui choisit ses proches et ce qu'ils peuvent voir.
+    <p>Cette page appartient à la personne retraitée : c'est elle qui choisit ses proches et ce qu'ils peuvent voir.
        Vous retrouvez ses données partagées dans les autres rubriques.</p>
   </wn-notice>
 } @else {
@@ -91,6 +91,11 @@
         </div>
       </section>
     }
+
+    <p class="wn-small">
+      <wn-icon name="calendar" /> Envie de sortir avec vos proches ou d'autres retraité(e)s ?
+      <a routerLink="/sorties">Voir les sorties et activités</a>
+    </p>
 
     <section class="wn-card wn-section">
       <div class="section-head">

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { BarChart, Icon, Notice, PageHeader, ProgressRing, StatCard } from '../../../../shared/ui';
+import { BarChart, Icon, Notice, PageHeader, ProgressBar, ProgressRing, StatCard } from '../../../../shared/ui';
 import { FrNumberPipe } from '../../../../shared/pipes/fr-number.pipe';
 import { formatMinutes, parseIsoDate, relativeDay } from '../../../../shared/utils/dates';
 import { ActivityApiService } from '../../data-access/activity-api.service';
@@ -16,7 +16,7 @@ type State =
 /** Maquette 04 et 05 : « Mon activite ». Donnees reelles du microservice Physical Activity. */
 @Component({
   selector: 'wn-activity-page',
-  imports: [RouterLink, PageHeader, StatCard, Notice, BarChart, ProgressRing, Icon, FrNumberPipe, GoalsAndLimits],
+  imports: [RouterLink, PageHeader, StatCard, Notice, BarChart, ProgressBar, ProgressRing, Icon, FrNumberPipe, GoalsAndLimits],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-page.html',
   styleUrl: './activity-page.scss',
@@ -43,7 +43,6 @@ export class ActivityPage {
     const state = this.state();
     return state.status === 'ready' ? state.data : null;
   });
-  protected readonly openIdea = signal<number | null>(null);
   protected readonly formatMinutes = formatMinutes;
 
   constructor() {
@@ -57,7 +56,7 @@ export class ActivityPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) =>
-          this.state.set(data.failedParts.length === 6 ? { status: 'error' } : { status: 'ready', data }),
+          this.state.set(data.allFailed ? { status: 'error' } : { status: 'ready', data }),
         error: () => this.state.set({ status: 'error' }),
       });
   }
@@ -68,6 +67,43 @@ export class ActivityPage {
       .load()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (data) => this.state.set({ status: 'ready', data }) });
+  }
+
+  // ---------- Avis sur une seance (MS2 publie l'evenement Kafka session-reviewed)
+  protected readonly feedbackFor = signal<number | null>(null);
+  protected readonly rating = signal(0);
+  protected readonly savingFeedback = signal(false);
+
+  protected openFeedback(id: number): void {
+    this.feedbackFor.set(this.feedbackFor() === id ? null : id);
+    this.rating.set(0);
+  }
+
+  protected saveFeedback(activity: RecentActivity, comment: string, recommended: boolean): void {
+    this.savingFeedback.set(true);
+    this.api.giveFeedback(activity.id, { rating: this.rating(), comment: comment.trim() || null, recommended }).subscribe({
+      next: () => {
+        this.savingFeedback.set(false);
+        this.feedbackFor.set(null);
+        this.sessionMessage.set(`Merci ! Votre avis sur « ${activity.name} » aide à mieux choisir les activités proposées.`);
+        this.refresh();
+      },
+      error: (e) => {
+        this.savingFeedback.set(false);
+        this.sessionMessage.set(e.error?.message ?? 'Votre avis n’a pas pu être enregistré pour le moment.');
+      },
+    });
+  }
+
+  protected weekPercent(d: ActivityDashboard): number {
+    return Math.min(100, (d.weekProgress.minutes / d.weekProgress.minutesGoal) * 100);
+  }
+
+  protected streakCheer(days: number): string {
+    if (days >= 7) return 'Une semaine entière, bravo !';
+    if (days >= 3) return 'Belle série, continuez !';
+    if (days >= 1) return 'C’est un bon début.';
+    return 'Une petite marche aujourd’hui lance la série.';
   }
 
   protected deleteSession(activity: RecentActivity): void {
@@ -81,7 +117,4 @@ export class ActivityPage {
     });
   }
 
-  protected toggleIdea(id: number): void {
-    this.openIdea.update((current) => (current === id ? null : id));
-  }
 }

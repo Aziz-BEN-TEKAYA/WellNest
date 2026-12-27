@@ -43,6 +43,55 @@ export interface ActivitySession {
   perceivedEffort: number;
   notes: string | null;
   source: DataSource;
+  /** Avis du senior sur la seance (1 a 5), null tant qu'il n'en a pas donne. */
+  feedbackRating?: number | null;
+  feedbackComment?: string | null;
+  feedbackRecommended?: boolean | null;
+}
+
+export interface SessionFeedbackRequest {
+  rating: number;
+  comment?: string | null;
+  recommended?: boolean | null;
+}
+
+/** Bilan des seances d'une categorie sur une periode (requete d'agregation de MS2). */
+export interface CategoryActivityStats {
+  categoryId: number;
+  categoryName: string;
+  sessionCount: number;
+  totalMinutes: number;
+  totalDistanceMeters: number | null;
+  averageEffort: number | null;
+}
+
+export interface RecommendedActivity {
+  id: number;
+  name: string;
+  intensity: IntensityLevel;
+  categoryId: number;
+  categoryName: string;
+  /** Moyenne des avis laisses sur les seances de ce type ; null s'il n'y en a pas. */
+  averageRating: number | null;
+  reviewCount: number;
+}
+
+/** Activites du jour calculees par MS2 : consignes, alertes, nuits difficiles (Kafka) et sante (Feign). */
+export interface DailyRecommendation {
+  userId: string;
+  date: string;
+  maxIntensity: IntensityLevel | null;
+  healthStatus: string | null;
+  reasons: string[];
+  activities: RecommendedActivity[];
+}
+
+export interface SedentaryPeriod {
+  id: number;
+  userId: string;
+  startTime: string;
+  endTime: string | null;
+  durationMinutes: number;
 }
 
 export interface ActivitySessionRequest {

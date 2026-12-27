@@ -14,7 +14,7 @@ import { AuthService } from './auth.service';
  * est laisse a la page, qui affiche son message d'erreur.
  * En lecture seule (administrateur qui consulte un senior), les POST/PUT/PATCH/DELETE sont refuses ici.
  */
-export const READ_ONLY_MESSAGE = "Lecture seule : l'administrateur consulte les données du senior sans pouvoir les modifier.";
+export const READ_ONLY_MESSAGE = "Lecture seule : l'administrateur consulte les données de la personne retraitée sans pouvoir les modifier.";
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);

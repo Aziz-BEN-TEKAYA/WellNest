@@ -12,3 +12,12 @@ h2 { display: flex; align-items: center; gap: .5rem; margin: 0; }
   background: var(--wn-primary-soft); color: var(--wn-text); font-weight: 800; font-size: 1.1rem;
 }
 .grow { flex: 1; min-width: 0; h3 { margin: 0; font-size: 1rem; } p { margin: .15rem 0 0; } }
+.declared {
+  margin: .4rem 0 0; color: var(--wn-warning-text); background: var(--wn-warning-bg); padding: .5rem .75rem; border-radius: var(--wn-radius);
+  p { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: 0; }
+}
+.validate {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin-top: .5rem;
+  label { display: grid; gap: .2rem; font-weight: 600; }
+  select { font: inherit; padding: .35rem .5rem; border: 1.5px solid var(--wn-border-strong); border-radius: var(--wn-radius); background: var(--wn-surface); color: var(--wn-text); max-width: 100%; }
+}

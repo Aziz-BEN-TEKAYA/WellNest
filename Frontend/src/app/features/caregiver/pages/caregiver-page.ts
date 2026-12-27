@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DateBadge, Icon, Notice, PageHeader } from '../../../shared/ui';
@@ -19,7 +20,7 @@ import {
  */
 @Component({
   selector: 'wn-caregiver-page',
-  imports: [PageHeader, Notice, DateBadge, Icon],
+  imports: [PageHeader, Notice, DateBadge, Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './caregiver-page.html',
   styleUrl: './caregiver-page.scss',
@@ -153,7 +154,7 @@ export class CaregiverPage {
     const detail: unknown = e.error?.message ?? e.error?.detail;
     const text =
       e.status === 403
-        ? 'Cette page est réservée au senior.'
+        ? 'Cette page est réservée à la personne retraitée.'
         : (e.status === 400 || e.status === 409) && typeof detail === 'string'
           ? detail
           : 'Le service Mes proches ne répond pas. Réessayez plus tard.';

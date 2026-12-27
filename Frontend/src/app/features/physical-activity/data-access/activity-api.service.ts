@@ -10,6 +10,10 @@ import {
   ActivitySession,
   ActivitySessionRequest,
   ActivityType,
+  CategoryActivityStats,
+  DailyRecommendation,
+  SedentaryPeriod,
+  SessionFeedbackRequest,
   AlertStatus,
   Category,
   DailySummary,
@@ -66,6 +70,25 @@ export class ActivityApiService {
 
   deleteSession(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/sessions/${id}`);
+  }
+
+  /** Avis sur une seance : MS2 publie l'evenement Kafka wellnest.activity.session-reviewed. */
+  giveFeedback(id: number, request: SessionFeedbackRequest): Observable<ActivitySession> {
+    return this.http.put<ActivitySession>(`${this.baseUrl}/sessions/${id}/feedback`, request);
+  }
+
+  statsByCategory(userId: string, from?: string, to?: string): Observable<CategoryActivityStats[]> {
+    return this.http.get<CategoryActivityStats[]>(`${this.baseUrl}/sessions/stats/by-category`, {
+      params: this.userParams(userId, from, to),
+    });
+  }
+
+  dailyRecommendation(userId: string): Observable<DailyRecommendation> {
+    return this.http.get<DailyRecommendation>(`${this.baseUrl}/recommendations/daily`, { params: { userId } });
+  }
+
+  sedentaryPeriods(userId: string, from?: string, to?: string): Observable<SedentaryPeriod[]> {
+    return this.http.get<SedentaryPeriod[]>(`${this.baseUrl}/sedentary-periods`, { params: this.userParams(userId, from, to) });
   }
 
   dailySummaries(userId: string, from?: string, to?: string): Observable<DailySummary[]> {
