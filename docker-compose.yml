@@ -1,47 +1,32 @@
-# WellNest complet sous Docker : infrastructure, bases, 7 microservices, API Gateway et front.
+# WellNest complet sous Docker : infrastructure, bases, serveur de configuration, Eureka,
+# API Gateway, 7 microservices et front (meme structure que l'atelier docker-compose).
 #
 #   docker compose up -d --build           -> construit les images et demarre tout (premier build : ~10 min)
 #   docker compose ps                      -> etat des conteneurs
 #   docker compose logs -f ms2             -> journaux d'un service
 #   docker compose down                    -> arrete (les donnees restent dans les volumes)
+#   docker compose build ; docker compose push   -> pousse les images sur Docker Hub (compte azizbentekaya)
 #   docker compose up -d kafka keycloak    -> seulement l'infra, pour lancer les microservices depuis IntelliJ
 #
 # Avant "up" : arreter ce qui tourne deja sur le PC avec les memes ports
 # (Keycloak et Kafka lances par infra\local\*.cmd, Eureka/Gateway/microservices d'IntelliJ, ng serve).
 #
-# Ports ouverts sur le PC (les microservices et les bases restent internes au reseau Docker) :
+# Ports ouverts sur le PC :
 #   Front      http://localhost:4200    (nginx : fichiers Angular + relais /api vers la Gateway)
 #   Gateway    http://localhost:8888    (Swagger de tous les services : /swagger-ui.html)
-#   Eureka     http://localhost:8761    (annuaire : les 7 microservices doivent y apparaitre)
+#   Config     http://localhost:8890    (configuration servie, ex. http://localhost:8890/MS2/default)
+#   Eureka     http://localhost:8761    (annuaire : les services doivent y apparaitre)
 #   Keycloak   http://localhost:8180    (console admin : admin / admin, DEV uniquement)
 #   Kafka      localhost:9092 ; Kafka UI http://localhost:8089
+#   MS1 8091 (8081 du PC est pris par Oracle), MS2 8082, MS3 8083, MS4 8084, MS5 8085, MS6 8086, MS7 8087
+#
+# Configuration : chaque microservice Spring lit au demarrage la configuration commune du serveur de
+# configuration (SPRING_CONFIG_IMPORT) : Eureka, Kafka, Keycloak... voir Backend/config-server/src/main/resources/config-repo.
 #
 # Securite : WELLNEST_SECURITY_ENABLED=false par defaut, comme en developpement.
 #   Pour verifier les jetons partout : WELLNEST_SECURITY_ENABLED=true docker compose up -d
-#   Les jetons sont emis pour http://localhost:8180 (KC_HOSTNAME) ; les services les verifient
-#   avec les cles publiques lues en interne sur http://keycloak:8180.
 
 name: wellnest
-
-# Reglages communs aux microservices Spring Boot (variables d'environnement = proprietes Spring)
-x-spring-env: &spring-env
-  TZ: Africa/Tunis
-  JAVA_TOOL_OPTIONS: -Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
-  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-  EUREKA_URL: http://eureka-server:8761/eureka/
-  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
-  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-  WELLNEST_SECURITY_ENABLED: ${WELLNEST_SECURITY_ENABLED:-false}
-  KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/wellnest
-  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/wellnest/protocol/openid-connect/certs
-
-x-ms: &ms
-  restart: unless-stopped
-  depends_on:
-    eureka-server:
-      condition: service_started
-    kafka:
-      condition: service_healthy
 
 services:
 
@@ -54,21 +39,21 @@ services:
       - "9092:9092"
     environment:
       # Mode KRaft : un seul noeud qui est a la fois broker et controller (plus de Zookeeper)
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      - KAFKA_NODE_ID=1
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
       # Deux ecouteurs : EXTERNAL pour le PC (localhost:9092), INTERNAL pour les conteneurs (kafka:29092)
-      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      - KAFKA_LISTENERS=INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      - KAFKA_ADVERTISED_LISTENERS=INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      - KAFKA_INTER_BROKER_LISTENER_NAME=INTERNAL
       # Un seul broker : facteur de replication 1
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_NUM_PARTITIONS: 3
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
+      - KAFKA_NUM_PARTITIONS=3
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
@@ -83,17 +68,19 @@ services:
     container_name: wellnest-kafka-ui
     ports:
       - "8089:8080"
-    environment:
-      KAFKA_CLUSTERS_0_NAME: wellnest
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     depends_on:
       kafka:
         condition: service_healthy
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=wellnest
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     container_name: wellnest-keycloak
+    restart: unless-stopped
     # --import-realm : cree le realm "wellnest" depuis infra/keycloak/realm-wellnest.json au premier demarrage
+    # (l'etape 3 de l'atelier, export puis import du realm, est donc automatique)
     # theme-cache... : en dev, les modifications du theme de login sont visibles sans redemarrer
     command: ["start-dev", "--http-port=8180", "--import-realm",
               "--spi-theme--cache-themes=false", "--spi-theme--cache-templates=false", "--spi-theme--static-max-age=-1"]
@@ -101,13 +88,13 @@ services:
       - "8180:8180"
     environment:
       # Compte admin de DEVELOPPEMENT (jamais en production)
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      KC_HEALTH_ENABLED: "true"
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HEALTH_ENABLED=true
       # Adresse publique (celle du navigateur) : les jetons portent toujours iss=http://localhost:8180/realms/wellnest,
       # meme quand un conteneur appelle Keycloak en interne sur http://keycloak:8180
-      KC_HOSTNAME: http://localhost:8180
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      - KC_HOSTNAME=http://localhost:8180
+      - KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true
     volumes:
       # Base H2 de Keycloak gardee entre deux redemarrages (realm, utilisateurs...)
       - keycloak-data:/opt/keycloak/data
@@ -128,9 +115,10 @@ services:
   mysql:
     image: mysql:8.4
     container_name: wellnest-mysql
+    restart: unless-stopped
     # MS1, MS2 et MS3 : leurs bases sont creees au premier demarrage (createDatabaseIfNotExist=true)
     environment:
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"   # comme le MySQL de developpement ; jamais en production
+      - MYSQL_ALLOW_EMPTY_PASSWORD=yes   # comme le MySQL de developpement ; jamais en production
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -142,10 +130,11 @@ services:
   postgres:
     image: postgres:17-alpine
     container_name: wellnest-postgres
+    restart: unless-stopped
     # MS4, MS5 et MS6 : bases ms4_db, ms5_db, ms6_db creees par infra/docker/postgres-init.sql
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres         # mot de passe de developpement deja utilise par les microservices
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres       # mot de passe de developpement deja utilise par les microservices
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
@@ -155,130 +144,208 @@ services:
       timeout: 5s
       retries: 30
 
-  # ---------------------------------------------------------------- Annuaire et point d'entree
+  # ---------------------------------------------------------------- Annuaire, configuration et point d'entree
 
   eureka-server:
     build: ./Backend/eureka-server
-    image: wellnest/eureka-server
+    image: azizbentekaya/wellnest-eureka-server:1.0
     container_name: wellnest-eureka
     restart: unless-stopped
     ports:
       - "8761:8761"
     environment:
-      TZ: Africa/Tunis
-      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+
+  config-server:
+    build: ./Backend/config-server
+    image: azizbentekaya/wellnest-config-server:1.0
+    container_name: wellnest-config
+    restart: unless-stopped
+    ports:
+      - "8890:8890"
+    depends_on:
+      - eureka-server
+    environment:
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+    healthcheck:
+      # Pas de curl dans l'image : requete HTTP brute sur /actuator/health
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8890 && printf 'GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
   gateway:
     build: ./Backend/ApiGateway
-    image: wellnest/api-gateway
+    image: azizbentekaya/wellnest-api-gateway:1.0
     container_name: wellnest-gateway
     restart: unless-stopped
     ports:
       - "8888:8888"
-    environment:
-      <<: *spring-env
     depends_on:
       eureka-server:
         condition: service_started
+      config-server:
+        condition: service_healthy
+    environment:
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
 
   # ---------------------------------------------------------------- Microservices metier
+  # depends_on avec "condition" : un service ne demarre que lorsque sa base, Kafka et le serveur de
+  # configuration repondent vraiment (healthcheck), pas seulement quand leur conteneur est lance.
 
   ms1:
-    <<: *ms
     build: ./Backend/MS1
-    image: wellnest/ms1-nutrition
+    image: azizbentekaya/wellnest-ms1-nutrition:1.0
     container_name: wellnest-ms1
-    environment:
-      <<: *spring-env
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/wellnest_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    restart: unless-stopped
+    ports:
+      - "8091:8081"
     depends_on:
       eureka-server: { condition: service_started }
+      config-server: { condition: service_healthy }
       kafka: { condition: service_healthy }
       mysql: { condition: service_healthy }
+    environment:
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/wellnest_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
 
   ms2:
-    <<: *ms
     build: ./Backend/MS2
-    image: wellnest/ms2-activity
+    image: azizbentekaya/wellnest-ms2-activity:1.0
     container_name: wellnest-ms2
-    environment:
-      <<: *spring-env
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ms2_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
     depends_on:
       eureka-server: { condition: service_started }
+      config-server: { condition: service_healthy }
       kafka: { condition: service_healthy }
       mysql: { condition: service_healthy }
+    environment:
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/ms2_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
 
   ms3:
-    <<: *ms
     build: ./Backend/MS3
-    image: wellnest/ms3-health
+    image: azizbentekaya/wellnest-ms3-health:1.0
     container_name: wellnest-ms3
-    environment:
-      <<: *spring-env
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ms3_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
     depends_on:
       eureka-server: { condition: service_started }
+      config-server: { condition: service_healthy }
       kafka: { condition: service_healthy }
       mysql: { condition: service_healthy }
+    environment:
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/ms3_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
 
   ms4:
-    <<: *ms
     build: ./Backend/MS4
-    image: wellnest/ms4-sleep
+    image: azizbentekaya/wellnest-ms4-sleep:1.0
     container_name: wellnest-ms4
-    environment:
-      <<: *spring-env
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ms4_db
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
     depends_on:
       eureka-server: { condition: service_started }
+      config-server: { condition: service_healthy }
       kafka: { condition: service_healthy }
       postgres: { condition: service_healthy }
+    environment:
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ms4_db
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
 
   ms5:
-    <<: *ms
     build: ./Backend/MS5
-    image: wellnest/ms5-caregiver
+    image: azizbentekaya/wellnest-ms5-caregiver:1.0
     container_name: wellnest-ms5
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    depends_on:
+      eureka-server: { condition: service_started }
+      config-server: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      postgres: { condition: service_healthy }
     # Sans profil "dev" : MS5 verifie toujours le jeton Keycloak (voir SecurityConfig de MS5)
     environment:
-      <<: *spring-env
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ms5_db
-    depends_on:
-      eureka-server: { condition: service_started }
-      kafka: { condition: service_healthy }
-      postgres: { condition: service_healthy }
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ms5_db
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
 
   ms6:
-    <<: *ms
     build: ./Backend/MS6
-    image: wellnest/ms6-store
+    image: azizbentekaya/wellnest-ms6-store:1.0
     container_name: wellnest-ms6
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    depends_on:
+      eureka-server: { condition: service_started }
+      config-server: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      postgres: { condition: service_healthy }
     environment:
-      <<: *spring-env
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ms6_db
+      - TZ=Africa/Tunis
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ms6_db
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+
+  ms7:
+    build: ./Backend/MS7
+    image: azizbentekaya/wellnest-ms7-ai-engine:1.0
+    container_name: wellnest-ms7
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
     depends_on:
       eureka-server: { condition: service_started }
       kafka: { condition: service_healthy }
-      postgres: { condition: service_healthy }
-
-  ms7:
-    <<: *ms
-    build: ./Backend/MS7
-    image: wellnest/ms7-ai-engine
-    container_name: wellnest-ms7
+    # MS7 est en Python (FastAPI) : il n'utilise pas le serveur de configuration Spring,
+    # sa configuration passe uniquement par ces variables
     environment:
-      TZ: Africa/Tunis
+      - TZ=Africa/Tunis
       # MS7 ecoute sur "ms7" et s'annonce sous ce nom dans Eureka : la Gateway le joint via http://ms7:8087
-      MS7_HOST: ms7
-      MS7_PORT: "8087"
-      EUREKA_URL: http://eureka-server:8761/eureka
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      WELLNEST_SECURITY_ENABLED: ${WELLNEST_SECURITY_ENABLED:-false}
+      - MS7_HOST=ms7
+      - MS7_PORT=8087
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
       # Jeton technique demande en interne ; Keycloak l'emet quand meme pour http://localhost:8180 (KC_HOSTNAME)
-      KEYCLOAK_ISSUER_URI: http://keycloak:8180/realms/wellnest
+      - KEYCLOAK_ISSUER_URI=http://keycloak:8180/realms/wellnest
       # Pas d'Ollama dans Docker : le resume est redige avec les phrases modeles
-      MS7_LLM_ENABLED: "false"
+      - MS7_LLM_ENABLED=false
     volumes:
       - ms7-data:/app/data
 
@@ -286,14 +353,13 @@ services:
 
   frontend:
     build: ./Frontend
-    image: wellnest/frontend
+    image: azizbentekaya/wellnest-frontend:1.0
     container_name: wellnest-frontend
     restart: unless-stopped
     ports:
       - "4200:80"
     depends_on:
-      gateway:
-        condition: service_started
+      - gateway
 
 volumes:
   kafka-data:

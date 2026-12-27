@@ -10,6 +10,7 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
 .
 ├── Backend/          # microservices
 │   ├── eureka-server # annuaire des microservices (Netflix Eureka)
+│   ├── config-server # configuration centralisee (Spring Cloud Config)
 │   ├── ApiGateway    # point d'entree unique (Spring Cloud Gateway)
 │   ├── MS1 ... MS6   # Spring Boot, une base dediee chacun (MySQL ou PostgreSQL)
 │   └── MS7           # WellNest AI Engine (Python, FastAPI)
@@ -25,6 +26,7 @@ Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membr
 | Module        | Port | Base de donnees      | Responsable    |
 |---------------|------|----------------------|----------------|
 | Eureka Server | 8761 | -                    | collectif      |
+| Config Server | 8890 | -                    | collectif      |
 | API Gateway   | 8888 | -                    | collectif      |
 | MS1           | 8081 | ms1_db (MySQL)       | Fatma Boussaada       |
 | MS2           | 8082 | ms2_db (MySQL)       | Aziz ben Tekaya       |
@@ -105,8 +107,9 @@ Swagger : `http://localhost:808X/swagger-ui.html`
 ## Tout lancer avec Docker
 
 Le `docker-compose.yml` de la racine demarre WellNest complet : Kafka (+ Kafka UI), Keycloak, MySQL
-(MS1 a MS3), PostgreSQL (MS4 a MS6), Eureka, la Gateway, les 7 microservices et le front (nginx).
-Chaque service a son `Dockerfile` (build Maven ou Python en deux etapes, utilisateur sans droits).
+(MS1 a MS3), PostgreSQL (MS4 a MS6), Eureka, le serveur de configuration, la Gateway, les 7 microservices
+et le front (nginx). Il suit la structure de l'atelier docker-compose (build, image, container_name, ports,
+depends_on, environment). Chaque service a son `Dockerfile` (build Maven ou Python en deux etapes, utilisateur sans droits).
 
 Arreter d'abord ce qui tourne deja sur le PC avec les memes ports (IntelliJ, Keycloak et Kafka locaux, `ng serve`), puis :
 
@@ -118,14 +121,27 @@ docker compose up -d --build
 |---|---|
 | `http://localhost:4200` | Front (connexion Keycloak ; nginx relaie `/api` vers la Gateway) |
 | `http://localhost:8888/swagger-ui.html` | Swagger de tous les services |
-| `http://localhost:8761` | Eureka : les 7 microservices et la Gateway |
+| `http://localhost:8761` | Eureka : les microservices, la Gateway et le serveur de configuration |
+| `http://localhost:8890/MS2/default` | Configuration servie a MS2 par le serveur de configuration |
 | `http://localhost:8180` | Keycloak (realm `wellnest` importe au premier demarrage) |
 | `http://localhost:8089` | Kafka UI |
+| `localhost:8091`, `8082` a `8087` | MS1 (8081 du PC est souvent pris par Oracle), MS2 a MS7 en direct |
 
-Les microservices et les bases restent internes au reseau Docker (aucun conflit avec un MySQL ou
-PostgreSQL local). Le premier build prend une dizaine de minutes ; ensuite, les services sont prets en 3 a 5 minutes.
+**Serveur de configuration** (`Backend/config-server`, Spring Cloud Config en profil `native`) : la configuration
+commune (Eureka, Kafka, Keycloak, activation de la securite) est dans
+`Backend/config-server/src/main/resources/config-repo/application.properties`. Sous Docker, chaque microservice Spring
+la lit au demarrage (`SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890`) ; un fichier
+`config-repo/<nom du service>.properties` (ex. `MS2.properties`) ajouterait une valeur pour un seul service.
+Depuis IntelliJ, sans cette variable, les services gardent leurs valeurs `localhost`. MS7 (Python) n'utilise que
+ses variables d'environnement.
+
+Les bases restent internes au reseau Docker (aucun conflit avec un MySQL ou PostgreSQL local). Le premier
+build prend une dizaine de minutes ; ensuite, les services sont prets en 3 a 5 minutes.
 `docker compose down` arrete tout en gardant les donnees (volumes) ; `docker compose up -d kafka keycloak`
 ne lance que l'infrastructure, pour travailler depuis IntelliJ.
+
+**Docker Hub** (etape 4 de l'atelier) : les images s'appellent `azizbentekaya/wellnest-<service>:1.0` ;
+`docker login` puis `docker compose build` et `docker compose push` les publient.
 
 ### Donnees de demonstration
 
@@ -157,7 +173,7 @@ Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) se lance a chaq
 
 | Job | Contenu |
 |---|---|
-| Java · eureka-server, ApiGateway, MS1 a MS6 | `./mvnw verify` : compilation, tests JUnit (H2 en memoire), paquet `.jar` |
+| Java · eureka-server, config-server, ApiGateway, MS1 a MS6 | `./mvnw verify` : compilation, tests JUnit (H2 en memoire), paquet `.jar` |
 | Python · MS7 AI Engine | `pytest` (SQLite temporaire) |
 | Angular · Frontend | `npm ci`, tests Vitest, build de production (budgets de taille) |
 

@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false        # un service en echec n'arrete pas les autres
       matrix:
-        service: [eureka-server, ApiGateway, MS1, MS2, MS3, MS4, MS5, MS6]
+        service: [eureka-server, config-server, ApiGateway, MS1, MS2, MS3, MS4, MS5, MS6]
     defaults:
       run:
         working-directory: Backend/${{ matrix.service }}
@@ -152,7 +152,7 @@ jobs:
 
       - name: Tests avec couverture (JaCoCo) puis analyse SonarCloud
         if: env.SONAR_TOKEN != ''
-        # Pom racine : les 8 projets Maven sont analyses ensemble, chacun comme un module du projet WellNest.
+        # Pom racine : les 9 projets Maven sont analyses ensemble, chacun comme un module du projet WellNest.
         run: >
           mvn -B -ntp
           org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent

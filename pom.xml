@@ -42,6 +42,7 @@
     <modules>
         <!-- Infrastructure -->
         <module>Backend/eureka-server</module>
+        <module>Backend/config-server</module>
         <module>Backend/ApiGateway</module>
         <!-- Microservices metier -->
         <module>Backend/MS1</module>
