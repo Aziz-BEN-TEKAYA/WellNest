@@ -80,8 +80,8 @@ jobs:
           cache: pip
           cache-dependency-path: Backend/MS7/requirements*.txt
 
-      - name: Dependances
-        run: pip install -r requirements-dev.txt
+      - name: Dependances (paquets precompiles uniquement, aucun script d'installation)
+        run: "pip install --only-binary ':all:' -r requirements-dev.txt"
 
       - name: Tests (pytest)
         run: python -m pytest -q
@@ -103,14 +103,14 @@ jobs:
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
 
-      - name: Dependances (npm ci)
-        run: npm ci
+      - name: Dependances (npm ci, versions du package-lock, sans scripts d'installation)
+        run: npm ci --ignore-scripts
 
       - name: Tests unitaires (Vitest)
-        run: npx ng test --watch=false
+        run: npm test -- --watch=false
 
       - name: Build de production (budgets de taille verifies)
-        run: npx ng build
+        run: npm run build
 
       - name: Archive du front compile
         if: github.ref == 'refs/heads/master'
