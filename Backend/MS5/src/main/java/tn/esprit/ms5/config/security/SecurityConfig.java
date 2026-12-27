@@ -51,7 +51,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/api/ms5/export/**").hasAnyRole("AI_ENGINE", "ADMIN")
+                        // AI_ENGINE n'a acces a rien d'autre
+                        .anyRequest().hasAnyRole("RETIREE", "CAREGIVER", "SPECIALIST", "ADMIN"))
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
         return http.build();

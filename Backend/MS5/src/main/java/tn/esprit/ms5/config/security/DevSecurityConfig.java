@@ -29,7 +29,9 @@ public class DevSecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/ms5/dev/retiree-area").hasRole("RETIREE")
                         .requestMatchers("/api/ms5/dev/admin-area").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .requestMatchers("/api/ms5/export/**").hasAnyRole("AI_ENGINE", "ADMIN")
+                        // AI_ENGINE n'a acces a rien d'autre
+                        .anyRequest().hasAnyRole("RETIREE", "CAREGIVER", "SPECIALIST", "ADMIN"))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) -> ApiErrorWriter.write(response, 401,
                                 "Unauthorized",
