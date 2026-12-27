@@ -26,6 +26,21 @@ public interface ActivityRepository extends JpaRepository<Activity, Long>, JpaSp
     @Query("select a from Activity a where a.id = :id")
     Optional<Activity> findByIdForUpdate(@Param("id") Long id);
     /** T5 : activites SCHEDULED dont la fin est atteinte (fin <= maintenant), les plus anciennes d'abord. */
+    /** Hub : activites a venir du catalogue (et celles du senior), avec la moyenne de leurs avis. */
+    @Query("""
+            select a.id, a.title, a.startDateTime, avg(r.rating), count(r)
+            from Activity a
+            left join Participation p on p.activity = a
+            left join Review r on r.participation = p
+            where a.status = tn.esprit.ms5.entity.enums.ActivityStatus.SCHEDULED
+              and a.startDateTime > :now
+              and (a.visibility = tn.esprit.ms5.entity.enums.ActivityVisibility.CATALOG
+                   or a.organizerId = :userId)
+            group by a.id, a.title, a.startDateTime
+            order by a.startDateTime asc, a.id asc
+            """)
+    List<Object[]> findUpcomingWithRating(@Param("userId") String userId, @Param("now") LocalDateTime now);
+
     @Query("""
             select a.id from Activity a
             where a.status = tn.esprit.ms5.entity.enums.ActivityStatus.SCHEDULED

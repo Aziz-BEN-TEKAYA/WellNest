@@ -169,6 +169,11 @@ const INTERACTION_LABELS: Record<ApiInteraction['interactionType'], string> = {
 
 const COLORS: Contact['color'][] = ['blue', 'sand', 'lavender'];
 
+export interface ActivityHub {
+  lovedByMyCircle: { activityType: string; relativesCount: number; averageRating: number }[];
+  suggestions: string[];
+}
+
 /**
  * Donnees « Mes proches » servies par MS5 Caregiver & Social (/api/contacts, /api/visits,
  * /api/participations). MS5 identifie le senior par son token : aucun userId dans les URL.
@@ -196,6 +201,11 @@ export class CaregiverDataService {
       phone: c.phone || null,
       email: c.email || null,
     });
+  }
+
+  /** Hub d'activites (A6). Le senior est identifie par le token. */
+  loadHub(): Observable<ActivityHub> {
+    return this.http.get<ActivityHub>(`${this.api}/ms5/hub`);
   }
 
   deactivateContact(id: number): Observable<unknown> {

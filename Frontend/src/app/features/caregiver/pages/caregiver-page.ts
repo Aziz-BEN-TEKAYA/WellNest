@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DateBadge, Icon, Notice, PageHeader } from '../../../shared/ui';
 import {
+  ActivityHub,
   CONTACT_TYPES,
   CaregiverData,
   CaregiverDataService,
@@ -30,6 +31,7 @@ export class CaregiverPage {
   protected readonly isSenior = inject(AuthService).hasRole('RETIREE');
 
   protected readonly data = signal<CaregiverData | null>(null);
+  protected readonly hub = signal<ActivityHub | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly openForm = signal<'contact' | 'visit' | null>(null);
@@ -140,6 +142,8 @@ export class CaregiverPage {
   }
 
   private reload(): void {
+    // Le hub est un complement : s'il ne repond pas, le reste de la page s'affiche quand meme.
+    this.service.loadHub().subscribe({ next: (h) => this.hub.set(h), error: () => this.hub.set(null) });
     this.service.load().subscribe({ next: (d) => this.data.set(d), error: (e) => this.fail(e) });
   }
 
