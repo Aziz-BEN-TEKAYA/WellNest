@@ -1,5 +1,7 @@
 # WellNest— Architecture Microservices
 
+[![CI](https://github.com/Aziz-BEN-TEKAYA/WellNest/actions/workflows/ci.yml/badge.svg)](https://github.com/Aziz-BEN-TEKAYA/WellNest/actions/workflows/ci.yml)
+
 Equipe de **6 membres** — **6 microservices metier** (Spring Boot, 1 par membre) + **1 module commun : WellNest AI Engine** (Python , voir [Backend/MS7/README.md](Backend/MS7/README.md)).
 
 ## Organisation du depot
@@ -112,3 +114,15 @@ donc `./mvnw test` fonctionne sans MySQL.
 - Pull Request + relecture par un autre membre avant merge
 - Chacun ne modifie **que son dossier `Backend/MSx`** ; les changements sur le module commun (`Backend/MS7`, AI Engine) et sur `Frontend/` se font en concertation.
 - Le contrat d'echange avec l'AI Engine (format commun) est defini dans `Backend/MS7/README.md`.
+
+## Integration continue (GitHub Actions)
+
+Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) se lance a chaque push et a chaque pull request vers `master`. Chaque partie a son propre job, en parallele :
+
+| Job | Contenu |
+|---|---|
+| Java · eureka-server, ApiGateway, MS1 a MS6 | `./mvnw verify` : compilation, tests JUnit (H2 en memoire), paquet `.jar` |
+| Python · MS7 AI Engine | `pytest` (SQLite temporaire) |
+| Angular · Frontend | `npm ci`, tests Vitest, build de production (budgets de taille) |
+
+Les tests n'utilisent aucun service externe : Eureka, Kafka et Keycloak y sont desactives. Sur `master`, les `.jar` et le front compile sont gardes 7 jours comme artefacts du pipeline. Si un job echoue, ses rapports de tests sont telechargeables depuis l'onglet **Actions**.
