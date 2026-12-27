@@ -28,6 +28,12 @@ export class DashboardPage {
     Math.max(1, ...(this.stats()?.salesByCategory.map((c) => c.revenue) ?? [])),
   );
 
+  /** Chiffre d'affaires divisé par le nombre de commandes payées. */
+  protected readonly averageBasket = computed(() => {
+    const s = this.stats();
+    return s && s.paidOrders ? s.revenue / s.paidOrders : 0;
+  });
+
   protected readonly formatPrice = formatPrice;
   protected readonly statusLabels = STATUS_LABELS;
 
