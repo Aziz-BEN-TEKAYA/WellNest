@@ -1,5 +1,6 @@
 package tn.esprit.ms5.repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -51,6 +52,32 @@ public interface ParticipationRepository extends JpaRepository<Participation, Lo
             order by p.requestedAt desc, p.id desc
             """)
     List<Participation> findAllByParticipant(@Param("userId") String userId);
+
+    /** Invitations envoyees a ce contact, encore sans reponse, pour des activites a venir. */
+    @Query("""
+            select p from Participation p
+            where p.contact.id = :contactId
+              and p.origin = tn.esprit.ms5.entity.enums.ParticipationOrigin.INVITATION
+              and p.status = tn.esprit.ms5.entity.enums.ParticipationStatus.PENDING
+              and p.activity.startDateTime > :now
+            """)
+    List<Participation> findPendingInvitationsOfContact(@Param("contactId") Long contactId,
+                                                        @Param("now") LocalDateTime now);
+
+    /** Invitations envoyees par un aidant au senior, encore sans reponse. */
+    @Query("""
+            select p from Participation p
+            where p.contact is null
+              and p.participantUserId = :seniorId
+              and p.activity.organizerId = :caregiverId
+              and p.activity.organizerRole = tn.esprit.ms5.entity.enums.UserRole.CAREGIVER
+              and p.origin = tn.esprit.ms5.entity.enums.ParticipationOrigin.INVITATION
+              and p.status = tn.esprit.ms5.entity.enums.ParticipationStatus.PENDING
+              and p.activity.startDateTime > :now
+            """)
+    List<Participation> findPendingInvitationsFromCaregiver(@Param("caregiverId") String caregiverId,
+                                                            @Param("seniorId") String seniorId,
+                                                            @Param("now") LocalDateTime now);
 
     boolean existsByActivityIdAndParticipantUserId(Long activityId, String participantUserId);
 

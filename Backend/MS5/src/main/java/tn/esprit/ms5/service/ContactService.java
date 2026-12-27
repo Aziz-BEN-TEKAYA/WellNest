@@ -3,6 +3,7 @@ package tn.esprit.ms5.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -16,6 +17,9 @@ import tn.esprit.ms5.dto.contact.ContactCreateRequest;
 import tn.esprit.ms5.dto.contact.ContactResponse;
 import tn.esprit.ms5.dto.contact.ContactUpdateRequest;
 import tn.esprit.ms5.entity.ConsentHistory;
+import tn.esprit.ms5.entity.Participation;
+import tn.esprit.ms5.entity.enums.ParticipationStatus;
+import tn.esprit.ms5.repository.ParticipationRepository;
 import tn.esprit.ms5.entity.Contact;
 import tn.esprit.ms5.entity.SharingPermission;
 import tn.esprit.ms5.entity.Visit;
@@ -41,6 +45,7 @@ public class ContactService {
     private final ContactRepository contactRepository;
     private final SharingPermissionRepository permissionRepository;
     private final VisitRepository visitRepository;
+    private final ParticipationRepository participationRepository;
     private final ConsentRecorder consentRecorder;
     private final ContactMapper contactMapper;
     private final RetireeGuard retireeGuard;
@@ -49,6 +54,7 @@ public class ContactService {
     public ContactService(ContactRepository contactRepository,
                           SharingPermissionRepository permissionRepository,
                           VisitRepository visitRepository,
+                          ParticipationRepository participationRepository,
                           ConsentRecorder consentRecorder,
                           ContactMapper contactMapper,
                           RetireeGuard retireeGuard,
@@ -56,6 +62,7 @@ public class ContactService {
         this.contactRepository = contactRepository;
         this.permissionRepository = permissionRepository;
         this.visitRepository = visitRepository;
+        this.participationRepository = participationRepository;
         this.consentRecorder = consentRecorder;
         this.contactMapper = contactMapper;
         this.retireeGuard = retireeGuard;
@@ -127,6 +134,7 @@ public class ContactService {
             consentRecorder.revoke(permission, ConsentHistory.SYSTEM, now);
         }
         cancelFuturePlannedVisits(contact, now);
+        cancelPendingInvitations(contact, now);
         contact.setActive(false);
         contact.setUpdatedAt(now);
         return contactMapper.toResponse(contactRepository.saveAndFlush(contact));
@@ -145,6 +153,32 @@ public class ContactService {
     }
 
     /** Inexistant ou appartenant a un autre retraite : meme reponse 404. */
+    /**
+     * Annule les invitations en attente liees a ce contact, pour les activites a venir :
+     * celles que le senior lui a envoyees, et celles que cet aidant a envoyees au senior.
+     */
+    private void cancelPendingInvitations(Contact contact, Instant now) {
+        LocalDateTime localNow = LocalDateTime.now(clock);
+        List<Participation> pending = new ArrayList<>(
+                participationRepository.findPendingInvitationsOfContact(contact.getId(), localNow));
+        if (contact.isCaregiver() && contact.getLinkedUserId() != null
+                && !hasOtherCaregiverContact(contact)) {
+            pending.addAll(participationRepository.findPendingInvitationsFromCaregiver(
+                    contact.getLinkedUserId(), contact.getOwnerId(), localNow));
+        }
+        for (Participation participation : pending) {
+            participation.setStatus(ParticipationStatus.CANCELLED);
+            participation.setRespondedAt(now);
+        }
+        participationRepository.saveAll(pending);
+    }
+
+    private boolean hasOtherCaregiverContact(Contact contact) {
+        return contactRepository.findByOwnerIdAndActiveTrue(contact.getOwnerId()).stream()
+                .anyMatch(other -> !other.getId().equals(contact.getId()) && other.isCaregiver()
+                        && contact.getLinkedUserId().equals(other.getLinkedUserId()));
+    }
+
     private Contact findOwnedContact(Long id, String ownerId) {
         return contactRepository.findByIdAndOwnerId(id, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contact introuvable"));
