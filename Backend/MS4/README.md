@@ -48,6 +48,21 @@ Deuxième instance (montée en charge) :
 
 Dans IntelliJ : *Run → Edit Configurations → Copy Configuration*, puis VM options `-Dserver.port=8094`.
 
+## Kafka (communication asynchrone)
+
+À la création d'une nuit **difficile**, MS4 publie `wellnest.sleep.poor-night-detected` (clé = `userId`).
+Une nuit est difficile si **au moins une** condition est vraie : `sleepQuality <= 2`, `nightWakings >= 3`
+ou `durationMinutes < 300`.
+
+```json
+{ "eventId": "uuid", "occurredAt": "2026-12-14T07:00:00Z", "userId": "1", "sleepRecordId": 5,
+  "sleepDate": "2026-12-13", "sleepQuality": 1, "nightWakings": 4, "durationMinutes": 250 }
+```
+
+- Lu par MS2 (activités douces), par MS7 (nouvelle analyse) et prévu pour MS5 (aidant prévenu après 3 nuits en 7 jours).
+- Envoyé **après le commit** ; si Kafka est arrêté, la nuit est quand même enregistrée.
+- Kafka : `infra\local\start-kafka.cmd`. Sans Kafka : variable `WELLNEST_KAFKA_ENABLED=false`.
+
 ## Actuator (observabilité)
 
 | Endpoint | Contenu |
@@ -58,7 +73,8 @@ Dans IntelliJ : *Run → Edit Configurations → Copy Configuration*, puis VM op
 
 ## API — base `/api/v1/sleep-wellness`
 
-En attendant Keycloak, l'utilisateur est identifié par l'en-tête **`X-User-Id`** (obligatoire).
+L'utilisateur est identifié par l'en-tête **`X-User-Id`** (obligatoire). Avec `WELLNEST_SECURITY_ENABLED=true`,
+un token Keycloak est exigé et un senior ne peut utiliser que son propre identifiant (`sub`).
 
 | Ressource | Endpoints |
 |---|---|

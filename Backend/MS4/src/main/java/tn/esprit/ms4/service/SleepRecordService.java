@@ -1,6 +1,7 @@
 package tn.esprit.ms4.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -9,6 +10,7 @@ import tn.esprit.ms4.dto.PageResponse;
 import tn.esprit.ms4.dto.SleepRecordRequest;
 import tn.esprit.ms4.dto.SleepRecordResponse;
 import tn.esprit.ms4.entity.SleepRecord;
+import tn.esprit.ms4.event.PoorNightDetectedEvent;
 import tn.esprit.ms4.exception.BusinessRuleException;
 import tn.esprit.ms4.exception.DuplicateEntryException;
 import tn.esprit.ms4.exception.ResourceNotFoundException;
@@ -29,8 +31,14 @@ public class SleepRecordService {
     /** Au-dela de 16 h, la saisie est tres probablement une erreur (date du reveil mal choisie...). */
     static final long MAX_SLEEP_MINUTES = 16 * 60;
 
+    /** Seuils d'une nuit difficile : un seul suffit (contrat A3 avec MS2 et MS5). */
+    static final int POOR_QUALITY_MAX = 2;
+    static final int POOR_WAKINGS_MIN = 3;
+    static final int POOR_DURATION_BELOW_MINUTES = 300;
+
     private final SleepRecordRepository repository;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public SleepRecordResponse create(String userId, SleepRecordRequest request) {
         SleepRecord record = new SleepRecord();
@@ -41,7 +49,12 @@ public class SleepRecordService {
             throw new DuplicateEntryException("Une nuit est deja enregistree pour le " + record.getSleepDate()
                     + ". Modifiez-la plutot que d'en creer une nouvelle.");
         }
-        return SleepRecordMapper.toResponse(repository.save(record));
+        SleepRecord saved = repository.save(record);
+        if (isPoorNight(saved)) {
+            // Envoye dans Kafka apres le commit par SleepEventsKafkaPublisher
+            events.publishEvent(PoorNightDetectedEvent.from(saved, clock.instant()));
+        }
+        return SleepRecordMapper.toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +87,12 @@ public class SleepRecordService {
     private SleepRecord find(String userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Nuit", id));
+    }
+
+    static boolean isPoorNight(SleepRecord night) {
+        return night.getSleepQuality() <= POOR_QUALITY_MAX
+                || night.getNightWakings() >= POOR_WAKINGS_MIN
+                || night.getDurationMinutes() < POOR_DURATION_BELOW_MINUTES;
     }
 
     /** Regles metier de la saisie manuelle : coherence des horaires et calcul de la duree. */
