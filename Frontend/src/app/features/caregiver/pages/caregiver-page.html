@@ -165,6 +165,27 @@
       </section>
     }
 
+    @if (hub(); as h) {
+      @if (h.lovedByMyCircle.length) {
+        <section class="wn-card wn-section">
+          <h2>Vos proches ont aimé</h2>
+          <ul class="wn-rows">
+            @for (a of h.lovedByMyCircle; track a.activityType) {
+              <li>
+                <div class="grow">
+                  <h3>{{ a.activityType }}</h3>
+                  <p class="wn-small wn-muted">Note {{ a.averageRating }}/5 · {{ a.relativesCount }} proche(s)</p>
+                </div>
+              </li>
+            }
+          </ul>
+          @for (s of h.suggestions; track s) {
+            <p><strong>Idée :</strong> {{ s }}</p>
+          }
+        </section>
+      }
+    }
+
     <section class="wn-card wn-section" aria-labelledby="share-title">
       <h2 id="share-title" class="tight">Ce que mes proches peuvent voir</h2>
       <p class="wn-small wn-muted">Rien n'est partagé sans votre accord. Vous pouvez changer d'avis à tout moment.</p>

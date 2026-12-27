@@ -7,5 +7,7 @@ public enum DataSource {
     /** Deduite d'un evenement reel (visite terminee, plus tard participation acceptee). */
     DERIVED,
     /** Donnees de demonstration. */
-    SYNTHETIC
+    SYNTHETIC,
+    /** Alerte enregistree a partir d'un evenement : ce n'est PAS un echange social reel. */
+    ALERT
 }

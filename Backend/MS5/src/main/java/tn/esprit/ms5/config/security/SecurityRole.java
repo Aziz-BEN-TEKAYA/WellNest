@@ -14,7 +14,9 @@ public enum SecurityRole {
     RETIREE,
     CAREGIVER,
     SPECIALIST,
-    ADMIN;
+    ADMIN,
+    /** Compte technique de MS7 (jamais une personne) : uniquement les exports. */
+    AI_ENGINE;
 
     /** Correspondance insensible a la casse ; vide si le texte n'est pas un role WellNest. */
     public static Optional<SecurityRole> from(String value) {

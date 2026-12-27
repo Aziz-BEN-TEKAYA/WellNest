@@ -45,6 +45,7 @@ public class ActivityAccessGuard {
         CurrentUser user = currentUserProvider.requireCurrentUser();
         return switch (user.role()) {
             case RETIREE, CAREGIVER, SPECIALIST, ADMIN -> user;
+            case AI_ENGINE -> throw new AccessDeniedException("Le compte technique n'a acces qu'aux exports");
         };
     }
 
@@ -55,6 +56,7 @@ public class ActivityAccessGuard {
             case CAREGIVER -> UserRole.CAREGIVER;
             case SPECIALIST -> UserRole.SPECIALIST;
             case ADMIN -> throw new AccessDeniedException("Le role ADMIN ne peut pas organiser d'activites");
+            case AI_ENGINE -> throw new AccessDeniedException("Le compte technique n'a acces qu'aux exports");
         };
     }
 }

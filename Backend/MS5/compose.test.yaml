@@ -1,0 +1,28 @@
+# Essai local de l'image MS5 seule (base neuve, sans Kafka ni Eureka). Ne touche pas a ton PostgreSQL.
+name: ms5-test
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ms5_db
+      POSTGRES_USER: ms5
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ms5-test-only}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ms5 -d ms5_db"]
+      interval: 5s
+      retries: 20
+
+  ms5:
+    build: .
+    ports:
+      - "18085:8085"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ms5_db
+      DB_USERNAME: ms5
+      DB_PASSWORD: ${DB_PASSWORD:-ms5-test-only}
+      EUREKA_CLIENT_ENABLED: "false"
+      WELLNEST_KAFKA_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
