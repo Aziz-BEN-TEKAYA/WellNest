@@ -154,6 +154,48 @@ python infra/local/seed-demo.py --list   # les profils
 python infra/local/seed-demo.py          # tous les comptes (relancable : les jours deja remplis sont sautes)
 ```
 
+## Comptes de test
+
+Le realm `wellnest` (exporte dans [Documentation/Keycloak/realm-wellnest.json](Documentation/Keycloak/realm-wellnest.json),
+importe automatiquement par Docker) contient ces comptes. Les mots de passe sont dans le fichier du realm.
+
+| Compte | Role | Usage dans la demo |
+|---|---|---|
+| `senior` | RETIREE | Retraite(e) : activite, repas, sommeil, sante, boutique, rapport |
+| `aidant` | CAREGIVER | Proche : alertes, invitations, consultation en lecture seule |
+| `specialiste` | SPECIALIST | Professionnel de sante (dossier partage) |
+| `admin.wellnest` | ADMIN | Administration : tableau de bord et gestion de la boutique, comptes |
+| client `ai-engine` | AI_ENGINE | Compte technique de l'AI Engine (lecture des `.../export/ai`) |
+
+Les 8 retraite(e)s de demonstration (`mongi.trabelsi`, `saida.gharbi`...) sont crees par `infra/local/seed-demo.py`.
+
+## Validation 2 : demonstration
+
+1. `docker compose up -d --build`, puis ouvrir Eureka (`http://localhost:8761`) et Keycloak (`http://localhost:8180`).
+2. **Securite** : elle est active par defaut (`WELLNEST_SECURITY_ENABLED=true`). La collection
+   [Documentation/Postman](Documentation/Postman/WellNest_API_Gateway.postman_collection.json) obtient les jetons
+   (dossier « 0 - Jetons »), montre le **401** sans jeton et le **403** avec un mauvais role (dossier « 1 - Securite »),
+   puis appelle chaque microservice via la Gateway. Remplir d'abord ses variables (secret du client `gateway`, mots de passe).
+3. **Scenarios** (diagrammes de sequence dans [Documentation/Diagrams](Documentation/Diagrams)) :
+   - connexion Keycloak et controle d'acces (`sequence_1_connexion_et_securite.png`) ;
+   - nuit difficile : un evenement Kafka, deux reactions, activite physique et proche (`sequence_2_nuit_difficile_kafka.png`) ;
+   - idees de repas : OpenFeign vers Health Profile par Eureka, avec repli (`sequence_3_repas_openfeign.png`) ;
+   - rapport du jour par l'AI Engine, microservice partage (`sequence_4_rapport_ai_engine.png`).
+4. **Arret d'un service** : `docker stop wellnest-ms3` (les repas restent disponibles grace au repli OpenFeign),
+   ou `docker stop wellnest-ms5` puis une nuit difficile, puis `docker start wellnest-ms5` : l'alerte arrive,
+   le message attendait dans Kafka.
+
+## Ecarts par rapport a la validation 1
+
+| Ecart | Justification |
+|---|---|
+| Asynchrone avec **Kafka** au lieu de RabbitMQ | Les messages restent sur disque : un service arrete, ou ajoute plus tard comme l'AI Engine, relit l'historique ; un meme evenement est lu par plusieurs services (groupes de consommateurs) sans rien changer au producteur |
+| **Serveur de configuration** (Spring Cloud Config) ajoute | Configuration commune (Eureka, Kafka, Keycloak) a un seul endroit pour les 7 services Spring |
+| AI Engine en **Python / FastAPI** | Bibliotheques d'analyse (scikit-learn) ; il s'enregistre quand meme dans Eureka et passe par la Gateway et Keycloak |
+| Deux moteurs de base : MySQL (MS1 a MS3), PostgreSQL (MS4 a MS6), SQLite (MS7) | Une base dediee par microservice ; chaque membre a garde le moteur choisi |
+| `docker-compose.yml` a la racine du depot (et non dans `Backend/`) | Il construit aussi le front (`Frontend/`) et monte `infra/keycloak` |
+| Branche principale `master` | Nom de la branche par defaut du depot |
+
 ## Tests
 
 Les tests utilisent une base **H2 en memoire** (`src/test/resources/application.properties`),

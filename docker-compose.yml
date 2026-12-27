@@ -23,8 +23,8 @@
 # Configuration : chaque microservice Spring lit au demarrage la configuration commune du serveur de
 # configuration (SPRING_CONFIG_IMPORT) : Eureka, Kafka, Keycloak... voir Backend/config-server/src/main/resources/config-repo.
 #
-# Securite : WELLNEST_SECURITY_ENABLED=false par defaut, comme en developpement.
-#   Pour verifier les jetons partout : WELLNEST_SECURITY_ENABLED=true docker compose up -d
+# Securite : jetons Keycloak verifies par la Gateway et chaque microservice (401 sans jeton, 403 mauvais role).
+#   Pour un essai rapide sans jeton : WELLNEST_SECURITY_ENABLED=false docker compose up -d
 
 name: wellnest
 
@@ -195,7 +195,7 @@ services:
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   # ---------------------------------------------------------------- Microservices metier
   # depends_on avec "condition" : un service ne demarre que lorsque sa base, Kafka et le serveur de
@@ -219,7 +219,7 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/wellnest_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   ms2:
     build: ./Backend/MS2
@@ -239,7 +239,7 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/ms2_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   ms3:
     build: ./Backend/MS3
@@ -259,7 +259,7 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/ms3_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   ms4:
     build: ./Backend/MS4
@@ -279,7 +279,7 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ms4_db
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   ms5:
     build: ./Backend/MS5
@@ -300,7 +300,7 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ms5_db
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   ms6:
     build: ./Backend/MS6
@@ -320,7 +320,7 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ms6_db
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
 
   ms7:
     build: ./Backend/MS7
@@ -341,7 +341,7 @@ services:
       - MS7_PORT=8087
       - EUREKA_URL=http://eureka-server:8761/eureka
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
-      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-false}
+      - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
       # Jeton technique demande en interne ; Keycloak l'emet quand meme pour http://localhost:8180 (KC_HOSTNAME)
       - KEYCLOAK_ISSUER_URI=http://keycloak:8180/realms/wellnest
       # Pas d'Ollama dans Docker : le resume est redige avec les phrases modeles

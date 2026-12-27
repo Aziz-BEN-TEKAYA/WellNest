@@ -1,45 +1,374 @@
 {
   "info": {
-    "name": "WellNest - API Gateway (Atelier 6)",
-    "description": "Toutes les requetes passent par la Gateway (http://localhost:8888), jamais directement par un microservice.\nOrdre de lancement : Eureka (8761), le ou les microservices, puis la Gateway.\nChaque requete verifie le code 200 (onglet Tests).",
+    "name": "WellNest - Validation 2 (via l'API Gateway)",
+    "description": "Tous les appels passent par la Gateway (http://localhost:8888) avec un jeton Keycloak.\n\nAvant de commencer, remplir les variables de la collection : gatewayClientSecret (client « gateway » du realm, onglet Credentials dans la console Keycloak), puis les identifiants des comptes de test (fichier infra/keycloak/realm-wellnest.json). Ces valeurs ne sont pas enregistrees dans le depot.\n\nOrdre : 0 - Jetons, puis 1 - Securite, puis les dossiers des microservices.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
-    { "key": "gateway", "value": "http://localhost:8888" },
-    { "key": "userId", "value": "1" }
-  ],
-  "event": [
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "pm.test('Statut 200 via la Gateway', function () {",
-          "    pm.response.to.have.status(200);",
-          "});"
-        ]
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
       }
+    ]
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8888"
+    },
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "gatewayClientSecret",
+      "value": ""
+    },
+    {
+      "key": "retireeUser",
+      "value": "senior"
+    },
+    {
+      "key": "retireePassword",
+      "value": ""
+    },
+    {
+      "key": "caregiverUser",
+      "value": "aidant"
+    },
+    {
+      "key": "caregiverPassword",
+      "value": ""
+    },
+    {
+      "key": "adminUser",
+      "value": "admin.wellnest"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "caregiverToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "Physical Activity (MS2)",
+      "name": "0 - Jetons Keycloak",
       "item": [
         {
-          "name": "Lister les categories",
-          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/categories" }
+          "name": "Jeton retraite(e) (role RETIREE)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{keycloak}}/realms/wellnest/protocol/openid-connect/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{gatewayClientSecret}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{retireeUser}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{retireePassword}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jeton obtenu', function () { pm.response.to.have.status(200); });",
+                  "const t = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('token', t);",
+                  "const sub = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub;",
+                  "if ('token' === 'token') pm.collectionVariables.set('userId', sub);"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Activites adaptees aux seniors",
-          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/activity-types?suitableForSeniors=true" }
+          "name": "Jeton proche (role CAREGIVER)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{keycloak}}/realms/wellnest/protocol/openid-connect/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{gatewayClientSecret}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{caregiverUser}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{caregiverPassword}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jeton obtenu', function () { pm.response.to.have.status(200); });",
+                  "const t = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('caregiverToken', t);",
+                  "const sub = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub;",
+                  "if ('caregiverToken' === 'token') pm.collectionVariables.set('userId', sub);"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Seances d'un utilisateur",
-          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/sessions?userId={{userId}}" }
+          "name": "Jeton administrateur (role ADMIN)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{keycloak}}/realms/wellnest/protocol/openid-connect/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{gatewayClientSecret}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{adminUser}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jeton obtenu', function () { pm.response.to.have.status(200); });",
+                  "const t = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('adminToken', t);",
+                  "const sub = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub;",
+                  "if ('adminToken' === 'token') pm.collectionVariables.set('userId', sub);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 - Securite (401 / 403)",
+      "item": [
+        {
+          "name": "401 : sans jeton",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/activity/sessions?userId={{userId}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Alertes d'un utilisateur",
-          "request": { "method": "GET", "url": "{{gateway}}/api/v1/activity/alerts?userId={{userId}}" }
+          "name": "401 : jeton invalide",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/activity/sessions?userId={{userId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer jeton-invalide"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 : retraite(e) sur l'export reserve a l'AI Engine",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/sleep-wellness/export/ai",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 : retraite(e) qui ajoute un produit (ADMIN seulement)",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/store/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\",\n  \"price\": 10,\n  \"stock\": 1,\n  \"categoryId\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 : le meme export avec le jeton admin",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/sleep-wellness/export/ai",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -47,8 +376,85 @@
       "name": "Nutrition & Hydratation (MS1)",
       "item": [
         {
-          "name": "Lister les objectifs nutritionnels",
-          "request": { "method": "GET", "url": "{{gateway}}/api/nutrition/goals" }
+          "name": "Objectifs nutritionnels",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/nutrition/goals?userId={{userId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Idees de repas (allergies lues dans Health Profile par OpenFeign)",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/nutrition/meal-suggestions?userId={{userId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Physical Activity (MS2)",
+      "item": [
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/activity/categories",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seances de l'utilisateur",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/activity/sessions?userId={{userId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -56,8 +462,23 @@
       "name": "Health Profile (MS3)",
       "item": [
         {
-          "name": "Lister les profils",
-          "request": { "method": "GET", "url": "{{gateway}}/api/health/profiles" }
+          "name": "Profil sante de l'utilisateur",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/health/profiles/user/{{userId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -65,12 +486,95 @@
       "name": "Sleep & Mental Wellness (MS4)",
       "item": [
         {
-          "name": "Nuits de sommeil d'un utilisateur",
+          "name": "Nuits de sommeil",
           "request": {
             "method": "GET",
-            "header": [ { "key": "X-User-Id", "value": "{{userId}}" } ],
-            "url": "{{gateway}}/api/v1/sleep-wellness/sleep-records"
-          }
+            "url": "{{gateway}}/api/v1/sleep-wellness/sleep-records",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rappels bien-etre",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/sleep-wellness/wellness-reminders",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caregiver & Social (MS5)",
+      "item": [
+        {
+          "name": "Mes contacts",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/contacts",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hub des activites",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/ms5/hub",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -78,12 +582,85 @@
       "name": "Equipment Store (MS6)",
       "item": [
         {
-          "name": "Lister les produits",
-          "request": { "method": "GET", "url": "{{gateway}}/api/v1/store/products" }
+          "name": "Produits",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/store/products",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Lister les categories de produits",
-          "request": { "method": "GET", "url": "{{gateway}}/api/v1/store/categories" }
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/store/categories",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Engine (MS7, partage)",
+      "item": [
+        {
+          "name": "Questions de l'assistant",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/ai/assistant/questions",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tendances de l'utilisateur",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/ai/users/{{userId}}/trends",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -91,16 +668,48 @@
       "name": "Gateway",
       "item": [
         {
-          "name": "Routes declarees",
-          "request": { "method": "GET", "url": "{{gateway}}/actuator/gateway/routes" }
-        },
-        {
-          "name": "Etat du circuit breaker",
-          "request": { "method": "GET", "url": "{{gateway}}/actuator/circuitbreakers" }
+          "name": "Documentation unifiee (Swagger)",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/swagger-ui.html",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Documentation MS2 via la Gateway",
-          "request": { "method": "GET", "url": "{{gateway}}/docs/ms2/v3/api-docs" }
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/docs/ms2/v3/api-docs",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
