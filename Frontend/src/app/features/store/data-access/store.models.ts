@@ -197,4 +197,3 @@ export interface KitResponse {
   message: string | null;
   disclaimer: string;
 }
-

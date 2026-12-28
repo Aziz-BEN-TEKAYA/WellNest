@@ -8,12 +8,11 @@ import { STATUS_LABELS } from '../../data-access/admin-stats.status';
 import { StoreApiService } from '../../data-access/store-api.service';
 import { formatPrice, storeErrorMessage } from '../../data-access/store-labels';
 
-
-
 /** Tableau de bord de la boutique, réservé à l'administrateur. */
 @Component({
   selector: 'wn-dashboard-page',
-  imports: [RouterLink, PageHeader, Notice, Icon],  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, PageHeader, Notice, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })
