@@ -92,6 +92,19 @@ export interface HealthAlert {
   when: string;
 }
 
+export type WeatherCode = 'FOG' | 'SUNNY' | 'CLOUDY' | 'WATCH';
+
+/** « Meteo de sante » des 7 derniers jours (GET /profiles/{id}/weather). */
+export interface HealthWeather {
+  weatherCode: WeatherCode;
+  title: string;
+  message: string;
+  watchedCount: number;
+  periodDays: number;
+  nextAppointmentTitle: string | null;
+  daysUntilAppointment: number | null;
+}
+
 export interface HealthInsights {
   trends: Trend[];
   alerts: HealthAlert[];
@@ -223,6 +236,11 @@ export class HealthProfileDataService {
   }
 
   /** Tendances sur 30 jours et alertes du dossier ; une partie indisponible n'empeche pas l'affichage du reste. */
+  /** Meteo de sante ; null si MS3 ne repond pas (le reste de la page s'affiche quand meme). */
+  weather(profileId: number): Observable<HealthWeather | null> {
+    return this.http.get<HealthWeather>(`${this.baseUrl}/profiles/${profileId}/weather`).pipe(catchError(() => of(null)));
+  }
+
   insights(profileId: number, days = 30): Observable<HealthInsights> {
     const params = { profileId };
     return forkJoin({

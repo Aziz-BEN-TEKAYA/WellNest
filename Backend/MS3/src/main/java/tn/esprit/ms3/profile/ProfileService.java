@@ -3,19 +3,20 @@ package tn.esprit.ms3.profile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.ms3.dto.ActivityClearance;
 import tn.esprit.ms3.dto.ExportRecord;
+import tn.esprit.ms3.dto.HealthWeather;
 import tn.esprit.ms3.dto.LatestMeasurement;
 import tn.esprit.ms3.dto.TrendReport;
 import tn.esprit.ms3.dto.UserAllergies;
 import tn.esprit.ms3.event.MeasurementToWatchEvent;
+import tn.esprit.ms3.exception.ResourceNotFoundException;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -72,7 +73,8 @@ public class ProfileService {
 
     public Allergy updateAllergy(Long id, Allergy in) {
         Profile p = repo.findByAllergies_Id(id).orElseThrow(() -> notFound("Allergie", id));
-        Allergy a = p.getAllergies().stream().filter(x -> x.getId().equals(id)).findFirst().get();
+        Allergy a = p.getAllergies().stream().filter(x -> x.getId().equals(id)).findFirst()
+                .orElseThrow(() -> notFound("Allergie", id));
         a.setName(in.getName());
         return a;
     }
@@ -98,7 +100,8 @@ public class ProfileService {
 
     public Treatment updateTreatment(Long id, Treatment in) {
         Profile p = repo.findByTreatments_Id(id).orElseThrow(() -> notFound("Traitement", id));
-        Treatment t = p.getTreatments().stream().filter(x -> x.getId().equals(id)).findFirst().get();
+        Treatment t = p.getTreatments().stream().filter(x -> x.getId().equals(id)).findFirst()
+                .orElseThrow(() -> notFound("Traitement", id));
         t.setName(in.getName());
         t.setDosage(in.getDosage());
         t.setStartDate(in.getStartDate());
@@ -127,11 +130,14 @@ public class ProfileService {
 
     public Appointment updateAppointment(Long id, Appointment in) {
         Profile p = repo.findByAppointments_Id(id).orElseThrow(() -> notFound("Rendez-vous", id));
-        Appointment a = p.getAppointments().stream().filter(x -> x.getId().equals(id)).findFirst().get();
+        Appointment a = p.getAppointments().stream().filter(x -> x.getId().equals(id)).findFirst()
+                .orElseThrow(() -> notFound("Rendez-vous", id));
+        if (!in.getDateTime().equals(a.getDateTime())) {
+            a.setReminderSent(false);       // nouvelle date : le rappel (@Scheduled) sera renvoye
+        }
         a.setDateTime(in.getDateTime());
         a.setDoctorName(in.getDoctorName());
         a.setReason(in.getReason());
-        if (in.getReminderSent() != null) a.setReminderSent(in.getReminderSent());
         return a;
     }
 
@@ -196,6 +202,80 @@ public class ProfileService {
                 .toList();
     }
 
+    // =================== Meteo de sante ===================
+    /** Resume des 7 derniers jours : mesures a surveiller et prochain rendez-vous. */
+
+    public HealthWeather healthWeather(Long profileId) {
+
+        Profile p = find(profileId);
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime since = now.minusDays(7);
+
+        List<Measurement> recentMeasurements = p.getMeasurements()
+                .stream()
+                .filter(m -> m.getTimestamp() != null)
+                .filter(m -> !m.getTimestamp().isBefore(since))
+                .filter(m -> !m.getTimestamp().isAfter(now))
+                .toList();
+
+        long watchedCount = recentMeasurements.stream()
+                .filter(m -> m.getStatus() == MeasurementStatus.TO_WATCH)
+                .count();
+
+        String weatherCode;
+        String title;
+        String message;
+
+        if (recentMeasurements.isEmpty()) {
+            weatherCode = "FOG";
+            title = "Brouillard";
+            message = "Pas assez de données récentes.";
+        } else if (watchedCount == 0) {
+            weatherCode = "SUNNY";
+            title = "Ciel dégagé";
+            message = "Aucune mesure à surveiller.";
+        } else if (watchedCount <= 2) {
+            weatherCode = "CLOUDY";
+            title = "Partiellement nuageux";
+            message = "Certaines mesures nécessitent une attention.";
+        } else {
+            weatherCode = "WATCH";
+            title = "Journée à surveiller";
+            message = "Plusieurs mesures nécessitent une attention.";
+        }
+
+        Appointment nextAppointment = p.getAppointments()
+                .stream()
+                .filter(a -> a.getDateTime() != null)
+                .filter(a -> !a.getDateTime().isBefore(now))
+                .min(Comparator.comparing(Appointment::getDateTime))
+                .orElse(null);
+
+        String appointmentTitle = null;
+        Long daysUntilAppointment = null;
+
+        if (nextAppointment != null) {
+            appointmentTitle = nextAppointment.getDoctorName() != null
+                    ? nextAppointment.getDoctorName()
+                    : nextAppointment.getReason();
+
+            daysUntilAppointment = ChronoUnit.DAYS
+                    .between(now.toLocalDate(),
+                            nextAppointment.getDateTime().toLocalDate());
+        }
+
+        return new HealthWeather(
+                weatherCode,
+                title,
+                message,
+                watchedCount,
+                7,
+                appointmentTitle,
+                daysUntilAppointment
+        );
+    }
+
     // =================== TrendReport ===================
     public List<TrendReport> trends(Long profileId, MeasurementType type, int days) {
         LocalDateTime since = LocalDateTime.now().minusDays(days);
@@ -230,7 +310,7 @@ public class ProfileService {
     private Profile profileOrThrow(String userId) {
         // findFirst : tolere les doublons crees pendant les tests (on prend le plus ancien profil)
         return repo.findFirstByUserIdOrderByIdAsc(userId).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun profil pour l'utilisateur " + userId));
+                new ResourceNotFoundException("Aucun profil pour l'utilisateur " + userId));
     }
 
     /** Profil complet du senior (page « Ma sante » du front, qui ne connait que le userId). */
@@ -272,7 +352,7 @@ public class ProfileService {
         return measurementRepo.latestOfType(userId, type, PageRequest.of(0, 1)).stream()
                 .findFirst()
                 .map(m -> new LatestMeasurement(m.getType(), m.getValue(), m.getUnit(), m.getTimestamp()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Aucune mesure " + type + " pour l'utilisateur " + userId));
     }
 
@@ -306,7 +386,7 @@ public class ProfileService {
         return Math.round(x * 100.0) / 100.0;
     }
 
-    private ResponseStatusException notFound(String what, Long id) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, what + " " + id + " introuvable");
+    private ResourceNotFoundException notFound(String what, Long id) {
+        return new ResourceNotFoundException(what + " " + id + " introuvable");
     }
 }

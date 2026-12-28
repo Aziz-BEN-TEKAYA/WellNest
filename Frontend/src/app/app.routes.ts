@@ -11,6 +11,13 @@ import { Shell } from './core/layout/shell';
  */
 export const routes: Routes = [
   {
+    path: 'emergency-pass/:token',
+    title: 'Passeport d\'urgence — WellNest',
+    loadComponent: () =>
+      import('./features/health-profile/pages/emergency-pass-public/emergency-pass-public.page')
+        .then((m) => m.EmergencyPassPublicPage),
+  },
+  {
     path: '',
     component: Shell,
     children: [

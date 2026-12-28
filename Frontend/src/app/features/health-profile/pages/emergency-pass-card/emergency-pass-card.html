@@ -1,0 +1,69 @@
+<section class="wn-card wn-section" aria-labelledby="pass-title">
+  <div class="wn-section-head">
+    <div>
+      <h2 id="pass-title">Passeport d'urgence</h2>
+      <p class="wn-small wn-muted">En cas de malaise, les secours scannent le QR code et voient l'essentiel, sans connexion.</p>
+    </div>
+  </div>
+
+  @if (message()) {
+    <wn-notice variant="info" icon="info"><p>{{ message() }}</p></wn-notice>
+  }
+  @if (error()) {
+    <wn-notice variant="warning" title="Attention"><p>{{ error() }}</p></wn-notice>
+  }
+
+  <form class="wn-write pass-form" (submit)="$event.preventDefault(); save(form)" #form>
+    <div class="wn-field">
+      <label for="ep-blood">Groupe sanguin</label>
+      <input id="ep-blood" name="bloodType" maxlength="3" placeholder="Ex. O+" [value]="pass()?.bloodType ?? ''" />
+    </div>
+    <div class="wn-field">
+      <label for="ep-contact">Personne à prévenir</label>
+      <input id="ep-contact" name="contactName" maxlength="120" [value]="pass()?.emergencyContactName ?? ''" />
+    </div>
+    <div class="wn-field">
+      <label for="ep-phone">Son téléphone</label>
+      <input id="ep-phone" name="contactPhone" type="tel" placeholder="Ex. +216 20 000 000"
+             [value]="pass()?.emergencyContactPhone ?? ''" />
+    </div>
+    <div class="wn-field">
+      <label for="ep-allergies">Allergies</label>
+      <input id="ep-allergies" name="allergies" maxlength="1000" [value]="pass()?.allergies ?? ''" />
+    </div>
+    <div class="wn-field wide">
+      <label for="ep-treatments">Traitements</label>
+      <input id="ep-treatments" name="treatments" maxlength="1000" [value]="pass()?.treatments ?? ''" />
+    </div>
+    <label class="active">
+      <input type="checkbox" name="active" [checked]="pass()?.active ?? true" /> Lien actif
+    </label>
+    <div class="actions wide">
+      <button type="submit" class="wn-btn" [disabled]="busy()"><wn-icon name="check" /> Enregistrer</button>
+      @if (pass()?.shareToken) {
+        <button type="button" class="wn-btn wn-btn--outline" [disabled]="busy()" (click)="rotate()">Changer le lien</button>
+      }
+    </div>
+  </form>
+
+  @if (shareUrl(); as url) {
+    <div class="share">
+      @if (qrCode(); as qr) {
+        <img [src]="qr" alt="QR code du passeport d'urgence" width="140" height="140" />
+      }
+      <div class="share-text">
+        <p class="wn-small wn-muted">Imprimez ce QR code ou partagez le lien avec vos proches.</p>
+        <div class="actions">
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="copy()">
+            {{ copied() ? 'Lien copié' : 'Copier le lien' }}
+          </button>
+          <a class="wn-btn wn-btn--outline wn-btn--small" [href]="url" target="_blank" rel="noopener">Voir la fiche</a>
+          @if (qrCode(); as qr) {
+            <a class="wn-btn wn-btn--outline wn-btn--small" [href]="qr" download="wellnest-passeport-urgence.png">Télécharger le QR code</a>
+          }
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="share()">Partager</button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

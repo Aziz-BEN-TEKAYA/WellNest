@@ -41,7 +41,8 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS = {
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-            "/actuator/health/**", "/actuator/info", "/error"
+            "/actuator/health/**", "/actuator/info", "/error",
+            "/api/health/emergency-pass/*"          // passeport d'urgence : lien du QR code, sans connexion
     };
 
     @Bean

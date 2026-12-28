@@ -32,6 +32,8 @@
 }
 
 @if (profile(); as p) {
+  <wn-health-weather-card [profileId]="p.profileId" />
+
   <section class="wn-grid wn-grid--3" aria-label="Mes dernières mesures">
     @for (m of p.measures; track m.title) {
       <wn-stat-card [icon]="m.icon" [tone]="m.tone" [title]="m.title" [value]="m.value" [caption]="m.caption">
@@ -351,6 +353,8 @@
     </div>
     <p class="wn-small wn-muted footnote">Vos allergies et vos antécédents servent aussi à signaler les plats à éviter ou à limiter dans « Repas et eau », et à adapter les idées d’activités.</p>
   </section>
+
+  <wn-emergency-pass-card [profileId]="p.profileId" />
 
   @if (!followsSenior) {
     <section class="wn-card wn-section" aria-labelledby="access-title">

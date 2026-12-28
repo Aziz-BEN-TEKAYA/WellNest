@@ -88,6 +88,10 @@ export class AuthService {
 
   /** Appele une seule fois, avant l'affichage de l'application. */
   async init(): Promise<void> {
+    // Passeport d'urgence (lien du QR code) : page publique, aucune connexion demandee
+    if (location.pathname.startsWith('/emergency-pass/')) {
+      return;
+    }
     const kc = this.config.keycloak;
     if (!kc.enabled) {
       console.info('[WellNest] Keycloak desactive : mode demonstration.');

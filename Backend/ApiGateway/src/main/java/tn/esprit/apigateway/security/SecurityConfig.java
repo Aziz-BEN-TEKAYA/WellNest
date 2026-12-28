@@ -31,7 +31,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_PATHS = {
             "/eureka/**", "/actuator/**",
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/webjars/**", "/docs/**",
-            "/fallback/**"
+            "/fallback/**",
+            "/api/health/emergency-pass/*"          // passeport d'urgence (QR code) : sans connexion
     };
 
     @Bean
