@@ -8,6 +8,37 @@
   <wn-notice variant="info" icon="info"><p>{{ pendingMessage() }}</p></wn-notice>
 }
 
+@if (weather(); as w) {
+  <section
+    class="wn-card wn-section weather-card"
+    [class]="'wn-card wn-section weather-card weather-' + w.weatherCode.toLowerCase()"
+    aria-label="Météo santé"
+  >
+    <div class="wn-section-head weather-head">
+      <div>
+        <span class="weather-code">{{ w.weatherCode }}</span>
+        <h2>{{ w.title }}</h2>
+      </div>
+      <span class="wn-small wn-muted weather-count">
+        {{ w.watchedCount }} à surveiller · {{ w.periodDays }} j
+      </span>
+    </div>
+
+    <p class="weather-message">{{ w.message }}</p>
+
+    @if (w.nextAppointmentTitle) {
+      <p class="wn-small weather-next">
+        Prochain rendez-vous : <strong>{{ w.nextAppointmentTitle }}</strong>
+        @if (w.daysUntilAppointment !== null) {
+          <span>
+            (dans {{ w.daysUntilAppointment }} jour{{ w.daysUntilAppointment > 1 ? 's' : '' }})
+          </span>
+        }
+      </p>
+    }
+  </section>
+}
+
 @if (profile(); as p) {
   <section class="wn-grid wn-grid--3" aria-label="Mes dernières mesures">
     @for (m of p.measures; track m.title) {
@@ -76,3 +107,107 @@
     <p class="wn-small wn-muted footnote">Informations déclarées par vous. Vous choisissez qui peut les voir dans « Mes proches ».</p>
   </section>
 }
+
+<section class="wn-card wn-section" aria-label="Passeport d'urgence">
+  <div class="wn-section-head">
+    <div>
+      <h2>Passeport d'urgence</h2>
+      <p class="wn-small wn-muted">Partagez vos informations vitales via un lien sécurisé.</p>
+    </div>
+    <label class="wn-small">
+      <input type="checkbox" [(ngModel)]="emergencyPass.active" name="active" />
+      Actif
+    </label>
+  </div>
+
+  @if (passStatusMessage()) {
+    <wn-notice variant="info" icon="info"><p>{{ passStatusMessage() }}</p></wn-notice>
+  }
+  @if (passError()) {
+    <wn-notice variant="warning" title="Attention"><p>{{ passError() }}</p></wn-notice>
+  }
+
+  <form (ngSubmit)="saveEmergencyPass()" class="wn-grid wn-grid--2">
+    <label>
+      <span class="wn-small">Groupe sanguin</span>
+      <input type="text" [(ngModel)]="emergencyPass.bloodType" name="bloodType" placeholder="Ex. O+" />
+    </label>
+
+    <label>
+      <span class="wn-small">Contact d'urgence (nom)</span>
+      <input type="text" [(ngModel)]="emergencyPass.emergencyContactName" name="emergencyContactName" placeholder="Ex. Sami Ben Ali" />
+    </label>
+
+    <label>
+      <span class="wn-small">Contact d'urgence (téléphone)</span>
+      <input type="text" [(ngModel)]="emergencyPass.emergencyContactPhone" name="emergencyContactPhone" placeholder="Ex. +216 20 000 000" />
+    </label>
+
+    <label>
+      <span class="wn-small">Allergies</span>
+      <input type="text" [(ngModel)]="emergencyPass.allergies" name="allergies" placeholder="Ex. Pénicilline" />
+    </label>
+
+    <label class="grow">
+      <span class="wn-small">Traitements</span>
+      <input type="text" [(ngModel)]="emergencyPass.treatments" name="treatments" placeholder="Ex. Comprimé tension le matin" />
+    </label>
+
+    <div class="wn-section-head" style="grid-column: 1 / -1; gap: 0.75rem; justify-content: flex-start;">
+      <button type="submit" class="wn-btn" [disabled]="savingPass()">
+        {{ savingPass() ? 'Enregistrement...' : 'Enregistrer' }}
+      </button>
+      <button
+        type="button"
+        class="wn-btn wn-btn--outline"
+        [disabled]="rotatingToken() || !emergencyPass.shareToken"
+        (click)="rotateEmergencyToken()"
+      >
+        {{ rotatingToken() ? 'Régénération...' : 'Régénérer le lien' }}
+      </button>
+    </div>
+  </form>
+
+  @if (shareUrl; as url) {
+    <div class="ep-share-box">
+      @if (qrCodeDataUrl(); as qr) {
+        <div class="ep-qr-frame">
+          <img [src]="qr" alt="QR Code du passeport d'urgence" width="140" height="140" />
+        </div>
+      }
+
+      <div class="ep-share-content">
+        <h3>Carte de secours prête à partager</h3>
+        <p class="wn-small wn-muted">
+          Scannez le QR code ou cliquez sur la pastille ci-dessous pour copier le lien sécurisé.
+        </p>
+
+        <button
+          type="button"
+          class="ep-link-pill"
+          (click)="copyShareLink()"
+          title="Cliquer pour copier le lien"
+        >
+          <span class="ep-link-text">{{ shortShareLabel }}</span>
+          <span class="ep-pill-badge">
+            {{ copiedLink() ? 'Copié ✓' : 'Cliquer pour copier' }}
+          </span>
+        </button>
+
+        <div class="ep-share-actions">
+          <a class="wn-btn wn-btn--outline wn-btn--small" [href]="url" target="_blank" rel="noopener">
+            Ouvrir la fiche
+          </a>
+          @if (qrCodeDataUrl()) {
+            <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="downloadQrCode()">
+              Télécharger QR
+            </button>
+          }
+          <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="sharePass()">
+            Partager
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

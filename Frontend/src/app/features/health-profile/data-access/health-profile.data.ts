@@ -1,5 +1,7 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { catchError, Observable, of } from 'rxjs';
+import { APP_CONFIG } from '../../../core/config/app-config';
 import { IconName, Tone } from '../../../shared/ui';
 
 export interface Measure {
@@ -33,13 +35,28 @@ export interface HealthProfile {
   record: { treatments: string[]; allergies: string[]; history: string[] };
 }
 
+export type WeatherCode = 'FOG' | 'SUNNY' | 'CLOUDY' | 'WATCH';
+
+export interface HealthWeather {
+  weatherCode: WeatherCode;
+  title: string;
+  message: string;
+  watchedCount: number;
+  periodDays: number;
+  nextAppointmentTitle: string | null;
+  daysUntilAppointment: number | null;
+}
+
 /**
- * Donnees « Ma sante ». SIMULEES pour la demonstration.
- * Responsable MS1 : remplacer load() par des appels HttpClient vers le microservice Health Profile
- * (en gardant l'interface HealthProfile, la page n'aura pas a changer).
+ * Données « Ma santé ».
+ * - load() reste simulé pour la démonstration.
+ * - loadWeather() appelle l'endpoint météo MS3 via APP_CONFIG.apiBaseUrl.
  */
 @Injectable({ providedIn: 'root' })
 export class HealthProfileDataService {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(APP_CONFIG, { optional: true });
+
   load(): Observable<HealthProfile> {
     return of({
       measures: [
@@ -70,5 +87,14 @@ export class HealthProfileDataService {
         history: ['Tension élevée depuis 2015', 'Opération du genou en 2019'],
       },
     });
+  }
+
+  loadWeather(profileId = 1): Observable<HealthWeather | null> {
+    const baseUrl = (this.config?.apiBaseUrl ?? '').replace(/\/+$/, '');
+    const url = `${baseUrl}/api/health/profiles/${profileId}/weather`;
+
+    return this.http.get<HealthWeather>(url).pipe(
+      catchError(() => of(null))
+    );
   }
 }

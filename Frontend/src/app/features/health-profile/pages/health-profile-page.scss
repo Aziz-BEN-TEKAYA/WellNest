@@ -22,3 +22,145 @@
 
 .grow { flex: 1; h3, p { margin: 0; } }
 .footnote { margin-top: .8rem; }
+.weather-card {
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #cbd5e1;
+  border-left-width: 5px;
+  background: #f8fafc;
+}
+
+.weather-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+
+  h2 {
+    margin: 2px 0 0;
+    font-size: 1.05rem;
+  }
+}
+
+.weather-code {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+
+.weather-count {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.weather-message {
+  margin: 8px 0 0;
+}
+
+.weather-next {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+.weather-fog {
+  border-left-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.weather-sunny {
+  border-left-color: #eab308;
+  background: #fefce8;
+}
+
+.weather-cloudy {
+  border-left-color: #38bdf8;
+  background: #f0f9ff;
+}
+
+.weather-watch {
+  border-left-color: #ef4444;
+  background: #fef2f2;
+
+}
+.ep-share-box {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.ep-qr-frame {
+  padding: 0.5rem;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  line-height: 0;
+}
+
+.ep-share-content {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.ep-link-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 460px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+
+  &:hover {
+    border-color: #6ee7b7;
+    background: rgba(110, 231, 183, 0.08);
+  }
+}
+
+.ep-link-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  opacity: 0.9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ep-pill-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+
+.ep-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
