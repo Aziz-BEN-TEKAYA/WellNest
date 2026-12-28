@@ -9,6 +9,7 @@ import {
 
 import { AdminStats } from './admin-stats.models';
 
+
 /**
  * Acces HTTP au microservice Equipment Store (MS6, base /api/v1/store).
  * Une methode par endpoint, sans logique metier : l'etat du panier est gere par CartStore.
@@ -92,6 +93,8 @@ export class StoreApiService {
     const params = new HttpParams().set('needs', needs.join(',')).set('budget', budget).set('userId', userId);
     return this.http.get<KitResponse>(`${this.baseUrl}/kits`, { params });
   }
+
+
 
   adminStats(): Observable<AdminStats> {
     return this.http.get<AdminStats>(`${this.baseUrl}/admin/stats`);

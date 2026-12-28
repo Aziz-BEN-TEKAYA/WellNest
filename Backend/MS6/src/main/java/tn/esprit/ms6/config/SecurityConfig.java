@@ -52,7 +52,10 @@ public class SecurityConfig {
                         // Espace administrateur (statistiques) : ADMIN seulement
                         .requestMatchers("/api/v1/store/admin/**").hasRole("ADMIN")
                         // Le reste (lectures, paniers, commandes, paiement) : utilisateur connecté
-                        .anyRequest().authenticated())
+                        // Export pour l'IA : compte technique ou administrateur
+                        .requestMatchers("/api/v1/store/export/**").hasAnyRole("AI_ENGINE", "ADMIN")
+                        // Le reste : une personne connectée (pas le compte technique)
+                        .anyRequest().hasAnyRole(WELLNEST_ROLES.toArray(String[]::new)))
                 .oauth2ResourceServer(o -> o.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
 
         return http.build();
@@ -69,7 +72,7 @@ public class SecurityConfig {
             }
             return roles.stream()
                     .map(String::valueOf)
-                    .filter(WELLNEST_ROLES::contains)
+                    .filter(r -> WELLNEST_ROLES.contains(r) || "AI_ENGINE".equals(r))
                     .<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r))
                     .toList();
         });
