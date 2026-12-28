@@ -1,0 +1,2 @@
+# Scripts shell : toujours en fins de ligne Linux (sinon "bash\r: not found" sous WSL ou Killercoda)
+*.sh text eol=lf

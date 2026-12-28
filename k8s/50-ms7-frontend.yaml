@@ -1,0 +1,92 @@
+# MS7 AI Engine (Python/FastAPI) et front Angular (nginx).
+
+# ------------------------------------------------------------------ MS7
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: ms7-data, namespace: wellnest }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 512Mi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms7, namespace: wellnest, labels: { app: ms7 } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # base SQLite sur un volume : un seul pod a la fois
+  selector: { matchLabels: { app: ms7 } }
+  template:
+    metadata: { labels: { app: ms7 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms7
+          image: azizbentekaya/wellnest-ms7-ai-engine:1.0
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8087 }]
+          env:
+            - { name: TZ, value: Africa/Tunis }
+            # MS7 ecoute sur l'IP de son pod et s'annonce sous cette IP dans Eureka (comme les services Spring)
+            - name: MS7_HOST
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - { name: MS7_PORT, value: "8087" }
+            - { name: EUREKA_URL, value: "http://eureka-server:8761/eureka" }
+            - { name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka:29092" }
+            - { name: WELLNEST_SECURITY_ENABLED, value: "false" }
+            - { name: KEYCLOAK_ISSUER_URI, value: "http://keycloak:8180/realms/wellnest" }
+            - { name: MS7_LLM_ENABLED, value: "false" }   # pas d'Ollama : phrases modeles
+          readinessProbe:
+            tcpSocket: { port: 8087 }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 768Mi }
+          volumeMounts: [{ name: data, mountPath: /app/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: ms7-data } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms7, namespace: wellnest }
+spec:
+  selector: { app: ms7 }
+  ports: [{ port: 8087 }]
+
+# ------------------------------------------------------------------ Front
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: frontend, namespace: wellnest, labels: { app: frontend } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: frontend } }
+  template:
+    metadata: { labels: { app: frontend } }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: frontend
+          image: azizbentekaya/wellnest-frontend:1.0
+          imagePullPolicy: Never
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 32Mi, cpu: 20m }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            # Remplace la configuration nginx de l'image (DNS de Docker) par celle du cluster
+            - { name: nginx, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf }
+      volumes: [{ name: nginx, configMap: { name: frontend-nginx } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: frontend, namespace: wellnest }
+spec:
+  selector: { app: frontend }
+  ports: [{ port: 80 }]

@@ -1,0 +1,217 @@
+# Infrastructure : Kafka, Keycloak, MySQL (MS1-MS3) et PostgreSQL (MS4-MS6).
+# Les donnees sont gardees dans des PersistentVolumeClaims (stockage local-path de k3s).
+
+# ------------------------------------------------------------------ Kafka (KRaft, un seul noeud)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: kafka-data, namespace: wellnest }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kafka, namespace: wellnest, labels: { app: kafka } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: kafka } }
+  template:
+    metadata: { labels: { app: kafka } }
+    spec:
+      enableServiceLinks: false   # sinon Kubernetes injecte KAFKA_PORT=..., que l'image prend pour un reglage Kafka
+      containers:
+        - name: kafka
+          image: apache/kafka:4.1.1
+          ports: [{ containerPort: 29092 }]
+          env:
+            - { name: KAFKA_NODE_ID, value: "1" }
+            - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
+            - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
+            - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER }
+            - { name: KAFKA_LISTENERS, value: "INTERNAL://:29092,CONTROLLER://:9093" }
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "INTERNAL://kafka:29092" }
+            - { name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT" }
+            - { name: KAFKA_INTER_BROKER_LISTENER_NAME, value: INTERNAL }
+            - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1" }
+            - { name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS, value: "0" }
+            - { name: KAFKA_NUM_PARTITIONS, value: "3" }
+            - { name: KAFKA_HEAP_OPTS, value: "-Xms128m -Xmx384m" }
+          readinessProbe:
+            tcpSocket: { port: 29092 }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: { memory: 384Mi, cpu: 100m }
+            limits: { memory: 768Mi }
+          volumeMounts: [{ name: data, mountPath: /var/lib/kafka/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: kafka-data } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kafka, namespace: wellnest }
+spec:
+  selector: { app: kafka }
+  ports: [{ name: internal, port: 29092 }]
+
+# ------------------------------------------------------------------ Keycloak
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: keycloak-data, namespace: wellnest }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 512Mi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: keycloak, namespace: wellnest, labels: { app: keycloak } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: keycloak } }
+  template:
+    metadata: { labels: { app: keycloak } }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.2
+          args: ["start-dev", "--http-port=8180", "--import-realm",
+                 "--spi-theme--cache-themes=false", "--spi-theme--cache-templates=false", "--spi-theme--static-max-age=-1"]
+          ports: [{ containerPort: 8180 }, { containerPort: 9000, name: management }]
+          env:
+            # Compte admin de DEVELOPPEMENT (memes valeurs que docker-compose.yml), jamais en production
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, value: admin }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+            # Adresse du navigateur (kubectl port-forward sur localhost:8180) : iss des jetons
+            - { name: KC_HOSTNAME, value: "http://localhost:8180" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+            - { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=65" }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 9000 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 60
+          resources:
+            requests: { memory: 512Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /opt/keycloak/data/h2 }
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+            - { name: theme, mountPath: /opt/keycloak/themes/wellnest/login }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: keycloak-data } }
+        # ConfigMaps creees par deploy.ps1 a partir de infra/keycloak (le depot reste la seule source)
+        - { name: realm, configMap: { name: keycloak-realm } }
+        - name: theme
+          configMap:
+            name: keycloak-theme
+            items:
+              - { key: theme.properties, path: theme.properties }
+              - { key: messages_fr.properties, path: messages/messages_fr.properties }
+              - { key: messages_en.properties, path: messages/messages_en.properties }
+              - { key: wellnest.css, path: resources/css/wellnest.css }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: keycloak, namespace: wellnest }
+spec:
+  selector: { app: keycloak }
+  ports: [{ name: http, port: 8180 }]
+
+# ------------------------------------------------------------------ MySQL : bases de MS1, MS2 et MS3
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: mysql-data, namespace: wellnest }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 2Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mysql, namespace: wellnest, labels: { app: mysql } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: mysql } }
+  template:
+    metadata: { labels: { app: mysql } }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          args: ["--performance-schema=OFF"]   # economise ~200 Mo de memoire
+          ports: [{ containerPort: 3306 }]
+          env:
+            - { name: MYSQL_ALLOW_EMPTY_PASSWORD, value: "yes" }   # comme en developpement ; jamais en production
+          readinessProbe:
+            exec: { command: ["mysqladmin", "ping", "-h", "127.0.0.1"] }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: { memory: 384Mi, cpu: 100m }
+            limits: { memory: 768Mi }
+          volumeMounts: [{ name: data, mountPath: /var/lib/mysql }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: mysql-data } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mysql, namespace: wellnest }
+spec:
+  selector: { app: mysql }
+  ports: [{ port: 3306 }]
+
+# ------------------------------------------------------------------ PostgreSQL : bases de MS4, MS5 et MS6
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: postgres-data, namespace: wellnest }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: postgres, namespace: wellnest, labels: { app: postgres } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          ports: [{ containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_PASSWORD, value: postgres }   # mot de passe de developpement des microservices
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "postgres"] }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { memory: 128Mi, cpu: 50m }
+            limits: { memory: 384Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: postgres-data } }
+        - { name: init, configMap: { name: postgres-init } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: wellnest }
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]

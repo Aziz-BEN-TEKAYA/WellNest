@@ -1,0 +1,8 @@
+# WellNest sur Kubernetes (k3s) : tout est dans le namespace "wellnest".
+# Lancement complet : k8s\deploy.ps1 (cree aussi les ConfigMaps tirees du depot et importe les images).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wellnest
+  labels:
+    app.kubernetes.io/part-of: wellnest

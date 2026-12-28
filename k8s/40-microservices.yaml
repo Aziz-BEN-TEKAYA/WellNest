@@ -1,0 +1,235 @@
+# Les 7 microservices metier : une base par microservice, Kafka pour les evenements.
+---
+# MS1 Nutrition (MySQL)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms1, namespace: wellnest, labels: { app: ms1 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ms1 } }
+  template:
+    metadata: { labels: { app: ms1 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Attend ses dependances (eureka-server, kafka, mysql) : l'equivalent de depends_on de docker compose
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092 && nc -z -w 2 mysql 3306; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms1
+          image: azizbentekaya/wellnest-ms1-nutrition:1.0
+          imagePullPolicy: Never   # image construite en local, importee dans k3s par deploy.ps1
+          ports: [{ containerPort: 8081 }]
+          envFrom: [{ configMapRef: { name: spring-env } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:mysql://mysql:3306/wellnest_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" }
+          readinessProbe:
+            tcpSocket: { port: 8081 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms1, namespace: wellnest }
+spec:
+  selector: { app: ms1 }
+  ports: [{ port: 8081 }]
+---
+# MS2 Physical Activity (MySQL)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms2, namespace: wellnest, labels: { app: ms2 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ms2 } }
+  template:
+    metadata: { labels: { app: ms2 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Attend ses dependances (eureka-server, kafka, mysql) : l'equivalent de depends_on de docker compose
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092 && nc -z -w 2 mysql 3306; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms2
+          image: azizbentekaya/wellnest-ms2-activity:1.0
+          imagePullPolicy: Never   # image construite en local, importee dans k3s par deploy.ps1
+          ports: [{ containerPort: 8082 }]
+          envFrom: [{ configMapRef: { name: spring-env } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:mysql://mysql:3306/ms2_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" }
+          readinessProbe:
+            tcpSocket: { port: 8082 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms2, namespace: wellnest }
+spec:
+  selector: { app: ms2 }
+  ports: [{ port: 8082 }]
+---
+# MS3 Health Profile (MySQL)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms3, namespace: wellnest, labels: { app: ms3 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ms3 } }
+  template:
+    metadata: { labels: { app: ms3 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Attend ses dependances (eureka-server, kafka, mysql) : l'equivalent de depends_on de docker compose
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092 && nc -z -w 2 mysql 3306; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms3
+          image: azizbentekaya/wellnest-ms3-health:1.0
+          imagePullPolicy: Never   # image construite en local, importee dans k3s par deploy.ps1
+          ports: [{ containerPort: 8083 }]
+          envFrom: [{ configMapRef: { name: spring-env } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:mysql://mysql:3306/ms3_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" }
+          readinessProbe:
+            tcpSocket: { port: 8083 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms3, namespace: wellnest }
+spec:
+  selector: { app: ms3 }
+  ports: [{ port: 8083 }]
+---
+# MS4 Sleep & Wellness (PostgreSQL)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms4, namespace: wellnest, labels: { app: ms4 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ms4 } }
+  template:
+    metadata: { labels: { app: ms4 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Attend ses dependances (eureka-server, kafka, postgres) : l'equivalent de depends_on de docker compose
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092 && nc -z -w 2 postgres 5432; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms4
+          image: azizbentekaya/wellnest-ms4-sleep:1.0
+          imagePullPolicy: Never   # image construite en local, importee dans k3s par deploy.ps1
+          ports: [{ containerPort: 8084 }]
+          envFrom: [{ configMapRef: { name: spring-env } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/ms4_db" }
+          readinessProbe:
+            tcpSocket: { port: 8084 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms4, namespace: wellnest }
+spec:
+  selector: { app: ms4 }
+  ports: [{ port: 8084 }]
+---
+# MS5 Caregiver & Social (PostgreSQL) : verifie toujours le jeton Keycloak
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms5, namespace: wellnest, labels: { app: ms5 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ms5 } }
+  template:
+    metadata: { labels: { app: ms5 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Attend ses dependances (eureka-server, kafka, postgres) : l'equivalent de depends_on de docker compose
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092 && nc -z -w 2 postgres 5432; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms5
+          image: azizbentekaya/wellnest-ms5-caregiver:1.0
+          imagePullPolicy: Never   # image construite en local, importee dans k3s par deploy.ps1
+          ports: [{ containerPort: 8085 }]
+          envFrom: [{ configMapRef: { name: spring-env } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/ms5_db" }
+          readinessProbe:
+            tcpSocket: { port: 8085 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms5, namespace: wellnest }
+spec:
+  selector: { app: ms5 }
+  ports: [{ port: 8085 }]
+---
+# MS6 Store (PostgreSQL)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ms6, namespace: wellnest, labels: { app: ms6 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ms6 } }
+  template:
+    metadata: { labels: { app: ms6 } }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Attend ses dependances (eureka-server, kafka, postgres) : l'equivalent de depends_on de docker compose
+        - name: wait
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z -w 2 eureka-server 8761 && nc -z -w 2 kafka 29092 && nc -z -w 2 postgres 5432; do echo attente; sleep 3; done"]
+      containers:
+        - name: ms6
+          image: azizbentekaya/wellnest-ms6-store:1.0
+          imagePullPolicy: Never   # image construite en local, importee dans k3s par deploy.ps1
+          ports: [{ containerPort: 8086 }]
+          envFrom: [{ configMapRef: { name: spring-env } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/ms6_db" }
+          readinessProbe:
+            tcpSocket: { port: 8086 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }
+            limits: { memory: 640Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ms6, namespace: wellnest }
+spec:
+  selector: { app: ms6 }
+  ports: [{ port: 8086 }]

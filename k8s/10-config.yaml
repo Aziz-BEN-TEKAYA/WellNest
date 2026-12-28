@@ -1,0 +1,63 @@
+# Reglages communs aux microservices Spring Boot (memes valeurs que docker-compose.yml).
+# Les variables d'environnement deviennent des proprietes Spring (EUREKA_URL -> eureka.url...).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spring-env
+  namespace: wellnest
+data:
+  TZ: Africa/Tunis
+  JAVA_TOOL_OPTIONS: -Xms64m -Xmx320m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  # Chaque pod s'annonce dans Eureka avec son IP : la Gateway le joint directement (load balancing par Eureka)
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  WELLNEST_SECURITY_ENABLED: "false"
+  # Jetons emis pour l'adresse du navigateur (port-forward localhost:8180), cles lues en interne
+  KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/wellnest
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/wellnest/protocol/openid-connect/certs
+---
+# Bases PostgreSQL de MS4, MS5 et MS6 (executees une seule fois, a la creation du volume)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: wellnest
+data:
+  01-databases.sql: |
+    CREATE DATABASE ms4_db;
+    CREATE DATABASE ms5_db;
+    CREATE DATABASE ms6_db;
+---
+# nginx du front : relaie /api vers la Gateway. Le DNS est celui du cluster (CoreDNS), pas celui de Docker.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-nginx
+  namespace: wellnest
+data:
+  default.conf: |
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+        resolver kube-dns.kube-system.svc.cluster.local valid=10s;
+
+        location /api/ {
+            set $gateway http://gateway.wellnest.svc.cluster.local:8888;
+            proxy_pass $gateway;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_read_timeout 60s;
+        }
+
+        # Ancien fichier JS/CSS (apres une nouvelle version) : 404, le front recharge alors la page
+        location ~* \.(js|mjs|css|map)$ {
+            try_files $uri =404;
+        }
+
+        location / {
+            add_header Cache-Control "no-cache";
+            try_files $uri $uri/ /index.html;
+        }
+    }
