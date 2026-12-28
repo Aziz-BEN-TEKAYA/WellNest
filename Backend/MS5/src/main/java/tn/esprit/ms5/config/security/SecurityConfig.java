@@ -51,6 +51,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
+                        // Documentation Swagger : lisible sans jeton (les appels, eux, demandent un jeton)
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/ms5/export/**").hasAnyRole("AI_ENGINE", "ADMIN")
                         // AI_ENGINE n'a acces a rien d'autre
                         .anyRequest().hasAnyRole("RETIREE", "CAREGIVER", "SPECIALIST", "ADMIN"))
