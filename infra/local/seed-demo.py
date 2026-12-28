@@ -302,6 +302,58 @@ def ensure_accounts(usernames: list[str]) -> None:
     ensure_user_profile(headers)
     ensure_followed(headers, users)
     ensure_followed_mapper(headers)
+    ensure_client_roles(headers, users)
+    ensure_default_scopes(headers)
+
+
+def ensure_default_scopes(headers: dict) -> None:
+    """Scopes par defaut des clients du fichier (ex. kc-admin-api du front : sans lui, Keycloak 26 refuse
+    l'API d'administration a la page Administration), s'ils manquent (realm importe avant)."""
+    admin_url = f"{KEYCLOAK}/admin/realms/wellnest"
+    with urllib.request.urlopen(urllib.request.Request(f"{admin_url}/client-scopes", headers=headers)) as r:
+        scopes = {x["name"]: x["id"] for x in json.load(r)}
+    for c in realm()["clients"]:
+        wanted = c.get("defaultClientScopes") or []
+        if not wanted:
+            continue
+        with urllib.request.urlopen(urllib.request.Request(f"{admin_url}/clients?clientId={c['clientId']}",
+                                                           headers=headers)) as r:
+            found = json.load(r)
+        if not found:
+            continue
+        url = f"{admin_url}/clients/{found[0]['id']}/default-client-scopes"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+            have = {x["name"] for x in json.load(r)}
+        for name in wanted:
+            if name not in have and name in scopes:
+                urllib.request.urlopen(urllib.request.Request(f"{url}/{scopes[name]}", headers=headers, method="PUT"))
+                print(f"Scope {name} ajoute au client {c['clientId']}")
+
+
+def ensure_client_roles(headers: dict, users: dict) -> None:
+    """Roles de client du fichier (ex. realm-management/manage-users d'admin.wellnest, pour valider les
+    inscriptions depuis la page Administration), s'ils manquent (realm importe avant)."""
+    admin_url = f"{KEYCLOAK}/admin/realms/wellnest"
+    for name, u in users.items():
+        for client_id, roles in (u.get("clientRoles") or {}).items():
+            url = f"{admin_url}/users?" + urllib.parse.urlencode({"username": name, "exact": "true"})
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+                found = json.load(r)
+            with urllib.request.urlopen(urllib.request.Request(f"{admin_url}/clients?clientId={client_id}",
+                                                               headers=headers)) as r:
+                clients = json.load(r)
+            if not found or not clients:
+                continue
+            mapping = f"{admin_url}/users/{found[0]['id']}/role-mappings/clients/{clients[0]['id']}"
+            with urllib.request.urlopen(urllib.request.Request(mapping, headers=headers)) as r:
+                have = {x["name"] for x in json.load(r)}
+            if set(roles) <= have:
+                continue
+            with urllib.request.urlopen(urllib.request.Request(f"{mapping}/available", headers=headers)) as r:
+                missing = [x for x in json.load(r) if x["name"] in set(roles) - have]
+            urllib.request.urlopen(urllib.request.Request(mapping, data=json.dumps(missing).encode(), headers=headers,
+                                                          method="POST"))
+            print(f"Roles {client_id} ajoutes a {name} : {', '.join(x['name'] for x in missing)}")
 
 
 def ensure_user_profile(headers: dict) -> None:

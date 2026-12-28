@@ -25,6 +25,9 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
     /** Modification : meme controle en excluant le contact en cours de modification. */
     boolean existsByOwnerIdAndActiveTrueAndEmailIgnoreCaseAndIdNot(String ownerId, String email, Long id);
 
+    /** Lien d'un compte : contacts actifs d'un retraite qui portent cet e-mail (casse ignoree). */
+    List<Contact> findByOwnerIdAndActiveTrueAndEmailIgnoreCase(String ownerId, String email);
+
     // POINT D'EXTENSION (T2/T4) : a la desactivation d'un contact, le service annulera aussi ses
     // visites futures PLANNED et ses invitations PENDING. Ces entites n'existent pas encore.
 }

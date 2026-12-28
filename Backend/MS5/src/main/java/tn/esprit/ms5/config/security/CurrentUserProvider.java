@@ -1,6 +1,7 @@
 package tn.esprit.ms5.config.security;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -36,6 +37,22 @@ public class CurrentUserProvider {
             return fromJwt(jwt); // Keycloak
         }
         throw new AuthenticationCredentialsNotFoundException("Type d'authentification non pris en charge");
+    }
+
+    /**
+     * E-mail du compte et personne retraitee suivie, lus dans le JWT Keycloak.
+     * Vide en profil dev (pas de JWT) ou si l'administrateur n'a pas encore valide le compte.
+     */
+    public Optional<AccountLink> accountLink() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
+            String email = jwt.getClaimAsString("email");
+            String followedUserId = jwt.getClaimAsString("followed_user_id");
+            if (StringUtils.hasText(email) && StringUtils.hasText(followedUserId)) {
+                return Optional.of(new AccountLink(email.trim(), followedUserId.trim()));
+            }
+        }
+        return Optional.empty();
     }
 
     private CurrentUser fromJwt(Jwt jwt) {
