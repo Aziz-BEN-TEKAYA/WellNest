@@ -17,6 +17,7 @@ import base64
 import json
 import os
 import random
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -254,6 +255,9 @@ class Api:
     def post(self, path, body, user_header=False, params=None):
         return self.call("POST", path, body=body, params=params, user_header=user_header)
 
+    def put(self, path, body):
+        return self.call("PUT", path, body=body)
+
 
 # ---------- Comptes ----------
 def realm() -> dict:
@@ -295,6 +299,57 @@ def ensure_accounts(usernames: list[str]) -> None:
         urllib.request.urlopen(urllib.request.Request(f"{KEYCLOAK}/admin/realms/wellnest/users",
                                                       data=json.dumps(body).encode(), headers=headers, method="POST"))
         print(f"Compte cree dans Keycloak : {name}")
+    ensure_user_profile(headers)
+    ensure_followed(headers, users)
+    ensure_followed_mapper(headers)
+
+
+def ensure_user_profile(headers: dict) -> None:
+    """Profil utilisateur du fichier (attributs WellNest, unmanagedAttributePolicy=ADMIN_EDIT) : sans lui,
+    Keycloak ignore l'attribut followedUserId des aidants. Applique s'il manque (realm importe avant)."""
+    url = f"{KEYCLOAK}/admin/realms/wellnest/users/profile"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+        if json.load(r).get("unmanagedAttributePolicy"):
+            return
+    wanted = realm()["components"]["org.keycloak.userprofile.UserProfileProvider"][0]["config"]["kc.user.profile.config"][0]
+    urllib.request.urlopen(urllib.request.Request(url, data=wanted.encode(), headers=headers, method="PUT"))
+    print("Profil utilisateur WellNest applique dans Keycloak")
+
+
+def ensure_followed(headers: dict, users: dict) -> None:
+    """Attribut followedUserId (senior suivi) des aidants et specialistes du fichier, s'il manque."""
+    for name, u in users.items():
+        followed = u.get("attributes", {}).get("followedUserId")
+        if not followed:
+            continue
+        url = f"{KEYCLOAK}/admin/realms/wellnest/users?" + urllib.parse.urlencode({"username": name, "exact": "true"})
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+            found = json.load(r)
+        if not found or (found[0].get("attributes") or {}).get("followedUserId") == followed:
+            continue
+        current = found[0]
+        current["attributes"] = {**(current.get("attributes") or {}), "followedUserId": followed}
+        urllib.request.urlopen(urllib.request.Request(f"{KEYCLOAK}/admin/realms/wellnest/users/{current['id']}",
+                                                      data=json.dumps(current).encode(), headers=headers, method="PUT"))
+        print(f"Senior suivi enregistre pour {name}")
+
+
+def ensure_followed_mapper(headers: dict) -> None:
+    """Claim followed_user_id dans les jetons du front et du client gateway (Postman, Swagger) : un aidant ou un
+    specialiste n'accede qu'au senior qu'il suit. Ajoute s'il manque (realm importe avant)."""
+    base = f"{KEYCLOAK}/admin/realms/wellnest/clients"
+    for client_id in ("wellnest-frontend", "gateway"):
+        with urllib.request.urlopen(urllib.request.Request(f"{base}?clientId={client_id}", headers=headers)) as r:
+            client = json.load(r)[0]
+        models = f"{base}/{client['id']}/protocol-mappers/models"
+        with urllib.request.urlopen(urllib.request.Request(models, headers=headers)) as r:
+            if any(m["name"] == "followed-user-id" for m in json.load(r)):
+                continue
+        mapper = next(m for c in realm()["clients"] if c["clientId"] == client_id for m in c["protocolMappers"]
+                      if m["name"] == "followed-user-id")
+        urllib.request.urlopen(urllib.request.Request(models, data=json.dumps(mapper).encode(), headers=headers,
+                                                      method="POST"))
+        print(f"Claim followed_user_id ajoute aux jetons du client {client_id}")
 
 
 def subject(token: str) -> str:
@@ -371,6 +426,105 @@ def seed_activity(api: Api, p: Profile, days: list[date], rnd: random.Random):
                                            "durationMinutes": rnd.choice(p.session_minutes),
                                            "perceivedEffort": rnd.choice(p.effort), "source": "MANUAL"})
             count += 1
+
+
+# ---------- Hub d'activites (MS5) : proches et avis de seances ----------
+# Fatima a deja son cercle (Karim, Leila, Amel), cree par DemoDataInitializer de MS5. Les autres retraite(e)s
+# recoivent ici un ou deux proches, eux-memes retraite(e)s avec un compte ; Ridha et Tahar n'en ont pas.
+# Les avis passent par le vrai chemin : seance et avis dans MS2, evenement Kafka activity.session-reviewed,
+# puis hub de MS5 (« Vos proches ont aime » ; une activite aimee par deux proches devient une idee de sortie).
+CIRCLES = {   # retraite(e) -> (proche, lien affiche, type de contact)
+    "mongi.trabelsi": (("naima.chebbi", "Votre voisine, yoga du mardi", "NEIGHBOR"),
+                       ("habib.jaziri", "Ami, club de marche", "FRIEND")),
+    "saida.gharbi": (("zohra.belhaj", "Votre cousine", "FAMILY"),),
+    "habib.jaziri": (("mongi.trabelsi", "Ami d'enfance", "FRIEND"),),
+    "naima.chebbi": (("saida.gharbi", "Votre sœur", "FAMILY"),
+                     ("tahar.ayari", "Ami, chorale du quartier", "FRIEND")),
+    "zohra.belhaj": (("tahar.ayari", "Votre frère", "FAMILY"),),
+}
+CIRCLE_REVIEWS = {
+    "aidant": (("Marche lente", 5, "Une belle promenade, à refaire ensemble le dimanche."),
+               ("Gym douce sur chaise", 4, "Facile à suivre, même avec un genou fragile.")),
+    "specialiste": (("Marche lente", 5, "Excellent pour le cœur et l'équilibre, sans risque."),
+                    ("Exercices d'equilibre", 5, "Je le recommande pour prévenir les chutes.")),
+    "naima.chebbi": (("Yoga doux", 5, "On respire, on s'étire : je dors mieux depuis."),
+                     ("Marche lente", 5, "Notre tour du quartier du matin, toujours agréable.")),
+    "mongi.trabelsi": (("Marche nordique", 5, "Les bâtons aident beaucoup, même dans les montées."),
+                       ("Marche lente", 4, "Parfait pour les jours de repos.")),
+    "zohra.belhaj": (("Exercices d'equilibre", 5, "Je me sens plus sûre de moi dans l'escalier."),
+                     ("Gym douce sur chaise", 5, "Assise, sans peur de tomber : idéal pour moi.")),
+    "habib.jaziri": (("Marche lente", 5, "Doucement mais chaque jour : ma rééducation avance."),
+                     ("Exercices d'equilibre", 4, "Utile après mon opération de la hanche.")),
+    "saida.gharbi": (("Gym douce sur chaise", 4, "Je m'y suis mise sans me fatiguer."),
+                     ("Etirements", 5, "Dix minutes le matin et le dos va mieux.")),
+    "tahar.ayari": (("Tai-chi", 5, "Le meilleur moment de la semaine pour me détendre."),
+                    ("Marche active", 4, "Bon pour le cœur, à faire avant la chaleur.")),
+}
+
+
+def link_contact(owner_id: str, email: str, user_id: str) -> None:
+    """Relie un contact (MS5) au compte Keycloak du proche : aucun ecran ne le fait encore pour un retraite."""
+    sql = (f"update contact set linked_user_id = '{user_id}' where owner_id = '{owner_id}' "
+           f"and lower(email) = '{email.lower()}' and active and linked_user_id is null")
+    try:
+        subprocess.run(["docker", "exec", "wellnest-postgres", "psql", "-U", "postgres", "-d", "ms5_db", "-qc", sql],
+                       check=True, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"  ! contact {email} non relie ({e})")
+
+
+def seed_circles() -> tuple[int, int]:
+    users = {u["username"]: u for u in realm()["users"]}
+    subjects = {name: subject(token_for(name)) for name in {r for c in CIRCLES.values() for r, _, _ in c}}
+    created, errors = 0, 0
+    for owner, relatives in CIRCLES.items():
+        api = Api(token_for(owner), "")
+        api.user_id = subject(api.token)
+        known = {(c.get("email") or "").lower() for c in api.get("/api/contacts")}
+        for relative, relation, kind in relatives:
+            u = users[relative]
+            email = u["email"].lower()
+            if email not in known:
+                api.post("/api/contacts", {"firstName": u["firstName"], "lastName": u["lastName"],
+                                           "relationLabel": relation, "contactType": kind, "caregiver": False,
+                                           "phone": f"+2162{sum(map(ord, relative)) * 7919 % 10_000_000:07d}", "email": email})
+                print(f"  {owner} : proche {u['firstName']} ({relation})")
+            link_contact(api.user_id, email, subjects[relative])
+        created, errors = created + api.created, errors + api.errors
+    return created, errors
+
+
+def seed_circle_reviews(days: list[date]) -> tuple[int, int]:
+    base, created, errors = "/api/v1/activity", 0, 0
+    for username, reviews in CIRCLE_REVIEWS.items():
+        try:
+            token = token_for(username)
+        except (urllib.error.URLError, StopIteration, KeyError) as e:
+            print(f"! Jeton impossible pour '{username}' ({e}) : avis sautes")
+            errors += 1
+            continue
+        api = Api(token, subject(token))
+        sessions = api.get(f"{base}/sessions", {"userId": api.user_id, "from": days[0], "to": days[-1]}) or []
+        reviewed = {s["activityTypeName"] for s in sessions if s.get("feedbackRating")}
+        types = {t["name"]: t["id"] for t in api.get(f"{base}/activity-types")}
+        for n, (activity, rating, comment) in enumerate(reviews):
+            if activity in reviewed or activity not in types:
+                continue
+            session = api.post(f"{base}/sessions", {
+                "userId": api.user_id, "activityTypeId": types[activity],
+                "startTime": at(days[-1 - 2 * n], 10), "durationMinutes": 30, "perceivedEffort": 3, "source": "MANUAL"})
+            if session and api.put(f"{base}/sessions/{session['id']}/feedback",
+                                   {"rating": rating, "comment": comment, "recommended": True}):
+                print(f"  {username} : « {activity} » note {rating}/5")
+        created, errors = created + api.created, errors + api.errors
+    return created, errors
+
+
+def seed_hub(days: list[date]) -> tuple[int, int]:
+    print("\nProches et avis de seances (MS5 ; avis : MS2 -> Kafka -> hub de MS5)")
+    c1, e1 = seed_circles()
+    c2, e2 = seed_circle_reviews(days)
+    return c1 + c2, e1 + e2
 
 
 # ---------- MS4 : sommeil et bien-etre ----------
@@ -491,8 +645,17 @@ def main():
     parser.add_argument("--user", default="all", help=f"un compte ({', '.join(PROFILES)}) ou all (defaut)")
     parser.add_argument("--days", type=int, default=28, help="nombre de jours jusqu'a hier (defaut : 28)")
     parser.add_argument("--list", action="store_true", help="afficher les profils sans rien envoyer")
+    parser.add_argument("--circle", action="store_true",
+                        help="seulement les proches et leurs avis de seances (hub d'activites de MS5)")
     args = parser.parse_args()
 
+    yesterday = date.today() - timedelta(days=1)
+    days = [yesterday - timedelta(days=n) for n in range(args.days - 1, -1, -1)]
+    if args.circle:
+        ensure_accounts(sorted(set(CIRCLES) | {r for c in CIRCLES.values() for r, _, _ in c}))
+        created, errors = seed_hub(days)
+        print(f"Termine : {created} saisies creees, {errors} refusees.")
+        return
     if args.list:
         for name, p in PROFILES.items():
             print(f"{name:<16} {p.summary}")
@@ -505,10 +668,10 @@ def main():
     except (urllib.error.URLError, StopIteration, KeyError) as e:
         sys.exit(f"Keycloak injoignable sur 8180 ({e})")
 
-    yesterday = date.today() - timedelta(days=1)
-    days = [yesterday - timedelta(days=n) for n in range(args.days - 1, -1, -1)]
     print(f"Du {days[0]} au {days[-1]}, {len(names)} compte(s)")
     totals = [seed_user(n, PROFILES[n], days) for n in names]
+    if args.user == "all":
+        totals.append(seed_hub(days))
     print(f"\nTermine : {sum(t[0] for t in totals)} saisies creees, {sum(t[1] for t in totals)} refusees.")
     start_ai_sync()
 

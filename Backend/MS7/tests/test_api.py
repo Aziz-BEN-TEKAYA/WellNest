@@ -160,15 +160,22 @@ def test_securite_keycloak(client, monkeypatch):
     monkeypatch.setattr(config.settings, "security_enabled", True)
     monkeypatch.setattr(security, "_keys", lambda: Keys())
 
-    def get(path, sub, role, signer=key, expires=300, issuer=config.settings.issuer_uri):
-        token = jwt.encode({"sub": sub, "iss": issuer, "realm_access": {"roles": [role]},
-                            "exp": datetime.now(timezone.utc) + timedelta(seconds=expires)}, signer, "RS256")
+    def get(path, sub, role, signer=key, expires=300, issuer=config.settings.issuer_uri, followed=None):
+        claims = {"sub": sub, "iss": issuer, "realm_access": {"roles": [role]},
+                  "exp": datetime.now(timezone.utc) + timedelta(seconds=expires)}
+        if followed:
+            claims["followed_user_id"] = followed
+        token = jwt.encode(claims, signer, "RS256")
         return client.get(API + path, headers={"Authorization": f"Bearer {token}"}).status_code
 
     assert client.get(f"{API}/users/u1/cluster").status_code == 401
     assert get("/users/u1/cluster", "u1", "RETIREE") == 200
     assert get("/users/u2/cluster", "u1", "RETIREE") == 403
-    assert get("/users/u2/cluster", "aidant", "CAREGIVER") == 200
+    assert get("/users/u2/cluster", "aidant", "CAREGIVER", followed="u2") == 200     # le senior qu'il suit
+    assert get("/users/u3/cluster", "aidant", "CAREGIVER", followed="u2") == 403     # un autre senior
+    assert get("/users/u2/cluster", "aidant", "CAREGIVER") == 403                    # aucun senior attribue
+    assert get("/users/u3/cluster", "docteur", "SPECIALIST", followed="u2") == 403
+    assert get("/users/u3/cluster", "admin", "ADMIN") == 200
     assert get("/users/u1/cluster", "u1", "RETIREE", signer=other) == 401
     assert get("/users/u1/cluster", "u1", "RETIREE", expires=-60) == 401
     assert get("/users/u1/cluster", "u1", "RETIREE", issuer="http://ailleurs") == 401

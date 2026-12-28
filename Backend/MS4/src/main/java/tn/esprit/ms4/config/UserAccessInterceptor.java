@@ -24,8 +24,9 @@ import java.util.Set;
 @Component
 public class UserAccessInterceptor implements HandlerInterceptor, WebMvcConfigurer {
 
-    private static final Set<String> SUPPORT_ROLES =
-            Set.of("ROLE_" + Roles.CAREGIVER, "ROLE_" + Roles.SPECIALIST, "ROLE_" + Roles.ADMIN);
+    /** Aidant et specialiste : seulement le senior qu'ils suivent (claim followed_user_id). Admin : tout senior. */
+    private static final Set<String> SUPPORT_ROLES = Set.of("ROLE_" + Roles.CAREGIVER, "ROLE_" + Roles.SPECIALIST);
+    static final String FOLLOWED_CLAIM = "followed_user_id";
 
     private final boolean enabled;
 
@@ -49,7 +50,9 @@ public class UserAccessInterceptor implements HandlerInterceptor, WebMvcConfigur
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth instanceof JwtAuthenticationToken jwt
                 && (jwt.getToken().getSubject().equals(userId)
-                || jwt.getAuthorities().stream().anyMatch(a -> SUPPORT_ROLES.contains(a.getAuthority())))) {
+                || jwt.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + Roles.ADMIN))
+                || (userId.equals(jwt.getToken().getClaimAsString(FOLLOWED_CLAIM))
+                    && jwt.getAuthorities().stream().anyMatch(a -> SUPPORT_ROLES.contains(a.getAuthority()))))) {
             return true;
         }
         throw new AccessDeniedException("Vous ne pouvez acceder qu'a vos propres donnees de sommeil et d'humeur");

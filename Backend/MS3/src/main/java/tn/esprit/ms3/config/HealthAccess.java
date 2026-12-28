@@ -14,7 +14,8 @@ import java.util.Set;
 
 /**
  * Regle d'acces aux donnees de sante : un senior ne voit et ne modifie que SON profil
- * (userId du profil = "sub" de son token). Aidant, specialiste et admin peuvent agir pour un senior.
+ * (userId du profil = "sub" de son token). Aidant et specialiste : seulement le senior qu'ils suivent
+ * (claim followed_user_id, attribue par l'administrateur). Admin : tout senior.
  *
  * Les endpoints par profileId ou par id d'element (allergie, traitement, rendez-vous, mesure)
  * retrouvent d'abord le profil proprietaire. Un id inconnu est laisse au service, qui repond 404.
@@ -23,8 +24,8 @@ import java.util.Set;
 @Component
 public class HealthAccess {
 
-    private static final Set<String> SUPPORT_ROLES =
-            Set.of("ROLE_" + Roles.CAREGIVER, "ROLE_" + Roles.SPECIALIST, "ROLE_" + Roles.ADMIN);
+    private static final Set<String> SUPPORT_ROLES = Set.of("ROLE_" + Roles.CAREGIVER, "ROLE_" + Roles.SPECIALIST);
+    static final String FOLLOWED_CLAIM = "followed_user_id";
 
     private final boolean enabled;
     private final ProfileRepository repo;
@@ -34,7 +35,7 @@ public class HealthAccess {
         this.repo = repo;
     }
 
-    /** 403 sauf si userId est celui du token, ou si l'appelant est aidant, specialiste ou admin. */
+    /** 403 sauf si userId est celui du token, le senior suivi par l'aidant ou le specialiste, ou pour l'admin. */
     public void requireUser(String userId) {
         if (!enabled) {
             return;
@@ -42,7 +43,9 @@ public class HealthAccess {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth instanceof JwtAuthenticationToken jwt
                 && (jwt.getToken().getSubject().equals(userId)
-                || jwt.getAuthorities().stream().anyMatch(a -> SUPPORT_ROLES.contains(a.getAuthority())))) {
+                || jwt.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + Roles.ADMIN))
+                || (userId != null && userId.equals(jwt.getToken().getClaimAsString(FOLLOWED_CLAIM))
+                    && jwt.getAuthorities().stream().anyMatch(a -> SUPPORT_ROLES.contains(a.getAuthority()))))) {
             return;
         }
         throw new AccessDeniedException("Vous ne pouvez acceder qu'a votre propre profil de sante");

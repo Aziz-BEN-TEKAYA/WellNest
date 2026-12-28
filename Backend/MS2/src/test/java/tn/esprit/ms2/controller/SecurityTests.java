@@ -50,6 +50,13 @@ class SecurityTests {
                 .authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
+    /** Aidant ou specialiste qui suit un senior (claim followed_user_id, attribue par l'administrateur). */
+    private static RequestPostProcessor following(String sub, String role, String followed) {
+        return jwt().jwt(j -> j.subject(sub).claim("realm_access", Map.of("roles", List.of(role)))
+                        .claim("followed_user_id", followed))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
     @Test
     void sansTokenAccesRefuse() throws Exception {
         mockMvc.perform(get(BASE + "/categories")).andExpect(status().isUnauthorized());
@@ -107,7 +114,7 @@ class SecurityTests {
         mockMvc.perform(post(BASE + "/restrictions").with(user(SENIOR, "RETIREE"))
                         .contentType(MediaType.APPLICATION_JSON).content(restriction.formatted(SENIOR, "PERSONAL")))
                 .andExpect(status().isCreated());
-        mockMvc.perform(post(BASE + "/restrictions").with(user("specialiste", "SPECIALIST"))
+        mockMvc.perform(post(BASE + "/restrictions").with(following("specialiste", "SPECIALIST", SENIOR))
                         .contentType(MediaType.APPLICATION_JSON).content(restriction.formatted(SENIOR, "PROFESSIONAL")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.origin").value("PROFESSIONAL"));
@@ -135,8 +142,23 @@ class SecurityTests {
     void lAidantConsulteLesRecommandationsDuSenior() throws Exception {
         when(healthProfileClient.getActivityClearance(anyString()))
                 .thenAnswer(inv -> new HealthClearance(inv.getArgument(0), HealthClearance.STABLE, List.of()));
-        mockMvc.perform(get(BASE + "/recommendations/daily").param("userId", SENIOR).with(user("aidant", "CAREGIVER")))
+        mockMvc.perform(get(BASE + "/recommendations/daily").param("userId", SENIOR)
+                        .with(following("aidant", "CAREGIVER", SENIOR)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(SENIOR));
+    }
+
+    @Test
+    void lAidantNeConsultePasUnSeniorQuIlNeSuitPas() throws Exception {
+        mockMvc.perform(get(BASE + "/daily").param("userId", "un-autre-senior")
+                        .with(following("aidant", "CAREGIVER", SENIOR)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/daily").param("userId", SENIOR).with(user("aidant", "CAREGIVER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(BASE + "/restrictions").with(following("specialiste", "SPECIALIST", "un-autre-senior"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"userId": "%s", "maxIntensity": "LOW", "origin": "PROFESSIONAL", "notes": "Reprise"}
+                                """.formatted(SENIOR)))
+                .andExpect(status().isForbidden());
     }
 }

@@ -63,6 +63,12 @@ class SecurityTests {
         return jwt().jwt(j -> j.subject(subject)).authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
+    /** Aidant ou specialiste qui suit un senior (claim followed_user_id, attribue par l'administrateur). */
+    private static RequestPostProcessor following(String subject, String role, String followed) {
+        return jwt().jwt(j -> j.subject(subject).claim("followed_user_id", followed))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
     private static RequestPostProcessor senior() {
         return as("moi", "RETIREE");
     }
@@ -101,9 +107,21 @@ class SecurityTests {
 
     @Test
     void aidantEtSpecialisteAccedentAuProfilDuSenior() throws Exception {
-        mvc.perform(get("/api/health/profiles/user/autre/allergies").with(as("aidant", "CAREGIVER")))
+        mvc.perform(get("/api/health/profiles/user/autre/allergies").with(following("aidant", "CAREGIVER", "autre")))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/health/profiles").with(as("docteur", "SPECIALIST"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aidantEtSpecialisteNAccedentPasAUnSeniorQuIlsNeSuiventPas() throws Exception {
+        mvc.perform(get("/api/health/profiles/user/autre/allergies").with(following("aidant", "CAREGIVER", "moi")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/health/profiles/user/autre/allergies").with(following("docteur", "SPECIALIST", "moi")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/health/profiles/user/autre/allergies").with(as("aidant", "CAREGIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/health/profiles/user/autre/allergies").with(as("admin", "ADMIN")))
+                .andExpect(status().isOk());
     }
 
     @Test

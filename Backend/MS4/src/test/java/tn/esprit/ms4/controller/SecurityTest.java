@@ -32,6 +32,12 @@ class SecurityTest {
         return jwt().jwt(j -> j.subject(subject)).authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
+    /** Aidant ou specialiste qui suit un senior (claim followed_user_id, attribue par l'administrateur). */
+    private static RequestPostProcessor following(String subject, String role, String followed) {
+        return jwt().jwt(j -> j.subject(subject).claim("followed_user_id", followed))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
     @Test
     void sansTokenRefuse() throws Exception {
         mvc.perform(get(MOODS).header("X-User-Id", "fatima")).andExpect(status().isUnauthorized());
@@ -59,7 +65,17 @@ class SecurityTest {
 
     @Test
     void lAidantConsulteLesDonneesDuSenior() throws Exception {
+        mvc.perform(get(MOODS).header("X-User-Id", "fatima").with(following("karim", "CAREGIVER", "fatima")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void lAidantNeConsultePasUnSeniorQuIlNeSuitPas() throws Exception {
+        mvc.perform(get(MOODS).header("X-User-Id", "mongi").with(following("karim", "CAREGIVER", "fatima")))
+                .andExpect(status().isForbidden());
         mvc.perform(get(MOODS).header("X-User-Id", "fatima").with(as("karim", "CAREGIVER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(MOODS).header("X-User-Id", "mongi").with(as("admin", "ADMIN")))
                 .andExpect(status().isOk());
     }
 

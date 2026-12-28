@@ -19,8 +19,9 @@ import java.util.stream.Collectors;
 @Component
 public class CurrentUser {
 
-    /** Roles qui peuvent consulter ou saisir les donnees d'un autre senior. */
-    private static final Set<String> SUPPORT_ROLES = Set.of(Roles.CAREGIVER, Roles.SPECIALIST, Roles.ADMIN);
+    /** Roles qui accompagnent UN senior : celui du claim followed_user_id (attribue par l'administrateur). */
+    private static final Set<String> SUPPORT_ROLES = Set.of(Roles.CAREGIVER, Roles.SPECIALIST);
+    static final String FOLLOWED_CLAIM = "followed_user_id";
 
     private final boolean enabled;
 
@@ -32,6 +33,12 @@ public class CurrentUser {
     public String id() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth instanceof JwtAuthenticationToken jwt ? jwt.getToken().getSubject() : null;
+    }
+
+    /** Senior suivi par l'aidant ou le specialiste connecte (claim followed_user_id), null sinon. */
+    public String followedUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth instanceof JwtAuthenticationToken jwt ? jwt.getToken().getClaimAsString(FOLLOWED_CLAIM) : null;
     }
 
     public Set<String> roles() {
@@ -60,14 +67,15 @@ public class CurrentUser {
 
     /**
      * Un senior ne peut lire ou ecrire que SES donnees (userId = sub de son token).
-     * Aidant, specialiste et admin peuvent agir pour un autre senior.
-     * (Etape suivante : verifier aupres de Caregiver & Social que l'aidant accompagne bien ce senior.)
+     * Aidant et specialiste : seulement pour le senior qu'ils suivent (claim followed_user_id).
+     * Admin : pour tout senior.
      */
     public void requireAccessTo(String userId) {
         if (!enabled || userId == null) {
             return;
         }
-        if (userId.equals(id()) || roles().stream().anyMatch(SUPPORT_ROLES::contains)) {
+        if (userId.equals(id()) || hasAnyRole(Roles.ADMIN)
+                || (userId.equals(followedUserId()) && roles().stream().anyMatch(SUPPORT_ROLES::contains))) {
             return;
         }
         throw new AccessDeniedException("Vous ne pouvez acceder qu'a vos propres donnees");

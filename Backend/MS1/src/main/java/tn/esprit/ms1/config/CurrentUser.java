@@ -12,7 +12,9 @@ import java.util.Set;
 @Component
 public class CurrentUser {
 
-    private static final Set<String> SUPPORT = Set.of("ROLE_CAREGIVER", "ROLE_SPECIALIST", "ROLE_ADMIN");
+    /** Aidant et specialiste : seulement le senior qui leur est attribue (claim followed_user_id). */
+    private static final Set<String> SUPPORT = Set.of("ROLE_CAREGIVER", "ROLE_SPECIALIST");
+    static final String FOLLOWED_CLAIM = "followed_user_id";
 
     private final boolean enabled;
 
@@ -20,7 +22,7 @@ public class CurrentUser {
         this.enabled = enabled;
     }
 
-    /** 403 sauf si userId est le "sub" du token, ou si l'appelant est aidant, specialiste ou admin. */
+    /** 403 sauf si userId est le "sub" du token, le senior suivi par l'aidant ou le specialiste, ou pour l'admin. */
     public void requireAccessTo(String userId) {
         if (!enabled) {
             return;
@@ -28,9 +30,15 @@ public class CurrentUser {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth instanceof JwtAuthenticationToken jwt
                 && (jwt.getToken().getSubject().equals(userId)
-                || jwt.getAuthorities().stream().anyMatch(a -> SUPPORT.contains(a.getAuthority())))) {
+                || has(jwt, "ROLE_ADMIN")
+                || (userId != null && userId.equals(jwt.getToken().getClaimAsString(FOLLOWED_CLAIM))
+                    && jwt.getAuthorities().stream().anyMatch(a -> SUPPORT.contains(a.getAuthority()))))) {
             return;
         }
         throw new AccessDeniedException("Vous ne pouvez acceder qu'a vos propres donnees");
+    }
+
+    private static boolean has(JwtAuthenticationToken jwt, String authority) {
+        return jwt.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(authority));
     }
 }

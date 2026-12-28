@@ -47,12 +47,18 @@ class AccessLogTests {
         return jwt().jwt(j -> j.subject(subject)).authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
+    /** Aidant ou specialiste qui suit un senior (claim followed_user_id, attribue par l'administrateur). */
+    private static RequestPostProcessor following(String subject, String role, String followed) {
+        return jwt().jwt(j -> j.subject(subject).claim("followed_user_id", followed))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
     @Test
     void leSeniorVoitQuiAConsulteSonDossier() throws Exception {
-        mvc.perform(get("/api/health/profiles/user/fatima/allergies").with(as("karim", "CAREGIVER")))
+        mvc.perform(get("/api/health/profiles/user/fatima/allergies").with(following("karim", "CAREGIVER", "fatima")))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/health/measurements").param("profileId", fatimaProfile.toString())
-                .with(as("docteur", "SPECIALIST"))).andExpect(status().isOk());
+                .with(following("docteur", "SPECIALIST", "fatima"))).andExpect(status().isOk());
         mvc.perform(get("/api/health/profiles/user/fatima/allergies").with(as("fatima", "RETIREE")))
                 .andExpect(status().isOk());                             // ses propres lectures : pas listees
 
