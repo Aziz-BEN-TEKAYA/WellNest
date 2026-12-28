@@ -23,7 +23,7 @@ class User:
 
 @lru_cache
 def _keys() -> jwt.PyJWKClient:
-    return jwt.PyJWKClient(f"{settings.issuer_uri}/protocol/openid-connect/certs", timeout=5)
+    return jwt.PyJWKClient(f"{settings.keycloak_realm_uri}/protocol/openid-connect/certs", timeout=5)
 
 
 def decode(token: str) -> dict:

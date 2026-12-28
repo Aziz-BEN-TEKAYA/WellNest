@@ -30,6 +30,10 @@ class Settings:
     security_enabled: bool = field(default_factory=lambda: _flag("WELLNEST_SECURITY_ENABLED", False))
     issuer_uri: str = field(default_factory=lambda: os.getenv(
         "KEYCLOAK_ISSUER_URI", "http://localhost:8180/realms/wellnest"))
+    # Adresse pour joindre Keycloak (cles publiques, jeton du compte technique). Sous Docker : http://keycloak:8180/...,
+    # alors que les jetons gardent l'emetteur public (localhost:8180), comme jwk-set-uri cote Spring.
+    keycloak_realm_uri: str = field(default_factory=lambda: os.getenv(
+        "KEYCLOAK_REALM_URI", os.getenv("KEYCLOAK_ISSUER_URI", "http://localhost:8180/realms/wellnest")))
     # Compte technique de MS7 (client Keycloak "ai-engine", role AI_ENGINE) pour lire les exports
     client_id: str = field(default_factory=lambda: os.getenv("MS7_CLIENT_ID", "ai-engine"))
     client_secret: str = field(default_factory=lambda: os.getenv("MS7_CLIENT_SECRET", "wellnest-ai-engine-dev-secret"))

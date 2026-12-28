@@ -21,7 +21,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
@@ -152,6 +152,66 @@ PROFILES: dict[str, Profile] = {
         health=Health("Calculs rénaux en 2024", tension=13.4, weight=76,
                       appointment=(15, 16, "Urologue", "Contrôle après calculs rénaux"))),
 }
+
+# Famille de chaque profil de base : le K-Means de MS7 doit retrouver ces groupes sans les connaitre
+FAMILIES = {
+    "mongi.trabelsi": "Tres actif(ve)", "saida.gharbi": "Sedentaire", "habib.jaziri": "En reeducation",
+    "naima.chebbi": "Regulier(e) et serein(e)", "ridha.mansour": "Diabetique, irregulier(e)",
+    "zohra.belhaj": "Fragile", "tahar.ayari": "Actif(ve) mais stresse(e)",
+}
+
+# 22 autres retraite(e)s, variantes des profils ci-dessus, pour que l'apprentissage de MS7 ait de la matiere :
+# (compte, profil de base, antecedents, poids, tension, glycemie)
+COHORT = [
+    ("youssef.hammami", "mongi.trabelsi", "Aucun antécédent notable", 74, 12.5, None),
+    ("leila.bouazizi", "mongi.trabelsi", "Asthme léger depuis l'enfance", 63, 12.1, None),
+    ("karim.dridi", "mongi.trabelsi", "Hypercholestérolémie traitée", 82, 13.0, None),
+    ("fatma.karoui", "saida.gharbi", "Arthrose du genou gauche", 79, 13.8, None),
+    ("hedi.mejri", "saida.gharbi", "Lombalgie chronique\nVit seul depuis 2023", 86, 14.0, None),
+    ("aicha.sassi", "saida.gharbi", "Arthrose des mains", 71, 13.5, None),
+    ("sonia.mabrouk", "saida.gharbi", "Insuffisance veineuse", 77, 13.2, None),
+    ("moncef.khelifi", "habib.jaziri", "Prothèse du genou droit en 2026", 84, 12.7, None),
+    ("rania.ferjani", "habib.jaziri", "Fracture du poignet en 2026", 66, 12.2, None),
+    ("slim.gharsalli", "habib.jaziri", "Pontage coronarien en 2025", 80, 13.1, None),
+    ("amel.chaabane", "naima.chebbi", "Aucun antécédent notable", 59, 11.8, None),
+    ("nabil.riahi", "naima.chebbi", "Hypothyroïdie traitée", 70, 12.3, None),
+    ("hela.mzoughi", "naima.chebbi", "Migraines occasionnelles", 64, 11.7, None),
+    ("kamel.jebali", "ridha.mansour", "Diabète de type 2 depuis 2015", 91, 14.4, 1.38),
+    ("mounira.belhadj", "ridha.mansour", "Diabète de type 2 depuis 2019\nTension élevée", 83, 14.6, 1.29),
+    ("lotfi.bouzid", "ridha.mansour", "Diabète de type 2 depuis 2010", 95, 14.1, 1.45),
+    ("jamila.rezgui", "zohra.belhaj", "Ostéoporose\nTroubles de la marche", 50, 13.3, None),
+    ("ali.toumi", "zohra.belhaj", "Insuffisance cardiaque légère", 58, 13.0, None),
+    ("khadija.amri", "zohra.belhaj", "Chute en janvier 2026\nVue basse", 48, 12.9, None),
+    ("sami.nasri", "tahar.ayari", "Reflux gastrique", 79, 13.6, None),
+    ("ines.baccar", "tahar.ayari", "Insomnies passagères", 62, 12.8, None),
+    ("walid.saidi", "tahar.ayari", "Calculs rénaux en 2025", 81, 13.7, None),
+]
+
+
+def _scale(bounds: tuple[int, int], factor: float) -> tuple[int, int]:
+    return int(bounds[0] * factor), int(bounds[1] * factor)
+
+
+def _variant(username: str, base_name: str, antecedents: str, weight: float, tension: float,
+             glycemia: float | None) -> Profile:
+    """Meme famille que le profil de base, avec des habitudes legerement differentes (tirees une fois pour toutes)."""
+    base = PROFILES[base_name]
+    rnd = random.Random("variante-" + username)
+    f = rnd.uniform(0.85, 1.15)
+    water = rnd.choice((-1, 0, 1))
+    bed = (base.bedtime[0] * 60 + base.bedtime[1] + rnd.choice((-30, -15, 0, 15, 30))) % 1440
+    h = base.health
+    health = replace(h, antecedents=antecedents, weight=weight, tension=tension, glycemia=glycemia,
+                     allergies=h.allergies if rnd.random() < 0.4 else (),
+                     appointment=(rnd.randint(2, 25), rnd.choice((9, 10, 11, 14, 15)), *h.appointment[2:]))
+    return replace(base, summary=f"{FAMILIES[base_name]} (variante de {base_name})",
+                   steps=_scale(base.steps, f), weekend_steps=_scale(base.weekend_steps, f),
+                   sedentary=_scale(base.sedentary, 2 - f),
+                   glasses=(max(1, base.glasses[0] + water), max(2, base.glasses[1] + water)),
+                   bedtime=(bed // 60, bed % 60), health=health)
+
+
+PROFILES.update({name: _variant(name, *rest) for name, *rest in COHORT})
 
 
 class Api:

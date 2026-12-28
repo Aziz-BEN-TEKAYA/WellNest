@@ -300,6 +300,534 @@
       ]
     },
     {
+      "id": "75138248-53ca-5d4e-80b4-f7bab811b4dc",
+      "username": "youssef.hammami",
+      "email": "youssef.hammami@wellnest.test",
+      "firstName": "Youssef",
+      "lastName": "Hammami",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "a3d23bf9-f9c8-5676-9521-117f3a8df3e3",
+      "username": "leila.bouazizi",
+      "email": "leila.bouazizi@wellnest.test",
+      "firstName": "Leila",
+      "lastName": "Bouazizi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "4bb8ba5a-730f-594c-af5a-24df09a09c86",
+      "username": "karim.dridi",
+      "email": "karim.dridi@wellnest.test",
+      "firstName": "Karim",
+      "lastName": "Dridi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "ed050e37-c3e4-5eae-b7cb-c881b64fcd78",
+      "username": "fatma.karoui",
+      "email": "fatma.karoui@wellnest.test",
+      "firstName": "Fatma",
+      "lastName": "Karoui",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "b56538fe-c18f-55d5-bcf0-a78759405d81",
+      "username": "hedi.mejri",
+      "email": "hedi.mejri@wellnest.test",
+      "firstName": "Hedi",
+      "lastName": "Mejri",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "1f822728-e8ae-5aae-a252-de8bb5e9ace2",
+      "username": "aicha.sassi",
+      "email": "aicha.sassi@wellnest.test",
+      "firstName": "Aicha",
+      "lastName": "Sassi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "8bcbd32b-d8f1-5b0a-b182-26a7538a9908",
+      "username": "sonia.mabrouk",
+      "email": "sonia.mabrouk@wellnest.test",
+      "firstName": "Sonia",
+      "lastName": "Mabrouk",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "b8b25292-e58e-5391-96c7-c7aff64535e6",
+      "username": "moncef.khelifi",
+      "email": "moncef.khelifi@wellnest.test",
+      "firstName": "Moncef",
+      "lastName": "Khelifi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "f8b42a93-3a3f-5339-a934-cb4aa3bec047",
+      "username": "rania.ferjani",
+      "email": "rania.ferjani@wellnest.test",
+      "firstName": "Rania",
+      "lastName": "Ferjani",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "5b6b6c64-1392-593c-8316-0a79e5060fa2",
+      "username": "slim.gharsalli",
+      "email": "slim.gharsalli@wellnest.test",
+      "firstName": "Slim",
+      "lastName": "Gharsalli",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "7edbd87a-ec16-5a0f-93ff-28d361e69c85",
+      "username": "amel.chaabane",
+      "email": "amel.chaabane@wellnest.test",
+      "firstName": "Amel",
+      "lastName": "Chaabane",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "02045e64-6506-5f40-b016-86f938948a1e",
+      "username": "nabil.riahi",
+      "email": "nabil.riahi@wellnest.test",
+      "firstName": "Nabil",
+      "lastName": "Riahi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "dbabbd2b-cdd6-5f4b-a315-9db5349e1255",
+      "username": "hela.mzoughi",
+      "email": "hela.mzoughi@wellnest.test",
+      "firstName": "Hela",
+      "lastName": "Mzoughi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "66135787-46fc-5dfd-ad92-d38227def038",
+      "username": "kamel.jebali",
+      "email": "kamel.jebali@wellnest.test",
+      "firstName": "Kamel",
+      "lastName": "Jebali",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "925f0b18-9c08-5fad-ae75-3a288f444e16",
+      "username": "mounira.belhadj",
+      "email": "mounira.belhadj@wellnest.test",
+      "firstName": "Mounira",
+      "lastName": "Belhadj",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "db5b43e4-35e9-5661-8f93-a48247bc4979",
+      "username": "lotfi.bouzid",
+      "email": "lotfi.bouzid@wellnest.test",
+      "firstName": "Lotfi",
+      "lastName": "Bouzid",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "2b354b2b-a9d0-5460-81f5-e257f2670016",
+      "username": "jamila.rezgui",
+      "email": "jamila.rezgui@wellnest.test",
+      "firstName": "Jamila",
+      "lastName": "Rezgui",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "fe82f5a0-3ffe-5cf7-90ee-2c3af5d6fe35",
+      "username": "ali.toumi",
+      "email": "ali.toumi@wellnest.test",
+      "firstName": "Ali",
+      "lastName": "Toumi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "34731332-0bb0-5a17-8393-cde2004e06a7",
+      "username": "khadija.amri",
+      "email": "khadija.amri@wellnest.test",
+      "firstName": "Khadija",
+      "lastName": "Amri",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "4a75e6d3-9a9f-5fb0-90ad-6691fb1c8c8d",
+      "username": "sami.nasri",
+      "email": "sami.nasri@wellnest.test",
+      "firstName": "Sami",
+      "lastName": "Nasri",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "928790ff-9e3a-58fd-8ec8-cb825a45d30a",
+      "username": "ines.baccar",
+      "email": "ines.baccar@wellnest.test",
+      "firstName": "Ines",
+      "lastName": "Baccar",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
+      "id": "5faac231-85ad-5340-8937-3f9d9ebd0775",
+      "username": "walid.saidi",
+      "email": "walid.saidi@wellnest.test",
+      "firstName": "Walid",
+      "lastName": "Saidi",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "accountType": [
+          "RETRAITE"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Retraite2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-wellnest"
+      ]
+    },
+    {
       "id": "6f1c2a3e-0002-4a1b-9c1d-000000000002",
       "username": "aidant",
       "email": "aidant@wellnest.test",

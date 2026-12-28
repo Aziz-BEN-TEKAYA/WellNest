@@ -65,7 +65,7 @@ async def _token(client: httpx.AsyncClient) -> str | None:
     """Token du compte technique de MS7 (client credentials), seulement si la securite est active."""
     if not settings.security_enabled:
         return None
-    response = await client.post(f"{settings.issuer_uri}/protocol/openid-connect/token", data={
+    response = await client.post(f"{settings.keycloak_realm_uri}/protocol/openid-connect/token", data={
         "grant_type": "client_credentials", "client_id": settings.client_id,
         "client_secret": settings.client_secret})
     response.raise_for_status()

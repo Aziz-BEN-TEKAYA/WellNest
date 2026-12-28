@@ -145,8 +145,9 @@ ne lance que l'infrastructure, pour travailler depuis IntelliJ.
 
 ### Donnees de demonstration
 
-Une fois les services prets (Docker ou IntelliJ), ce script remplit 4 semaines de donnees pour 8 retraite(e)s aux
-profils tres differents (sportif, sedentaire, en reeducation, fragile, diabetique...) : pas, seances, sommeil, humeur,
+Une fois les services prets (Docker ou IntelliJ), ce script remplit 4 semaines de donnees pour 30 retraite(e)s :
+8 profils tres differents (sportif, sedentaire, en reeducation, fragile, diabetique...) et 22 variantes de ces familles,
+pour que l'apprentissage de MS7 (K-Means, Isolation Forest) ait de la matiere : pas, seances, sommeil, humeur,
 repas, eau et dossier de sante. Il cree dans Keycloak les comptes du realm qui manquent, puis lance la collecte de MS7.
 
 ```bash
@@ -167,7 +168,7 @@ importe automatiquement par Docker) contient ces comptes. Les mots de passe sont
 | `admin.wellnest` | ADMIN | Administration : tableau de bord et gestion de la boutique, comptes |
 | client `ai-engine` | AI_ENGINE | Compte technique de l'AI Engine (lecture des `.../export/ai`) |
 
-Les 8 retraite(e)s de demonstration (`mongi.trabelsi`, `saida.gharbi`...) sont crees par `infra/local/seed-demo.py`.
+Les 29 autres retraite(e)s de demonstration (`mongi.trabelsi`, `saida.gharbi`...) sont crees par `infra/local/seed-demo.py`.
 
 ## Validation 2 : demonstration
 

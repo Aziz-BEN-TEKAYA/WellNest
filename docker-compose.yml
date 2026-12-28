@@ -343,8 +343,9 @@ services:
       - EUREKA_URL=http://eureka-server:8761/eureka
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - WELLNEST_SECURITY_ENABLED=${WELLNEST_SECURITY_ENABLED:-true}
-      # Jeton technique demande en interne ; Keycloak l'emet quand meme pour http://localhost:8180 (KC_HOSTNAME)
-      - KEYCLOAK_ISSUER_URI=http://keycloak:8180/realms/wellnest
+      # Emetteur des jetons (adresse publique) ; Keycloak est joint en interne sur keycloak:8180
+      - KEYCLOAK_ISSUER_URI=http://localhost:8180/realms/wellnest
+      - KEYCLOAK_REALM_URI=http://keycloak:8180/realms/wellnest
       # Pas d'Ollama dans Docker : le resume est redige avec les phrases modeles
       - MS7_LLM_ENABLED=false
       - MS7_DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/ms7_db
