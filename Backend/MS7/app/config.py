@@ -16,6 +16,8 @@ def _flag(name: str, default: bool) -> bool:
 @dataclass
 class Settings:
     host: str = field(default_factory=lambda: os.getenv("MS7_HOST", "127.0.0.1"))
+    # Lien affiche dans la page Eureka (vide : http://host:port/actuator/info)
+    status_page_url: str = field(default_factory=lambda: os.getenv("MS7_STATUS_PAGE_URL", ""))
     port: int = field(default_factory=lambda: int(os.getenv("MS7_PORT", "8087")))
     # SQLite par defaut (rien a installer). PostgreSQL : postgresql+psycopg://user:motdepasse@localhost:5432/ms7_db
     database_url: str = field(default_factory=lambda: os.getenv(

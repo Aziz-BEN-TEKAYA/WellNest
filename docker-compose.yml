@@ -168,6 +168,8 @@ services:
       - eureka-server
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8890/actuator/health
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_URL=http://eureka-server:8761/eureka/
     healthcheck:
@@ -192,6 +194,8 @@ services:
         condition: service_healthy
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8888/actuator/health
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -215,6 +219,8 @@ services:
       mysql: { condition: service_healthy }
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8091/swagger-ui.html
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -235,6 +241,8 @@ services:
       mysql: { condition: service_healthy }
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8082/swagger-ui.html
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -255,6 +263,8 @@ services:
       mysql: { condition: service_healthy }
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8083/swagger-ui.html
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -275,6 +285,8 @@ services:
       postgres: { condition: service_healthy }
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8084/swagger-ui.html
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -296,6 +308,8 @@ services:
     # Sans profil "dev" : MS5 verifie toujours le jeton Keycloak (voir SecurityConfig de MS5)
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8085/swagger-ui.html
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -316,6 +330,8 @@ services:
       postgres: { condition: service_healthy }
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - EUREKA_INSTANCE_STATUSPAGEURL=http://localhost:8086/swagger-ui.html
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
       - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8890
@@ -337,6 +353,8 @@ services:
     # sa configuration passe uniquement par ces variables
     environment:
       - TZ=Africa/Tunis
+      # lien cliquable dans la page Eureka (les adresses 172.22.x du reseau Docker ne s'ouvrent pas depuis Windows)
+      - MS7_STATUS_PAGE_URL=http://localhost:8087/swagger-ui.html
       # MS7 ecoute sur "ms7" et s'annonce sous ce nom dans Eureka : la Gateway le joint via http://ms7:8087
       - MS7_HOST=ms7
       - MS7_PORT=8087

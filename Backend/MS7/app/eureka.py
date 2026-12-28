@@ -19,7 +19,7 @@ def _instance() -> dict:
         "app": APP, "vipAddress": APP, "secureVipAddress": APP,
         "hostName": settings.host, "ipAddr": settings.host, "status": "UP",
         "port": {"$": settings.port, "@enabled": "true"}, "securePort": {"$": 443, "@enabled": "false"},
-        "homePageUrl": f"{base}/", "statusPageUrl": f"{base}/actuator/info",
+        "homePageUrl": f"{base}/", "statusPageUrl": settings.status_page_url or f"{base}/actuator/info",
         "healthCheckUrl": f"{base}/actuator/health",
         "dataCenterInfo": {"@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo", "name": "MyOwn"},
         "leaseInfo": {"renewalIntervalInSecs": HEARTBEAT_SECONDS, "durationInSecs": 3 * HEARTBEAT_SECONDS},
