@@ -38,7 +38,7 @@
 .rate { display: flex; gap: .15rem; button { font-size: 2rem; line-height: 1; border: 0; background: none; cursor: pointer; color: var(--wn-border-strong); } .on { color: var(--wn-ink-star); } }
 .row-actions.start { justify-content: flex-start; }
 .nowrap { white-space: nowrap; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; position: relative; } // relative : garde les libelles caches du tableau dans le cadre defilant
 
 .alert-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .sitting-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CurrentUserService } from '../../../core/services/current-user.service';
-import { DateBadge, Icon, Notice, PageHeader, StatCard, StatusChip } from '../../../shared/ui';
+import { DateBadge, Icon, Notice, PageHeader, StatCard, StatusChip, ViewerTextPipe } from '../../../shared/ui';
 import { EmergencyPassCard } from './emergency-pass-card/emergency-pass-card';
 import { HealthWeatherCard } from './health-weather-card/health-weather-card';
 import { normalizeText, recognizeAllergen } from '../../../shared/utils/allergens';
@@ -21,7 +21,7 @@ type FormName = 'measure' | 'appointment' | 'allergy' | 'treatment' | 'history';
 /** Maquettes 02 et 03 : « Ma sante » (mesures, tension sur 7 jours, rendez-vous, dossier), servie par MS3. */
 @Component({
   selector: 'wn-health-profile-page',
-  imports: [PageHeader, StatCard, StatusChip, Notice, DateBadge, Icon, HealthWeatherCard, EmergencyPassCard],
+  imports: [PageHeader, StatCard, StatusChip, Notice, DateBadge, Icon, HealthWeatherCard, EmergencyPassCard, ViewerTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './health-profile-page.html',
   styleUrl: './health-profile-page.scss',

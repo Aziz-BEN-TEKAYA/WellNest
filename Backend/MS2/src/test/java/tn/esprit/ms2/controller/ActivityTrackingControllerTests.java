@@ -36,7 +36,7 @@ class ActivityTrackingControllerTests {
                 """.formatted(typeId))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.durationMinutes").value(40))
-                .andExpect(jsonPath("$.activityTypeName").value("Course a pied"))
+                .andExpect(jsonPath("$.activityTypeName").value("Course à pied"))
                 .andExpect(jsonPath("$.categoryName").value("Marche"))
                 .andExpect(jsonPath("$.source").value("MANUAL"))
                 .andReturn().getResponse().getHeader("Location");
@@ -172,14 +172,14 @@ class ActivityTrackingControllerTests {
 
     @Test
     void creeUneConsigneQuiExclutDesCategories() throws Exception {
-        long aquatiqueId = idOfCategory("Activites aquatiques");
+        long aquatiqueId = idOfCategory("Activités aquatiques");
         String location = postJson(BASE + "/restrictions", """
                 {"userId": "5", "maxIntensity": "MODERATE", "origin": "PROFESSIONAL",
                  "notes": "Pas de piscine", "excludedCategoryIds": [%d]}
                 """.formatted(aquatiqueId))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.excludedCategories", hasSize(1)))
-                .andExpect(jsonPath("$.excludedCategories[0].name").value("Activites aquatiques"))
+                .andExpect(jsonPath("$.excludedCategories[0].name").value("Activités aquatiques"))
                 .andReturn().getResponse().getHeader("Location");
 
         // La categorie exclue ne peut plus etre supprimee (les types sont d'abord retires)

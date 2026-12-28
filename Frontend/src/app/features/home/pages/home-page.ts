@@ -4,14 +4,14 @@ import { RouterLink } from '@angular/router';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { PreferencesService, TextSize } from '../../../core/services/preferences.service';
 import { SpeechService } from '../../../core/services/speech.service';
-import { Icon, ProgressBar, StatCard } from '../../../shared/ui';
+import { Icon, ProgressBar, StatCard, ViewerTextPipe } from '../../../shared/ui';
 import { fullDate } from '../../../shared/utils/dates';
 import { HomeDataService } from '../data-access/home.data';
 
 /** Maquette 01 : accueil, resume du jour et cartes « Aujourd'hui ». */
 @Component({
   selector: 'wn-home-page',
-  imports: [RouterLink, Icon, StatCard, ProgressBar],
+  imports: [RouterLink, Icon, StatCard, ProgressBar, ViewerTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',

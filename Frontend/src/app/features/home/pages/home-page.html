@@ -18,7 +18,7 @@
   <section class="wn-card summary" aria-labelledby="summary-title">
     <div class="sun" aria-hidden="true"></div>
     <div class="summary-text">
-      <h2 id="summary-title">Votre résumé du jour</h2>
+      <h2 id="summary-title">{{ 'Votre résumé du jour' | viewerText: 'Son résumé du jour' }}</h2>
       <p>{{ s.dailySummary ?? 'Votre résumé apparaîtra ici dès que nous aurons quelques jours de données sur vos habitudes.' }}</p>
       <p class="wn-small wn-muted disclaimer"><wn-icon name="info" /> Résumé automatique : ce n'est pas un avis médical.</p>
     </div>
@@ -28,7 +28,7 @@
           <wn-icon name="volume" /> {{ speech.speaking() ? 'Arrêter' : 'Écouter' }}
         </button>
       }
-      <a class="wn-btn" routerLink="/mon-rapport">Lire mon rapport <wn-icon name="chevron-right" /></a>
+      <a class="wn-btn" routerLink="/mon-rapport">{{ 'Lire mon rapport' | viewerText: 'Lire le rapport' }} <wn-icon name="chevron-right" /></a>
     </div>
   </section>
 
@@ -38,7 +38,7 @@
     </div>
     <div class="wn-grid wn-grid--3">
       @for (card of s.cards; track card.title) {
-        <wn-stat-card [icon]="card.icon" [tone]="card.tone" [title]="card.title" [value]="card.value"
+        <wn-stat-card [icon]="card.icon" [tone]="card.tone" [title]="card.title | viewerText" [value]="card.value"
                       [caption]="card.caption" [link]="card.link" [numeric]="card.numeric ?? true">
           @if (card.progress !== undefined) {
             <wn-progress-bar [value]="card.progress" label="Progression vers l'objectif de pas" />

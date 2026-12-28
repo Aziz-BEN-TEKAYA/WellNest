@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { Observable } from 'rxjs';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { FrNumberPipe } from '../../../shared/pipes/fr-number.pipe';
-import { Icon } from '../../../shared/ui';
+import { Icon, ViewerTextPipe } from '../../../shared/ui';
 import { toIsoDate } from '../../../shared/utils/dates';
 import { ActivityApiService } from '../data-access/activity-api.service';
 import { ActivityGoal, ActivityRestriction, ApiError, Category, GoalType, IntensityLevel } from '../data-access/activity.models';
@@ -27,11 +27,11 @@ const INTENSITY: Record<IntensityLevel, string> = { LOW: 'doux', MODERATE: 'mod�
 /** « Mes objectifs » et « Mes consignes » de la page Activite (MS2 : /goals et /restrictions). */
 @Component({
   selector: 'wn-goals-and-limits',
-  imports: [Icon, FrNumberPipe],
+  imports: [Icon, FrNumberPipe, ViewerTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="wn-card wn-section" aria-labelledby="goals-title">
-      <h2 id="goals-title">Mes objectifs</h2>
+      <h2 id="goals-title">{{ 'Mes objectifs' | viewerText }}</h2>
       @if (message()) {
         <p class="wn-small message" role="status">{{ message() }}</p>
       }
@@ -74,7 +74,7 @@ const INTENSITY: Record<IntensityLevel, string> = { LOW: 'doux', MODERATE: 'mod�
 
     <section class="wn-card wn-section" aria-labelledby="limits-title">
       <div class="goal-head">
-        <h2 id="limits-title">Mes consignes</h2>
+        <h2 id="limits-title">{{ 'Mes consignes' | viewerText }}</h2>
         @if (!addingLimit()) {
           <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="openLimitForm()"><wn-icon name="plus" /> Ajouter</button>
         }

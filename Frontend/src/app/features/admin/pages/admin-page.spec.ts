@@ -106,7 +106,7 @@ describe('AdminPage', () => {
     expect(put.request.body.attributes).toEqual({ accountType: ['AIDANT'], followedUserId: ['a1'] });
     put.flush(null);
     await flush([]);
-    expect(text()).toContain('Hiba B est maintenant proche aidant(e) de Aziz Ben Tekaya');
+    expect(text()).toContain("Hiba B est maintenant proche aidant(e) d'Aziz Ben Tekaya");
   });
 
   it('403 : explique quel droit Keycloak manque', async () => {

@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, throwError } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { deName } from '../../../shared/utils/french';
 
 /**
  * « Sorties et activites » : le hub d'activites sociales de MS5 Caregiver & Social (Hiba Ben Youssef).
@@ -353,7 +354,7 @@ export function toSocialHub(
       .map((p) => ({
         id: p.id,
         title: p.activityTitle,
-        details: [capitalize(dayTime(new Date(p.activityStart))), place(p.activityLocation, p.activityCity), `invitation de ${p.organizerName}`]
+        details: [capitalize(dayTime(new Date(p.activityStart))), place(p.activityLocation, p.activityCity), `invitation ${deName(p.organizerName)}`]
           .filter(Boolean)
           .join(', '),
         message: p.message,

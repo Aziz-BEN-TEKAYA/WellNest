@@ -16,7 +16,7 @@ describe('Mes objectifs et mes consignes', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: APP_CONFIG, useValue: DEFAULT_APP_CONFIG },
-        { provide: CurrentUserService, useValue: { userId: () => 'fatima' } },
+        { provide: CurrentUserService, useValue: { userId: () => 'fatima', viewsFollowedSenior: () => false } },
       ],
     });
     const fixture = TestBed.createComponent(GoalsAndLimits);

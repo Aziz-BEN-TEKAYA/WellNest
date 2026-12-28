@@ -34,7 +34,7 @@ public class CartService {
     public CartResponse create(CartRequest request) {
         String userId = request.userId().trim();
         if (cartRepository.existsByUserId(userId)) {
-            throw new ConflictException("L'utilisateur « " + userId + " » a déjà un panier");
+            throw new ConflictException("Ce compte a déjà un panier");
         }
         Cart saved = cartRepository.save(cartMapper.toEntity(request));
         return cartMapper.toResponse(saved);
@@ -44,7 +44,7 @@ public class CartService {
     public CartResponse findByUserId(String userId) {
         Cart cart = cartRepository.findByUserId(userId.trim())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Aucun panier pour l'utilisateur « " + userId.trim() + " »"));
+                        "Aucun panier pour ce compte"));
         return cartMapper.toResponse(cart);
     }
 

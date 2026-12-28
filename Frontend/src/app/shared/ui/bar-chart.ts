@@ -30,12 +30,12 @@ export interface BarDatum {
         </div>
       }
     </div>
-    <table class="wn-visually-hidden">
+    <div class="wn-visually-hidden"><table>
       <caption>{{ caption() }}</caption>
       @for (bar of data(); track bar.label) {
         <tr><th scope="row">{{ bar.label }}</th><td>{{ bar.display }}</td></tr>
       }
-    </table>
+    </table></div>
   `,
   styles: `
     :host { display: block; --bar: var(--wn-chart-teal); --bar-current: var(--wn-chart-teal-strong); }

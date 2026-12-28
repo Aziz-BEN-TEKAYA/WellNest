@@ -1,4 +1,4 @@
-<wn-page-header title="Repas et eau" subtitle="Bien manger et bien boire, à votre goût." />
+<wn-page-header title="Repas et eau" [subtitle]="'Bien manger et bien boire, à votre goût.' | viewerText: 'Ses repas et l\'eau bue dans la journée.'" />
 
 @if (message()) {
   <wn-notice variant="info" icon="info"><p>{{ message() }}</p></wn-notice>
@@ -30,7 +30,7 @@
   </section>
 
   <section class="wn-section">
-    <div class="wn-section-head"><h2>Mes repas d’aujourd’hui</h2></div>
+    <div class="wn-section-head"><h2>{{ 'Mes repas d’aujourd’hui' | viewerText }}</h2></div>
     <div class="meals">
       @for (meal of d.meals; track meal.id) {
         <article class="wn-card meal">
@@ -191,7 +191,7 @@
 
   @if (d.recommendations.length) {
     <section class="wn-card" aria-labelledby="advice-title">
-      <h2 id="advice-title">Mes conseils du jour</h2>
+      <h2 id="advice-title">{{ 'Mes conseils du jour' | viewerText }}</h2>
       <ul class="wn-rows">
         @for (a of d.recommendations; track a.id) {
           <li>
@@ -228,7 +228,7 @@
 
   <div class="two-cols">
     <section class="wn-card">
-      <h2>Mes objectifs</h2>
+      <h2>{{ 'Mes objectifs' | viewerText }}</h2>
       @if (goal(); as g) {
         <div class="goal">
           <div class="goal-head"><span class="wn-small">Eau</span><strong class="wn-small">{{ water() }} / {{ g.objectifEau }} ml</strong></div>
@@ -248,7 +248,7 @@
       <button type="button" class="wn-write wn-btn" (click)="saveGoal(goalCal.value, goalWater.value)" [disabled]="busy()">Enregistrer mes objectifs</button>
     </section>
     <section class="wn-card">
-      <h2>Mes préférences</h2>
+      <h2>{{ 'Mes préférences' | viewerText }}</h2>
       <div class="chips">
         @for (pref of d.preferences; track $index) {
           <span class="chip" [class.important]="pref.important">{{ pref.libelle }}

@@ -1,11 +1,11 @@
-<wn-page-header title="Mon rapport du jour" [overline]="date" [subtitle]="intro" />
+<wn-page-header [title]="'Mon rapport du jour' | viewerText: 'Le rapport du jour'" [overline]="date" [subtitle]="intro" />
 
 @switch (state().status) {
   @case ('loading') {
     <p class="wn-muted" role="status">Chargement de votre rapport…</p>
   }
   @case ('error') {
-    <wn-notice variant="warning" title="Votre rapport n'a pas pu être chargé">
+    <wn-notice variant="warning" [title]="'Votre rapport n\'a pas pu être chargé' | viewerText: 'Le rapport n\'a pas pu être chargé'">
       <p>Le service de rapport ne répond pas pour le moment. Vérifiez qu'il est lancé (port 8087), puis réessayez.</p>
       <button action type="button" class="wn-btn" (click)="reload()">Réessayer</button>
     </wn-notice>

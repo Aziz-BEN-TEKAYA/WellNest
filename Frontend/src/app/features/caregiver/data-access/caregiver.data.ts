@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { deName } from '../../../shared/utils/french';
 
 /** Categories de consentement de MS5 (DataCategory). */
 export type DataCategory =
@@ -366,7 +367,7 @@ export function toCaregiverData(bundles: ContactBundle[], invitations: ApiPartic
         details: [
           capitalize(dayTime(new Date(first.activityStart))),
           first.activityLocation,
-          `invitation de ${first.organizerName}`,
+          `invitation ${deName(first.organizerName)}`,
         ]
           .filter(Boolean)
           .join(', '),

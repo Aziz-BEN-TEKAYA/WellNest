@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, computed, in
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { SpeechService } from '../../../core/services/speech.service';
-import { Icon, Notice, PageHeader, SimulatedBadge } from '../../../shared/ui';
+import { Icon, Notice, PageHeader, SimulatedBadge, ViewerTextPipe } from '../../../shared/ui';
 import { fullDate } from '../../../shared/utils/dates';
 import { DailyReport, DailyReportDataService, Insights, calendar } from '../data-access/daily-report.data';
 import { HabitChart } from '../ui/habit-chart';
@@ -20,7 +20,7 @@ type State =
  */
 @Component({
   selector: 'wn-daily-report-page',
-  imports: [PageHeader, SimulatedBadge, Notice, Icon, HabitChart],
+  imports: [PageHeader, SimulatedBadge, Notice, Icon, HabitChart, ViewerTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './daily-report-page.html',
   styleUrl: './daily-report-page.scss',
@@ -56,7 +56,11 @@ export class DailyReportPage implements OnDestroy {
   );
 
   protected readonly date = capitalize(fullDate(new Date()));
-  protected readonly intro = `Bonjour ${inject(CurrentUserService).firstName()}. Voici, en quelques mots, comment se sont passés vos derniers jours par rapport à vos habitudes.`;
+  private readonly user = inject(CurrentUserService);
+  /** Un proche, un professionnel ou l'admin lit le rapport d'un(e) retraité(e) : le « vous » du rapport désigne cette personne. */
+  protected readonly intro = this.user.viewsFollowedSenior()
+    ? `Bonjour ${this.user.firstName()}. Voici, en quelques mots, comment se sont passés les derniers jours de la personne que vous accompagnez, par rapport à ses habitudes. Dans ce rapport, « vous » désigne cette personne.`
+    : `Bonjour ${this.user.firstName()}. Voici, en quelques mots, comment se sont passés vos derniers jours par rapport à vos habitudes.`;
 
   constructor() {
     this.reload();

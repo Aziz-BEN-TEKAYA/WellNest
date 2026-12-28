@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Icon, Notice, PageHeader, ProgressBar } from '../../../shared/ui';
+import { Icon, Notice, PageHeader, ProgressBar, ViewerTextPipe } from '../../../shared/ui';
 import { allergensIn, recognizeAllergen } from '../../../shared/utils/allergens';
 import { conditionRulesIn, conditionsOf } from '../../../shared/utils/conditions';
 import {
@@ -28,7 +28,7 @@ const FIRST_FOODS = 12;
 /** Maquettes 06 et 07 : « Repas et eau ». */
 @Component({
   selector: 'wn-nutrition-page',
-  imports: [PageHeader, Notice, ProgressBar, Icon],
+  imports: [PageHeader, Notice, ProgressBar, Icon, ViewerTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './nutrition-page.html',
   styleUrl: './nutrition-page.scss',

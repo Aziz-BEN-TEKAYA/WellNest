@@ -28,13 +28,13 @@ class AssignmentControllerTests {
     @Test
     void affecteUnTypeDActiviteAUneAutreCategorie() throws Exception {
         long marcheId = idOfCategory("Marche");
-        long equilibreId = idOfCategory("Equilibre");
+        long equilibreId = idOfCategory("Équilibre");
         long courseId = firstId(BASE + "/activity-types?intensity=HIGH");
 
         mockMvc.perform(put(BASE + "/activity-types/" + courseId + "/category/" + equilibreId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categoryId").value(equilibreId))
-                .andExpect(jsonPath("$.categoryName").value("Equilibre"));
+                .andExpect(jsonPath("$.categoryName").value("Équilibre"));
 
         mockMvc.perform(get(BASE + "/categories/" + marcheId)).andExpect(jsonPath("$.activityTypeCount").value(3));
         mockMvc.perform(get(BASE + "/categories/" + equilibreId)).andExpect(jsonPath("$.activityTypeCount").value(3));
@@ -65,7 +65,7 @@ class AssignmentControllerTests {
 
     @Test
     void affecteEtDesaffecteUneCategorieExclueDUneConsigne() throws Exception {
-        long aquatiqueId = idOfCategory("Activites aquatiques");
+        long aquatiqueId = idOfCategory("Activités aquatiques");
         long marcheId = idOfCategory("Marche");
         String location = mockMvc.perform(post(BASE + "/restrictions").contentType(MediaType.APPLICATION_JSON)
                         .content("""

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { CurrentUserService } from '../../../core/services/current-user.service';
 import { StoreApiService } from './store-api.service';
 import { Cart, Order, PaymentMethod } from './store.models';
@@ -16,6 +16,8 @@ export class CartStore {
   private readonly user = inject(CurrentUserService);
 
   private readonly state = signal<Cart | null>(null);
+  /** Recuperation/creation du panier en cours : partagee par les ajouts simultanes (sinon deux POST et un 409). */
+  private pending: Observable<Cart> | null = null;
   readonly cart = this.state.asReadonly();
   readonly itemCount = computed(() => this.state()?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0);
   readonly total = computed(() => this.state()?.totalAmount ?? 0);
@@ -68,11 +70,23 @@ export class CartStore {
   private ensureCart(): Observable<Cart> {
     const current = this.state();
     if (current) return of(current);
-    return this.api.cartOfUser(this.userId).pipe(
+    this.pending ??= this.api.cartOfUser(this.userId).pipe(
       catchError((err: HttpErrorResponse) =>
-        err.status === 404 ? this.api.createCart(this.userId) : throwError(() => err),
+        err.status === 404 ? this.createOrReuse() : throwError(() => err),
       ),
       tap((cart) => this.state.set(cart)),
+      finalize(() => (this.pending = null)),
+      shareReplay(1),
+    );
+    return this.pending;
+  }
+
+  /** Cree le panier ; s'il vient d'etre cree ailleurs (autre onglet : 409), on relit celui qui existe. */
+  private createOrReuse(): Observable<Cart> {
+    return this.api.createCart(this.userId).pipe(
+      catchError((err: HttpErrorResponse) =>
+        err.status === 409 ? this.api.cartOfUser(this.userId) : throwError(() => err),
+      ),
     );
   }
 

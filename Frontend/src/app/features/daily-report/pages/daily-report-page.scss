@@ -128,6 +128,7 @@ ol.month {
 
 .pair {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .6rem;
   margin-top: .25rem;

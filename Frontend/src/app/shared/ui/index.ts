@@ -8,3 +8,4 @@ export * from './simulated-badge';
 export * from './bar-chart';
 export * from './progress';
 export * from './date-badge';
+export * from './viewer-text.pipe';

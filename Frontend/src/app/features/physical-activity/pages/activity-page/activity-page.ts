@@ -4,7 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../../core/services/current-user.service';
-import { BarChart, Icon, Notice, PageHeader, ProgressBar, ProgressRing, StatCard } from '../../../../shared/ui';
+import { BarChart, Icon, Notice, PageHeader, ProgressBar, ProgressRing, StatCard, ViewerTextPipe } from '../../../../shared/ui';
 import { FrNumberPipe } from '../../../../shared/pipes/fr-number.pipe';
 import { formatMinutes, parseIsoDate, relativeDay } from '../../../../shared/utils/dates';
 import { ActivityApiService } from '../../data-access/activity-api.service';
@@ -19,7 +19,7 @@ type State =
 /** Maquette 04 et 05 : « Mon activite ». Donnees reelles du microservice Physical Activity. */
 @Component({
   selector: 'wn-activity-page',
-  imports: [NgTemplateOutlet, RouterLink, PageHeader, StatCard, Notice, BarChart, ProgressBar, ProgressRing, Icon, FrNumberPipe, GoalsAndLimits],
+  imports: [NgTemplateOutlet, RouterLink, PageHeader, StatCard, Notice, BarChart, ProgressBar, ProgressRing, Icon, FrNumberPipe, GoalsAndLimits, ViewerTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-page.html',
   styleUrl: './activity-page.scss',

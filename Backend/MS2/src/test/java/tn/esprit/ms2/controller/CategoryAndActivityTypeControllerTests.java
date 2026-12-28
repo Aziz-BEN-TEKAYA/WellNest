@@ -33,7 +33,7 @@ class CategoryAndActivityTypeControllerTests {
         mockMvc.perform(get(CATEGORIES))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(6)))
-                .andExpect(jsonPath("$[0].name").value("Activites aquatiques"))
+                .andExpect(jsonPath("$[0].name").value("Activités aquatiques"))
                 .andExpect(jsonPath("$[0].activityTypeCount").value(2));
     }
 
@@ -42,7 +42,7 @@ class CategoryAndActivityTypeControllerTests {
         mockMvc.perform(get(TYPES).param("intensity", "HIGH"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("Course a pied"));
+                .andExpect(jsonPath("$[0].name").value("Course à pied"));
 
         mockMvc.perform(get(TYPES).param("suitableForSeniors", "true"))
                 .andExpect(status().isOk())
@@ -130,14 +130,14 @@ class CategoryAndActivityTypeControllerTests {
 
     @Test
     void creeUnTypeDActiviteDansUneCategorie() throws Exception {
-        long souplesseId = idOfCategory("Souplesse et etirements");
+        long souplesseId = idOfCategory("Souplesse et étirements");
         mockMvc.perform(post(TYPES).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "Pilates doux", "intensity": "LOW", "metValue": 3.0,
                                  "suitableForSeniors": true, "categoryId": %d}
                                 """.formatted(souplesseId)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.categoryName").value("Souplesse et etirements"));
+                .andExpect(jsonPath("$.categoryName").value("Souplesse et étirements"));
 
         mockMvc.perform(get(CATEGORIES + "/" + souplesseId))
                 .andExpect(jsonPath("$.activityTypeCount").value(3));

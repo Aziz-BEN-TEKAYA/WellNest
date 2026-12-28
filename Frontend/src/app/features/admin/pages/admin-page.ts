@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Icon, Notice, PageHeader } from '../../../shared/ui';
 import { AdminDataService, SeniorAccount } from '../data-access/admin.data';
 import { AuditJournal } from '../ui/audit-journal';
+import { deName } from '../../../shared/utils/french';
 
 type State = { status: 'loading' } | { status: 'error'; forbidden: boolean } | { status: 'ready'; seniors: SeniorAccount[] };
 
@@ -19,6 +20,7 @@ type State = { status: 'loading' } | { status: 'error'; forbidden: boolean } | {
   styleUrl: './admin-page.scss',
 })
 export class AdminPage {
+  protected readonly deName = deName;
   private readonly data = inject(AdminDataService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -52,7 +54,7 @@ export class AdminPage {
       this.validation.set({ ok: false, text: `Choisissez la personne retraitée que ${account.name} accompagne.` });
       return;
     }
-    if (!confirm(`Valider ${account.name} comme ${declared.label} de ${followed.name} ?`)) return;
+    if (!confirm(`Valider ${account.name} comme ${declared.label} ${deName(followed.name)} ?`)) return;
     this.validating.set(account.id);
     this.validation.set(null);
     this.data.validate(account, declared.kind, followed.id).subscribe({
@@ -60,7 +62,7 @@ export class AdminPage {
         this.validating.set(null);
         this.validation.set({
           ok: true,
-          text: `${account.name} est maintenant ${declared.label} de ${followed.name}. Elle ou il doit se déconnecter puis se reconnecter pour voir ses données.`,
+          text: `${account.name} est maintenant ${declared.label} ${deName(followed.name)}. Elle ou il doit se déconnecter puis se reconnecter pour voir ses données.`,
         });
         this.reload();
       },

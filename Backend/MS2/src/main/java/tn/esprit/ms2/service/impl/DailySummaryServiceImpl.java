@@ -79,8 +79,7 @@ public class DailySummaryServiceImpl implements DailySummaryQueryService, DailyS
     }
 
     private DuplicateResourceException duplicate(DailySummaryRequest request) {
-        return new DuplicateResourceException("Un resume existe deja pour l'utilisateur "
-                + request.userId() + " le " + request.date());
+        return new DuplicateResourceException("Un resume existe deja pour ce retraite le " + request.date());
     }
 
     private DailyActivitySummary getOrThrow(Long id) {

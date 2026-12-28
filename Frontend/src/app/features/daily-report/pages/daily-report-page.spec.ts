@@ -41,7 +41,7 @@ describe('DailyReportPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: APP_CONFIG, useValue: DEFAULT_APP_CONFIG },
-        { provide: CurrentUserService, useValue: { userId: () => 'u1', firstName: () => 'Fatima' } },
+        { provide: CurrentUserService, useValue: { userId: () => 'u1', firstName: () => 'Fatima', viewsFollowedSenior: () => false } },
         { provide: SpeechService, useValue: speech },
       ],
     });

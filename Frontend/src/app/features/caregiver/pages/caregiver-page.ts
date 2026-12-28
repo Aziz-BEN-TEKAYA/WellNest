@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DateBadge, Icon, Notice, PageHeader } from '../../../shared/ui';
+import { deName } from '../../../shared/utils/french';
 import {
   ActivityHub,
   CONTACT_TYPES,
@@ -86,7 +87,7 @@ export class CaregiverPage {
       email,
     };
     if (id) {
-      this.run(this.service.updateContact(id, contact), `Les coordonnées de ${firstName} sont à jour.`, form);
+      this.run(this.service.updateContact(id, contact), `Les coordonnées ${deName(firstName)} sont à jour.`, form);
     } else {
       this.run(this.service.addContact(contact), `${firstName} a été ajouté à vos proches.`, form);
     }
@@ -97,7 +98,7 @@ export class CaregiverPage {
     const date = this.field(form, 'date').value;
     const time = this.field(form, 'time').value || '15:00';
     const name = this.data()?.contacts.find((c) => c.id === contactId)?.name ?? '';
-    const title = this.field(form, 'title').value.trim() || `Visite de ${name}`;
+    const title = this.field(form, 'title').value.trim() || `Visite ${deName(name)}`;
     if (!contactId || !date) {
       this.formError.set(!contactId ? 'Choisissez qui vient vous voir.' : 'Choisissez la date de la visite.');
       return;

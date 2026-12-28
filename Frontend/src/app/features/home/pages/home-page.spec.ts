@@ -23,7 +23,7 @@ describe('HomePage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: APP_CONFIG, useValue: DEFAULT_APP_CONFIG },
-        { provide: CurrentUserService, useValue: { userId: () => 'u1', firstName: () => 'Fatima' } },
+        { provide: CurrentUserService, useValue: { userId: () => 'u1', firstName: () => 'Fatima', viewsFollowedSenior: () => false } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Icon, Notice, PageHeader } from '../../../../shared/ui';
 import { CartStore } from '../../data-access/cart.store';
@@ -22,6 +22,8 @@ export class OrdersPage {
   private readonly api = inject(StoreApiService);
   private readonly cartStore = inject(CartStore);
   private readonly destroyRef = inject(DestroyRef);
+  /** Numero de suivi venu du bouton « Suivre ma commande » du panier (?suivi=WN-...) : suivi affiche d'emblee. */
+  protected readonly requestedTracking = inject(ActivatedRoute).snapshot.queryParamMap.get('suivi') ?? '';
 
   protected readonly orders = signal<Order[]>([]);
   protected readonly loading = signal(true);
@@ -37,6 +39,7 @@ export class OrdersPage {
   private readonly progression: OrderStatus[] = ['PENDING', 'PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'];
 
   constructor() {
+    if (this.requestedTracking) this.trackNumber(this.requestedTracking);
     this.api
       .ordersOfBuyer(this.cartStore.userId)
       .pipe(
@@ -60,7 +63,11 @@ export class OrdersPage {
   protected readonly trackError = signal<string | null>(null);
 
   protected track(input: HTMLInputElement): void {
-    const no = input.value.trim();
+    this.trackNumber(input.value);
+  }
+
+  private trackNumber(value: string): void {
+    const no = value.trim();
     this.tracking.set(null);
     if (!no) {
       this.trackError.set('Indiquez le numéro de suivi, par exemple celui reçu après votre commande.');

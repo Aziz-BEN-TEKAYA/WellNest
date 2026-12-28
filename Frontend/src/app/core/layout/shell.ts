@@ -5,6 +5,7 @@ import { AccountLinkService } from '../services/account-link.service';
 import { Sidebar } from './sidebar';
 import { Icon } from '../../shared/ui';
 import { AssistantPanel } from '../../features/assistant/ui/assistant-panel';
+import { deName } from '../../shared/utils/french';
 
 /** Mise en page commune : menu a gauche (repliable sur mobile) et contenu de la page a droite. */
 @Component({
@@ -27,7 +28,7 @@ import { AssistantPanel } from '../../features/assistant/ui/assistant-panel';
       @if (auth.viewedSenior(); as s) {
         <div class="readonly-bar" role="status">
           <wn-icon name="shield" />
-          <p><strong>Lecture seule.</strong> Vous consultez les données de {{ s.name }}.</p>
+          <p><strong>Lecture seule.</strong> Vous consultez les données {{ deName(s.name) }}.</p>
           <button type="button" class="wn-btn wn-btn--outline wn-btn--small" (click)="backToList()">Changer de retraité(e)</button>
         </div>
       }
@@ -62,6 +63,7 @@ import { AssistantPanel } from '../../features/assistant/ui/assistant-panel';
   `,
 })
 export class Shell {
+  protected readonly deName = deName;
   protected readonly menuOpen = signal(false);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);

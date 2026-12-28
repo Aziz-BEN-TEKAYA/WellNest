@@ -1,4 +1,4 @@
-<wn-page-header title="Mon activité" subtitle="Bougez à votre rythme : chaque pas compte.">
+<wn-page-header [title]="'Mon activité' | viewerText" [subtitle]="'Bougez à votre rythme : chaque pas compte.' | viewerText: 'Son activité au fil des jours.'">
   <div action class="header-actions">
     <a class="wn-write wn-btn" routerLink="ajouter"><wn-icon name="plus" /> Ajouter une activité</a>
     @if (isAdmin) {
@@ -30,7 +30,7 @@
     <p class="wn-muted" role="status">Chargement de votre activité…</p>
   }
   @case ('error') {
-    <wn-notice variant="warning" title="Votre activité n'a pas pu être chargée">
+    <wn-notice variant="warning" [title]="'Votre activité n\'a pas pu être chargée' | viewerText: 'Son activité n\'a pas pu être chargée'">
       <p>Le service Activité ne répond pas pour le moment. Vérifiez qu'il est lancé (port 8082), puis réessayez.</p>
       <button action type="button" class="wn-btn" (click)="reload()">Réessayer</button>
     </wn-notice>
@@ -83,7 +83,7 @@
       <wn-stat-card
         icon="star"
         tone="star"
-        title="Votre meilleur jour"
+        [title]="'Votre meilleur jour' | viewerText: 'Son meilleur jour'"
         [value]="d.bestDay ? (d.bestDay.steps | frNumber) + ' pas' : '—'"
         [caption]="d.bestDay ? d.bestDay.label : 'Sur les 30 derniers jours'"
       />
@@ -119,7 +119,7 @@
     <!-- Pas sur 7 jours -->
     <section class="wn-card wn-section">
       <div class="wn-section-head">
-        <h2>Mes pas sur 7 jours</h2>
+        <h2>{{ 'Mes pas sur 7 jours' | viewerText }}</h2>
         @if (d.stepGoal) {
           <span class="wn-small wn-muted">Ligne pointillée : objectif de {{ d.stepGoal | frNumber }} pas</span>
         }
@@ -181,7 +181,7 @@
     @if (d.byCategory.lines.length) {
       <section class="wn-card wn-section">
         <div class="wn-section-head">
-          <h2>Mon bilan des 30 derniers jours</h2>
+          <h2>{{ 'Mon bilan des 30 derniers jours' | viewerText }}</h2>
           <span class="wn-small wn-muted">Temps passé par type d'activité</span>
         </div>
         <wn-bar-chart [data]="d.byCategory.bars" [highlightLast]="false" caption="Minutes d'activité par type sur 30 jours" />
@@ -196,7 +196,7 @@
     <!-- Moments assis trop longs -->
     <section class="wn-card wn-section">
       <div class="wn-section-head">
-        <h2>Mes moments assis trop longs</h2>
+        <h2>{{ 'Mes moments assis trop longs' | viewerText }}</h2>
         <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" [attr.aria-expanded]="sittingForm() === 'new'" (click)="openSitting('new')">
           <wn-icon name="plus" /> Noter un moment assis
         </button>
@@ -227,14 +227,14 @@
 
     <!-- Historique -->
     <section class="wn-card wn-section">
-      <h2>Mes dernières activités</h2>
+      <h2>{{ 'Mes dernières activités' | viewerText }}</h2>
       @if (sessionMessage()) {
         <p class="wn-small session-message" role="status">{{ sessionMessage() }}</p>
       }
       @if (d.recent.length) {
         <div class="table-scroll">
         <table class="wn-table">
-          <caption class="wn-visually-hidden">Vos cinq dernières activités</caption>
+          <caption class="wn-visually-hidden">{{ 'Vos cinq dernières activités' | viewerText }}</caption>
           <thead>
             <tr><th scope="col">Activité</th><th scope="col">Jour</th><th scope="col">Durée</th><th scope="col">Effort</th><th scope="col">Mon avis</th><th scope="col" class="wn-write"><span class="wn-visually-hidden">Actions</span></th></tr>
           </thead>

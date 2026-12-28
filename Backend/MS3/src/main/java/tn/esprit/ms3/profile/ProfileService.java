@@ -310,7 +310,7 @@ public class ProfileService {
     private Profile profileOrThrow(String userId) {
         // findFirst : tolere les doublons crees pendant les tests (on prend le plus ancien profil)
         return repo.findFirstByUserIdOrderByIdAsc(userId).orElseThrow(() ->
-                new ResourceNotFoundException("Aucun profil pour l'utilisateur " + userId));
+                new ResourceNotFoundException("Aucun profil de santé pour ce retraité"));
     }
 
     /** Profil complet du senior (page « Ma sante » du front, qui ne connait que le userId). */
@@ -353,7 +353,7 @@ public class ProfileService {
                 .findFirst()
                 .map(m -> new LatestMeasurement(m.getType(), m.getValue(), m.getUnit(), m.getTimestamp()))
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Aucune mesure " + type + " pour l'utilisateur " + userId));
+                        "Aucune mesure " + type + " pour ce retraité"));
     }
 
     // =================== Utilitaires ===================

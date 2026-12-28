@@ -65,7 +65,7 @@
                 </div>
               }
             </div>
-            <button type="button" class="wn-btn wn-btn--small" (click)="consult(s)" [attr.aria-label]="'Consulter les pages de ' + s.name">
+            <button type="button" class="wn-btn wn-btn--small" (click)="consult(s)" [attr.aria-label]="'Consulter les pages ' + deName(s.name)">
               Consulter <wn-icon name="chevron-right" />
             </button>
           </li>

@@ -1,4 +1,4 @@
-<wn-page-header title="Ma santé" subtitle="Vos mesures, vos rendez-vous et votre dossier.">
+<wn-page-header [title]="'Ma santé' | viewerText" [subtitle]="'Vos mesures, vos rendez-vous et votre dossier.' | viewerText: 'Ses mesures, ses rendez-vous et son dossier.'">
   <button action type="button" class="wn-write wn-btn" (click)="toggle('measure')" [attr.aria-expanded]="openForm() === 'measure'">
     <wn-icon name="plus" /> Ajouter une mesure
   </button>
@@ -48,7 +48,7 @@
 
   <section class="wn-card wn-section">
     <div class="wn-section-head">
-      <h2>Ma tension sur 7 jours</h2>
+      <h2>{{ 'Ma tension sur 7 jours' | viewerText }}</h2>
       <span class="wn-small wn-muted">en cmHg</span>
     </div>
     <ol class="week">
@@ -65,7 +65,7 @@
 
   @if (p.recentMeasures.length) {
     <section class="wn-card wn-section" aria-labelledby="recent-title">
-      <h2 id="recent-title">Mes dernières mesures</h2>
+      <h2 id="recent-title">{{ 'Mes dernières mesures' | viewerText }}</h2>
       <ul class="wn-rows">
         @for (m of p.recentMeasures; track m.id) {
           <li>
@@ -88,7 +88,7 @@
   @if (insights(); as ins) {
     <section class="wn-card wn-section" aria-labelledby="trends-title">
       <div class="wn-section-head">
-        <h2 id="trends-title">Mon évolution sur 30 jours</h2>
+        <h2 id="trends-title">{{ 'Mon évolution sur 30 jours' | viewerText }}</h2>
         <span class="wn-small wn-muted">moyenne et variation</span>
       </div>
       @if (ins.trends.length) {
@@ -130,7 +130,7 @@
 
   <section class="wn-card wn-section">
     <div class="wn-section-head">
-      <h2>Mes rendez-vous</h2>
+      <h2>{{ 'Mes rendez-vous' | viewerText }}</h2>
       <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('appointment')"
               [attr.aria-expanded]="openForm() === 'appointment'">
         <wn-icon name="plus" /> Ajouter un rendez-vous
@@ -194,11 +194,11 @@
   </section>
 
   <section class="wn-section">
-    <h2>Mon dossier</h2>
+    <h2>{{ 'Mon dossier' | viewerText }}</h2>
     <div class="wn-grid wn-grid--3">
       <article class="wn-card record" aria-labelledby="treatments-title">
         <div class="record-head">
-          <h3 id="treatments-title">Mes traitements</h3>
+          <h3 id="treatments-title">{{ 'Mes traitements' | viewerText }}</h3>
           <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('treatment')"
                   [attr.aria-expanded]="openForm() === 'treatment'" aria-label="Ajouter un traitement">
             <wn-icon name="plus" /> Ajouter
@@ -254,7 +254,7 @@
 
       <article class="wn-card record" aria-labelledby="allergies-title">
         <div class="record-head">
-          <h3 id="allergies-title">Mes allergies</h3>
+          <h3 id="allergies-title">{{ 'Mes allergies' | viewerText }}</h3>
           <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('allergy')"
                   [attr.aria-expanded]="openForm() === 'allergy'" aria-label="Ajouter une allergie">
             <wn-icon name="plus" /> Ajouter
@@ -311,7 +311,7 @@
 
       <article class="wn-card record" aria-labelledby="history-title">
         <div class="record-head">
-          <h3 id="history-title">Mes antécédents</h3>
+          <h3 id="history-title">{{ 'Mes antécédents' | viewerText }}</h3>
           <button type="button" class="wn-write wn-btn wn-btn--outline wn-btn--small" (click)="toggle('history')"
                   [attr.aria-expanded]="openForm() === 'history'" aria-label="Ajouter un antécédent">
             <wn-icon name="plus" /> Ajouter

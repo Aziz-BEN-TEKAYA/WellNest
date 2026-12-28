@@ -9,7 +9,7 @@
       <strong class="wn-num">{{ formatPrice(c.total) }}</strong>. Numéro de suivi :
       <strong class="wn-num">{{ c.trackingNumber }}</strong>.
     </p>
-    <a action class="wn-btn wn-btn--small" routerLink="/boutique/commandes"><wn-icon name="truck" /> Suivre ma commande</a>
+    <a action class="wn-btn wn-btn--small" routerLink="/boutique/commandes" [queryParams]="{ suivi: c.trackingNumber }"><wn-icon name="truck" /> Suivre ma commande</a>
   </wn-notice>
 }
 

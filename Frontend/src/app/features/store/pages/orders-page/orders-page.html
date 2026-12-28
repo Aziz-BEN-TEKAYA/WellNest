@@ -10,7 +10,7 @@
   <h2 id="track-title">Suivre un colis</h2>
   <form class="track-form" (submit)="$event.preventDefault(); track(trackNo)">
     <label class="wn-visually-hidden" for="track-no">Numéro de suivi</label>
-    <input #trackNo id="track-no" placeholder="Numéro de suivi" autocomplete="off" />
+    <input #trackNo id="track-no" placeholder="Numéro de suivi" autocomplete="off" [value]="requestedTracking" />
     <button type="submit" class="wn-btn"><wn-icon name="search" /> Suivre</button>
   </form>
   @if (trackError()) { <p class="wn-small" role="alert">{{ trackError() }}</p> }

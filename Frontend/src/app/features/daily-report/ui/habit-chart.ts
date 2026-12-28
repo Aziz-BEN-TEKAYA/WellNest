@@ -70,13 +70,13 @@ interface Slot {
         <span>Il y a 4 semaines</span><span>Hier</span><span>Dans 7 jours</span>
       </div>
     </div>
-    <table class="wn-visually-hidden">
+    <div class="wn-visually-hidden"><table>
       <caption>{{ curve().label }} : valeurs des derniers jours</caption>
       <tr><th scope="col">Jour</th><th scope="col">Valeur</th></tr>
       @for (s of slots(); track s.point.date + s.forecast) {
         <tr><th scope="row">{{ s.label }}</th><td>{{ s.forecast ? 'Prévision : ' : '' }}{{ s.point.display ?? 'Pas de donnée' }}</td></tr>
       }
-    </table>
+    </table></div>
   `,
   styles: `
     :host { display: block; }

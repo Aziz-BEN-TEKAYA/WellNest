@@ -52,7 +52,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     static final String SENIOR_ID = "6f1c2a3e-0001-4a1b-9c1d-000000000001";
     static final String CAREGIVER_ID = "6f1c2a3e-0002-4a1b-9c1d-000000000002";
     static final String SPECIALIST_ID = "6f1c2a3e-0004-4a1b-9c1d-000000000004";
-    private static final String SENIOR_NAME = "Fatima Senior";
+    private static final String SENIOR_NAME = "Fatima Haddad";
 
     private final ContactRepository contacts;
     private final VisitRepository visits;
