@@ -129,7 +129,6 @@ public class ProfileService {
         a.setDateTime(in.getDateTime());
         a.setDoctorName(in.getDoctorName());
         a.setReason(in.getReason());
-        if (in.getReminderSent() != null) a.setReminderSent(in.getReminderSent());
         return a;
     }
 
