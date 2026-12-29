@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WellNest - Validation 2 (via l'API Gateway)",
-    "description": "Tous les appels passent par la Gateway (http://localhost:8888) avec un jeton Keycloak.\n\nAvant de commencer, remplir les variables de la collection : gatewayClientSecret (client « gateway » du realm, onglet Credentials dans la console Keycloak), puis les identifiants des comptes de test (fichier infra/keycloak/realm-wellnest.json). Ces valeurs ne sont pas enregistrees dans le depot.\n\nOrdre : 0 - Jetons, puis 1 - Securite, puis les dossiers des microservices.",
+    "description": "Tous les appels passent par la Gateway (http://localhost:8888) avec un jeton Keycloak.\n\nAvant de commencer, remplir les variables de la collection : gatewayClientSecret (client « gateway » du realm, onglet Credentials dans la console Keycloak), puis les identifiants des comptes de test (fichier infra/keycloak/realm-wellnest.json). Ces valeurs ne sont pas enregistrees dans le depot.\n\nLes jetons se renouvellent tout seuls : avant chaque requete, un jeton absent ou expire (15 min) est redemande a Keycloak (script \"Pre-request\" de la collection). Les requetes du dossier 0 restent utiles pour les montrer.\n\nOrdre : 0 - Jetons, puis 1 - Securite, puis les dossiers des microservices.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -712,6 +712,59 @@
           ]
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Renouvellement automatique des jetons : avant chaque requete, un jeton absent ou expire",
+          "// (duree de vie 15 min, realm wellnest) est redemande a Keycloak avec les variables de la collection.",
+          "(function () {",
+          "  if (pm.request.url.toString().includes('/protocol/openid-connect/token')) return;",
+          "  const v = (cle) => pm.collectionVariables.get(cle);",
+          "  const lire = (jeton) => JSON.parse(atob(jeton.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+          "  const expire = (jeton) => {",
+          "    if (!jeton) return true;",
+          "    try { return lire(jeton).exp * 1000 < Date.now() + 30000; } catch (e) { return true; }",
+          "  };",
+          "  const comptes = [",
+          "    ['token', 'retireeUser', 'retireePassword'],",
+          "    ['caregiverToken', 'caregiverUser', 'caregiverPassword'],",
+          "    ['adminToken', 'adminUser', 'adminPassword']",
+          "  ];",
+          "  comptes.forEach(([cle, utilisateur, motDePasse]) => {",
+          "    if (!expire(v(cle)) || !v(motDePasse) || !v('gatewayClientSecret')) return;",
+          "    pm.sendRequest({",
+          "      url: v('keycloak') + '/realms/wellnest/protocol/openid-connect/token',",
+          "      method: 'POST',",
+          "      header: { 'Content-Type': 'application/x-www-form-urlencoded' },",
+          "      body: {",
+          "        mode: 'urlencoded',",
+          "        urlencoded: [",
+          "          { key: 'grant_type', value: 'password' },",
+          "          { key: 'client_id', value: 'gateway' },",
+          "          { key: 'client_secret', value: v('gatewayClientSecret') },",
+          "          { key: 'username', value: v(utilisateur) },",
+          "          { key: 'password', value: v(motDePasse) }",
+          "        ]",
+          "      }",
+          "    }, (erreur, reponse) => {",
+          "      if (erreur || reponse.code !== 200) {",
+          "        console.warn('Jeton ' + cle + ' non renouvele', erreur || reponse.code);",
+          "        return;",
+          "      }",
+          "      const jeton = reponse.json().access_token;",
+          "      pm.collectionVariables.set(cle, jeton);",
+          "      if (cle === 'token') pm.collectionVariables.set('userId', lire(jeton).sub);",
+          "      console.log('Jeton ' + cle + ' renouvele automatiquement');",
+          "    });",
+          "  });",
+          "})();"
+        ]
+      }
     }
   ]
 }
