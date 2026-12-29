@@ -41,7 +41,7 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-                                "/actuator/health/**", "/actuator/info").permitAll()
+                                "/actuator/health/**", "/actuator/info", "/actuator/circuitbreakers/**").permitAll()
                         // Catalogue : écritures réservées à l'administrateur
                         .requestMatchers(HttpMethod.POST, "/api/v1/store/products/**", "/api/v1/store/categories/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/store/products/**", "/api/v1/store/categories/**").hasRole("ADMIN")

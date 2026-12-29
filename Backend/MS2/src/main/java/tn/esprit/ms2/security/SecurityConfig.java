@@ -45,7 +45,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS = {
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-            "/actuator/health/**", "/actuator/info"
+            "/actuator/health/**", "/actuator/info", "/actuator/circuitbreakers/**"
     };
 
     private static final String[] REFERENTIAL_PATHS = {

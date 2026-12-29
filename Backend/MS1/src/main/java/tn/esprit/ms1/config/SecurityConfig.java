@@ -37,7 +37,7 @@ public class SecurityConfig {
         }
         http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-                                "/actuator/health/**", "/actuator/info", "/error").permitAll()
+                                "/actuator/health/**", "/actuator/info", "/actuator/circuitbreakers/**", "/error").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/nutrition/export/**").hasAnyRole("AI_ENGINE", "ADMIN")
                         .anyRequest().hasAnyRole(PERSONS))
